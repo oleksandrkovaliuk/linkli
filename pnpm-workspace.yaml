@@ -1,0 +1,33 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+catalog:
+  '@hugeicons/core-free-icons': 4.4.0
+  '@hugeicons/react': 1.1.10
+  '@tanstack/react-query': ^5.90.0
+  '@tanstack/react-router': ^1.143.0
+  '@types/node': ^24.19.5
+  '@types/react': ^19.2.0
+  '@types/react-dom': ^19.2.0
+  '@ui-sdk/core': 0.1.0-beta.25
+  '@ui-sdk/react': 0.1.0-beta.25
+  class-variance-authority: ^0.7.1
+  convex: ^1.31.6
+  convex-helpers: ^0.1.111
+  motion: ^12.26.0
+  react: ^19.2.0
+  react-dom: ^19.2.0
+  tailwindcss: ^4.1.17
+  typescript: ~5.9.3
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+  zod: ^4.1.0
+
+onlyBuiltDependencies:
+  - esbuild
+  - '@clerk/shared'
+  - spawn-sync
+
+overrides:
+  vite@*: 'catalog:'

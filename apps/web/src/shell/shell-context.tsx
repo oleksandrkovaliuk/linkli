@@ -1,0 +1,22 @@
+import * as React from 'react'
+
+type Panel = 'command' | 'shortcuts' | 'add-source' | null
+
+type Shell = { panel: Panel; open: (panel: Exclude<Panel, null>) => void; close: () => void }
+
+const ShellContext = React.createContext<Shell | null>(null)
+
+export function ShellProvider({ children }: { children: React.ReactNode }) {
+  const [panel, setPanel] = React.useState<Panel>(null)
+  const value = React.useMemo<Shell>(
+    () => ({ panel, open: setPanel, close: () => setPanel(null) }),
+    [panel],
+  )
+  return <ShellContext value={value}>{children}</ShellContext>
+}
+
+export function useShell(): Shell {
+  const shell = React.use(ShellContext)
+  if (!shell) throw new Error('useShell outside ShellProvider')
+  return shell
+}

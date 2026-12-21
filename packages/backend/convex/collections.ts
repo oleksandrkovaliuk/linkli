@@ -1,0 +1,60 @@
+import { ConvexError, v } from 'convex/values'
+import { assertOwner, authedMutation, authedQuery } from './lib/auth'
+
+export const list = authedQuery({
+  args: {},
+  handler: async (ctx) => {
+    const collections = await ctx.db
+      .query('collections')
+      .withIndex('by_user', (q) => q.eq('user_id', ctx.user._id))
+      .collect()
+    return Promise.all(
+      collections.map(async (collection) => {
+        const saves = await ctx.db
+          .query('saves')
+          .withIndex('by_collection', (q) => q.eq('collection_id', collection._id))
+          .order('desc')
+          .take(100)
+        return {
+          ...collection,
+          count: saves.length,
+          recent: saves.slice(0, 4).map((s) => ({ host: s.host, title: s.title })),
+        }
+      }),
+    )
+  },
+})
+
+export const create = authedMutation({
+  args: { name: v.string() },
+  handler: async (ctx, { name }) => {
+    const trimmed = name.trim()
+    if (!trimmed) throw new ConvexError({ code: 'INVALID', message: 'Give the collection a name' })
+    return ctx.db.insert('collections', {
+      user_id: ctx.user._id,
+      name: trimmed,
+      created_at: Date.now(),
+    })
+  },
+})
+
+export const rename = authedMutation({
+  args: { id: v.id('collections'), name: v.string() },
+  handler: async (ctx, { id, name }) => {
+    assertOwner(await ctx.db.get(id), ctx.user._id)
+    await ctx.db.patch(id, { name: name.trim() })
+  },
+})
+
+export const remove = authedMutation({
+  args: { id: v.id('collections') },
+  handler: async (ctx, { id }) => {
+    assertOwner(await ctx.db.get(id), ctx.user._id)
+    const saves = await ctx.db
+      .query('saves')
+      .withIndex('by_collection', (q) => q.eq('collection_id', id))
+      .collect()
+    await Promise.all(saves.map((s) => ctx.db.patch(s._id, { collection_id: undefined })))
+    await ctx.db.delete(id)
+  },
+})

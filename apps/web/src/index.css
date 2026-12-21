@@ -1,0 +1,69 @@
+@layer ui-sdk;
+
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import '@linkly/ui/theme.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/inter-tight';
+
+@source '../../../packages/ui/src';
+
+html,
+body,
+#root {
+  min-height: 100dvh;
+  background: var(--canvas);
+}
+
+/* The app is a window, not a document: no rubber-band on the page or pull-to-refresh. */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+
+@utility tab-marker {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 3px;
+    height: 20px;
+    border-radius: 999px;
+    background: var(--foreground);
+    translate: -1px -50%;
+  }
+}
+
+/* Toasts sit above the selection dock instead of on top of it. */
+[data-slot='toast-region'] {
+  transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+body:has([data-dock][data-hidden='false']) [data-slot='toast-region'] {
+  translate: -50% -56px;
+}
+
+@media (width < 48rem) {
+  [data-slot='toast-region'] {
+    bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+  }
+}
+
+/* Liquid glass: blurred, brightened backdrop, lit rim, soft lift. */
+@utility glass-pill {
+  background: light-dark(rgb(255 255 255 / 0.55), rgb(40 40 40 / 0.5));
+  backdrop-filter: blur(20px) saturate(1.8);
+  -webkit-backdrop-filter: blur(20px) saturate(1.8);
+  box-shadow:
+    inset 0 1px light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.16)),
+    inset 0 -1px light-dark(rgb(0 0 0 / 0.04), rgb(0 0 0 / 0.3)),
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.08)),
+    0 8px 24px -6px rgb(0 0 0 / 0.18),
+    0 2px 6px rgb(0 0 0 / 0.06);
+}
