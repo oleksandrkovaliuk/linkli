@@ -1,0 +1,18 @@
+@layer ui-sdk;
+
+@import 'tailwindcss';
+@import '@linkly/ui/theme.css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/inter-tight';
+
+@source '../../../../../packages/ui/src';
+@source '../';
+
+.linkly-root {
+  font-family: var(--font-sans);
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  text-align: left;
+}

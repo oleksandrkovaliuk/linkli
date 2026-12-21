@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linkly design system draft</title>
+<meta name="claude:search" content="Design system for Linkly, a link and blog-update tracker, in pure monochrome. A grey canvas holds one rounded sheet; unread rows carry an ink tab on their left edge; row actions and shortcut hints appear only on hover. Covers type, greys, materials, states, keyboard, motion and the monorepo architecture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--canvas:light-dark(#efefef,#0a0a0a);--bg:light-dark(#f7f7f7,#0f0f0f);--surface:light-dark(#fff,#171717);--g1:light-dark(#f2f2f2,#1e1e1e);--g2:light-dark(#ebebeb,#262626);--g3:light-dark(#dedede,#333);
+--ink:light-dark(#111,#f2f2f2);--ink-2:light-dark(#666,#a1a1a1);--ink-3:light-dark(#999,#707070);--on-ink:light-dark(#fff,#111);
+--ring:light-dark(#00000012,#ffffff1c);--s1:light-dark(#0000000a,#00000040);--s2:light-dark(#00000012,#00000066);--s3:light-dark(#0000001c,#00000099);
+--ease-out:cubic-bezier(.23,1,.32,1);--ease-in-out:cubic-bezier(.77,0,.175,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+--glass:light-dark(#ffffffb8,#1c1c1cb8);--z-menu:40;--z-modal:60;--z-toast:70;--z-tooltip:80;
+--display:"Inter Tight","Inter",system-ui,sans-serif;--sans:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+::selection{background:var(--g3);color:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--canvas)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;max-width:14ch}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.15}
+h3{font-size:15px;line-height:1.3;font-family:var(--sans);letter-spacing:0;font-weight:600}
+p{margin:0}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.inp:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.band{padding:clamp(36px,6vw,88px) max(5vw,16px)}
+.wrap{max-width:1120px;margin:0 auto}
+.lede{color:var(--ink-2);max-width:58ch;margin-top:10px}
+.spec{font-size:12px;color:var(--ink-3)}
+
+.m-base{background:var(--surface);border-radius:8px;box-shadow:0 0 0 1px var(--ring)}
+.m-small{background:var(--surface);border-radius:8px;box-shadow:0 0 0 1px var(--ring),0 1px 2px var(--s2)}
+.m-medium{background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--ring),0 2px 2px var(--s1),0 8px 8px -8px var(--s2)}
+.m-large{background:var(--surface);border-radius:14px;box-shadow:0 0 0 1px var(--ring),0 2px 2px var(--s1),0 8px 16px -4px var(--s1)}
+.m-tooltip{background:var(--ink);color:var(--on-ink);border-radius:8px;box-shadow:0 4px 8px var(--s2)}
+.m-menu{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border-radius:14px;box-shadow:0 0 0 1px var(--ring),0 4px 8px -4px var(--s2),0 16px 24px -8px var(--s2)}
+.m-modal{background:var(--glass);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);border-radius:18px;box-shadow:0 0 0 1px var(--ring),0 8px 16px -4px var(--s2),0 24px 32px -8px var(--s3)}
+.m-full{background:var(--surface);border-radius:24px;box-shadow:0 0 0 1px var(--ring),0 8px 16px -4px var(--s2),0 32px 48px -12px var(--s3)}
+
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:0 16px;border:0;border-radius:999px;font-size:14px;font-weight:500;cursor:pointer;background:var(--g1);transition:transform .16s var(--ease-out),background-color .2s ease}
+.btn:active{transform:scale(.97)}
+.btn.p{background:var(--ink);color:var(--on-ink)}
+.btn.o{background:var(--surface);box-shadow:0 0 0 1px var(--ring)}
+@media(hover:hover) and (pointer:fine){.btn:hover{background:var(--g2)}.btn.p:hover{background:color-mix(in srgb,var(--ink) 85%,var(--bg))}.btn.o:hover{background:var(--g1)}}
+.seg{position:relative;display:inline-flex;background:var(--g1);border-radius:999px;padding:3px}
+.seg .row{display:flex}
+.seg button:focus-visible{outline-offset:-2px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:500;cursor:pointer;color:var(--ink-3);min-height:30px;white-space:nowrap}
+.seg .lit{position:absolute;inset:3px;pointer-events:none;clip-path:inset(0 var(--r,100%) 0 var(--l,0) round 999px);transition:clip-path .24s var(--ease-in-out)}
+.seg .lit .row{background:var(--surface);border-radius:999px;box-shadow:0 0 0 1px var(--ring)}
+.seg .lit button{color:var(--ink)}
+.ib{width:32px;height:32px;border:0;border-radius:8px;background:none;display:grid;place-items:center;cursor:pointer;color:var(--ink-3);transition:transform .16s var(--ease-out),background-color .2s,color .2s}
+.ib:active{transform:scale(.94)}
+@media(hover:hover) and (pointer:fine){.ib:hover{background:var(--g1);color:var(--ink)}}
+.ib svg{width:16px;height:16px}
+.bar{display:block;height:7px;border-radius:4px;background:var(--g1)}
+
+.tip{position:fixed;z-index:var(--z-tooltip);padding:5px 9px;font-size:12px;font-weight:500;pointer-events:none;opacity:0;transform:scale(.97);transform-origin:bottom center;transition:opacity .125s var(--ease-out),transform .125s var(--ease-out);white-space:nowrap}
+.tip.on{opacity:1;transform:none}.tip.instant{transition-duration:0s}
+.pop{position:absolute;z-index:var(--z-menu);width:240px;padding:5px;transform-origin:top right;opacity:0;transform:scale(.96);visibility:hidden;transition:opacity .12s ease,transform .12s var(--ease-out),visibility 0s .12s}
+.pop.open{opacity:1;transform:none;visibility:visible;transition:opacity .18s var(--ease-out),transform .18s var(--ease-out),visibility 0s}
+.it{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:7px 10px;border-radius:9px;font-size:14px;text-align:left;cursor:pointer}
+.it kbd{margin-left:auto;font:500 11px var(--sans);color:var(--ink-3)}
+@media(hover:hover) and (pointer:fine){.it:hover{background:var(--g1)}}
+.pop hr{border:0;border-top:1px solid var(--ring);margin:5px 4px}
+
+.hero{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.5fr);gap:clamp(24px,4vw,64px);align-items:center;padding:clamp(40px,7vw,104px) 0 clamp(40px,7vw,104px) max(5vw,16px);overflow:hidden}
+.win{position:relative;margin-right:-14%;border-radius:18px 0 0 18px;background:var(--canvas)!important;padding:8px 0 8px 0}
+.chrome{display:flex;gap:7px;padding:6px 16px 12px}
+.chrome i{width:10px;height:10px;border-radius:50%;background:var(--g2)}
+.app{display:grid;grid-template-columns:188px minmax(0,1fr)}
+.app .main{background:var(--surface);border-radius:20px 0 0 20px;box-shadow:0 0 0 1px var(--ring)}
+.side{padding:10px 10px;display:grid;gap:2px;align-content:start;min-height:470px}
+.n{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:8px;font-size:14px;color:var(--ink-2)}
+.n.on{background:var(--surface);color:var(--ink);font-weight:500;box-shadow:0 0 0 1px var(--ring),0 1px 2px var(--s1)}
+.n small{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.side .gap{height:16px}
+.main{position:relative;padding:28px 32px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.mh h3{font:600 32px/1 var(--display);letter-spacing:-.035em}
+.feed{display:grid}
+.post{position:relative;display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:center;height:56px;padding:0 8px 0 10px;border-radius:14px}
+.post.new::before{content:"";position:absolute;left:-1px;top:50%;width:3px;height:20px;border-radius:3px;background:var(--ink);translate:0 -50%}
+.post .end{display:grid;justify-items:end}.post .end>*{grid-area:1/1}
+.post .t{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums;padding-right:6px;transition:opacity .1s}
+.post .acts{display:flex;gap:2px;opacity:0;transition:opacity .1s}
+.post:hover,.post.kf{background:var(--g1)}
+.post:hover .t,.post.kf .t{opacity:0}.post:hover .acts,.post.kf .acts{opacity:1;transition-delay:.06s}
+.post .acts .ib{width:30px;height:30px;border-radius:999px}
+@media(hover:hover) and (pointer:fine){.post .acts .ib:hover{background:var(--surface)}}
+.fav{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:600 13px var(--display);background:var(--g1);color:var(--ink-2);position:relative}
+.post b{display:block;font-size:14.5px;font-weight:400;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post.new b{font-weight:600;color:var(--ink)}
+.post .meta{font-size:12.5px;color:var(--ink-3)}
+.post .fill{display:grid;gap:7px}
+.since{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);margin:12px 8px 6px}
+.since::after{content:"";flex:1;height:1px;background:var(--g3)}
+.hero .pop{right:20px;top:118px}
+@media(max-width:860px){.hero{grid-template-columns:1fr}.win{margin-right:-40px}.app{grid-template-columns:1fr}.side{display:none}}
+
+.grid{display:grid;gap:12px}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.greys{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px;margin-top:24px}
+.greys div{font-size:12px;color:var(--ink-3)}
+.greys i{display:block;height:64px;border-radius:12px;margin-bottom:8px;box-shadow:0 0 0 1px var(--ring) inset}
+.greys b{display:block;color:var(--ink);font-weight:500}
+.type{display:grid;gap:0;margin-top:24px}
+.type div{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--ring)}
+.type small{font-size:12px;color:var(--ink-3)}
+.mat{padding:18px;min-height:120px;display:flex;flex-direction:column;justify-content:space-between;gap:16px}
+.mat code{font-size:12px;opacity:.6}
+.lab{margin:28px 0 12px;font-size:13px;color:var(--ink-3)}
+.stackdemo{position:relative;height:280px;border-radius:24px;background:var(--g1);overflow:hidden;margin-top:12px}
+.stackdemo .base{position:absolute;left:6%;top:14%;width:56%;height:110%;padding:18px;display:grid;gap:10px;align-content:start}
+.stackdemo .menu{position:absolute;left:36%;top:30%;width:220px;padding:5px}
+.stackdemo .tt{position:absolute;left:calc(36% + 64px);top:calc(30% - 34px);padding:5px 9px;font-size:12px;font-weight:500}
+.radii{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:20px}
+.radii figure{background:var(--g1);padding:var(--p);border-radius:var(--o);display:grid;gap:8px}
+.radii figure i{display:block;height:40px;background:var(--surface);border-radius:var(--i);box-shadow:0 0 0 1px var(--ring)}
+.radii figcaption{margin:0;font-size:12px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 24px;margin-top:20px}
+.keys div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--ring);font-size:14px}
+kbd.k{--face:light-dark(#fff,#2f3136);--lip:oklch(from var(--face) calc(l - .08 - .09 * clamp(0,(l - .65) * 100,1)) c h);--dish:oklch(from var(--face) calc(l + .08 - .03 * clamp(0,(l - .65) * 100,1)) c h);display:inline-grid;place-items:center;min-width:1.75em;height:1.75em;padding:1px .4em 0;border-bottom:2px solid var(--lip);border-radius:.27em .27em .4em .4em;background:linear-gradient(transparent,var(--dish)) var(--face);box-shadow:0 -1px light-dark(#0000000f,#ffffff29),0 0 0 1px light-dark(#0000001a,#ffffff1f);font:500 12px/1 var(--sans);font-size-adjust:.49;color:contrast-color(var(--face))}
+.ztab{margin-top:12px;font-size:14px}
+.ztab div{display:grid;grid-template-columns:100px 50px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--ring)}
+.ztab span:last-child{color:var(--ink-2)}
+
+.card{border-radius:18px;padding:20px;display:grid;gap:14px;align-content:start}
+.stage{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;min-height:104px;position:relative}
+.line{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.sw{position:relative;width:38px;height:22px;border-radius:999px;border:0;background:var(--g2);cursor:pointer;flex:none;transition:background-color .2s ease}
+.sw::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--surface);box-shadow:0 1px 2px var(--s2);transition:transform .2s var(--ease-out)}
+.sw[aria-checked=true]{background:var(--ink)}
+.sw[aria-checked=true]::after{transform:translateX(16px)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{border:0;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:500;background:none;color:var(--ink-3);cursor:pointer;min-height:30px;box-shadow:0 0 0 1px var(--ring) inset;transition:background-color .2s,color .2s,transform .16s var(--ease-out)}
+.chips button:active{transform:scale(.97)}
+.chips button[aria-pressed=true]{background:var(--g1);color:var(--ink);box-shadow:none}
+.inp{font:16px var(--sans);width:100%;border:0;background:var(--g1);border-radius:10px;padding:9px 12px;color:var(--ink);transition:box-shadow .15s ease,background-color .15s}
+.inp:focus{background:var(--surface);box-shadow:0 0 0 1px var(--g3)}
+.count{font-size:12px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.selbar{display:flex;align-items:center;gap:4px;background:var(--ink);color:var(--on-ink);border-radius:999px;padding:6px 6px 6px 16px;font-size:13px;width:max-content;max-width:100%;box-shadow:0 12px 32px -12px var(--s3)}
+.selbar span{margin-right:8px}
+.selbar button{border:0;background:color-mix(in srgb,var(--on-ink) 12%,transparent);color:inherit;border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:500;cursor:pointer}
+.selbar button:last-child{background:none}
+.prog{height:3px;border-radius:3px;background:var(--g2);overflow:hidden;width:100%}
+.prog i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:left;transition:transform .4s var(--ease-out)}
+.hold{position:relative;overflow:hidden}
+.hold .fx{position:absolute;inset:0;background:var(--ink);color:var(--on-ink);display:flex;align-items:center;justify-content:center;clip-path:inset(0 100% 0 0);transition:clip-path .2s var(--ease-out)}
+.hold:active .fx{clip-path:inset(0 0 0 0);transition:clip-path 1.6s linear}
+.morph{position:relative;height:170px;width:100%}
+.morph .trigger{position:absolute;left:0;top:0}
+.morph .panel{position:absolute;left:0;top:0;width:min(100%,300px);padding:16px;clip-path:inset(0 calc(100% - var(--bw)) calc(100% - var(--bh)) 0 round 999px);opacity:0;pointer-events:none;transition:clip-path .2s var(--ease-out),opacity .12s ease .08s}
+.morph.open .panel{clip-path:inset(0 0 0 0 round 18px);opacity:1;pointer-events:auto;transition:clip-path .34s var(--ease-drawer),opacity .08s ease}
+.morph .in{opacity:0;filter:blur(2px);transition:opacity .15s,filter .15s}
+.morph.open .in{opacity:1;filter:none;transition:opacity .2s ease .1s,filter .2s ease .1s}
+.morph .inp{margin:12px 0}
+.arrive{display:grid;width:100%}
+.slot{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s var(--ease-out)}
+.slot.in{grid-template-rows:1fr}
+.slot>div{overflow:hidden}
+.slot .post{opacity:0;transform:translateY(-6px);transition:opacity .25s ease .08s,transform .32s var(--ease-out) .04s}
+.slot.in .post{opacity:1;transform:none}
+.toasts{position:fixed;left:50%;bottom:24px;z-index:var(--z-toast);display:grid;justify-items:center;gap:8px;transform:translateX(-50%);pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;height:44px;padding:0 18px 0 12px;border-radius:999px;background:var(--ink);color:var(--on-ink);font-size:14px;font-weight:500;box-shadow:0 10px 30px -10px #00000073,0 2px 6px -2px #00000040;pointer-events:auto;transition:transform .4s ease,opacity .4s ease}
+@starting-style{.toast{transform:translateY(100%);opacity:0}}
+.toast.out{transform:translateY(100%);opacity:0;transition-duration:.2s}
+.toast svg{width:20px;height:20px}.toast svg path{stroke-dasharray:1;stroke-dashoffset:1;animation:draw .32s var(--ease-out) .14s forwards}@keyframes draw{to{stroke-dashoffset:0}}@media(prefers-reduced-motion:reduce){.toast svg path{animation:none;stroke-dashoffset:0}}
+.toast button{border:0;background:color-mix(in srgb,var(--on-ink) 14%,transparent);color:inherit;border-radius:999px;padding:3px 10px;font-weight:600;font-size:12px;cursor:pointer}
+
+figure{margin:0}figure svg{width:100%;height:auto;display:block;color:var(--ink)}
+figcaption{font-size:13px;color:var(--ink-3);margin-top:10px}
+.scroll{overflow-x:auto}
+.dec{margin-top:24px}
+.dec div{display:grid;grid-template-columns:minmax(0,160px) minmax(0,1fr);gap:16px;padding:12px 0;border-bottom:1px solid var(--ring);font-size:15px}
+.dec span:first-child{color:var(--ink-3)}
+@media(max-width:600px){.dec div,.ztab div,.type div{grid-template-columns:1fr;gap:2px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-property:opacity,background-color,color!important}.btn:active,.ib:active{transform:none}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+<div>
+<h1>Fewer tabs. Nothing missed.</h1>
+<p class="lede">A grey canvas holds one white sheet. Unread posts carry an ink tab on their edge, like a tab you still have open. Actions and shortcuts stay hidden until you hover a row. Hover the feed, or press J and K. Sample data.</p>
+</div>
+<div class="win m-large" aria-label="Linkly updates screen">
+<div class="chrome"><i></i><i></i><i></i></div>
+<div class="app">
+<nav class="side">
+<div class="n on">Updates<small>3</small></div>
+<div class="n">Read later<small>38</small></div>
+<div class="n">Collections</div>
+<div class="n">Sources</div>
+<div class="gap"></div>
+<div class="n"><span class="bar" style="width:62%"></span></div>
+<div class="n"><span class="bar" style="width:74%"></span></div>
+<div class="n"><span class="bar" style="width:50%"></span></div>
+</nav>
+<div class="main">
+<div class="mh"><h3>Updates</h3><div class="seg" data-seg><div class="row"><button>All</button><button>New</button><button>Changed</button></div><div class="lit" aria-hidden="true"><div class="row"><button tabindex="-1">All</button><button tabindex="-1">New</button><button tabindex="-1">Changed</button></div></div></div></div>
+<div class="feed" id="feed"></div>
+<div class="pop m-menu" id="pop" role="menu" aria-label="Snooze options">
+<p class="spec" style="padding:6px 10px 2px">Snooze until</p>
+<button class="it" role="menuitem">Later today</button>
+<button class="it" role="menuitem">Tomorrow morning</button>
+<button class="it" role="menuitem">Next week</button>
+<hr>
+<p class="spec" style="padding:2px 10px">Move to</p>
+<button class="it" role="menuitem">Read later</button>
+</div>
+</div>
+</div>
+</div>
+</header>
+
+<section class="band" style="background:var(--surface)"><div class="wrap">
+<h2>Foundations</h2>
+<p class="lede">Six greys and one ink. Hierarchy comes from weight, size and position.</p>
+<div class="greys" id="greys"></div>
+<div class="type" id="type"></div>
+<h3 style="margin-top:40px">Radius</h3>
+<p class="lede" style="font-size:15px">Nested corners share one centre. Inner radius = outer radius minus padding, never below 4px. Once the padding is bigger than the outer radius, the child stops being "nested" and keeps its own radius from the scale.</p>
+<div class="radii" id="radii"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Materials</h2>
+<p class="lede">Eight presets, modelled on Vercel Geist. Pick by where the element sits in the stack, never by hand. Each floating material has its own z band, so a tooltip always draws over a menu.</p>
+<p class="lab">On the page</p><div class="grid g4" id="surf"></div>
+<p class="lab">Above the page</p><div class="grid g4" id="float"></div>
+<div class="stackdemo" aria-label="A tooltip above a menu above a card">
+<div class="base m-medium"><span class="bar" style="width:40%;height:10px"></span><span class="bar" style="width:88%"></span><span class="bar" style="width:74%"></span><span class="bar" style="width:82%"></span><span class="bar" style="width:62%"></span></div>
+<div class="menu m-menu"><button class="it" style="background:var(--g1)">Snooze until tomorrow<kbd>T</kbd></button><button class="it">Snooze a week<kbd>W</kbd></button><button class="it">Mute source</button></div>
+<div class="tt m-tooltip">Back in your feed at 9:00</div>
+</div>
+<div class="ztab" id="z"></div>
+</div></section>
+
+<section class="band" style="background:var(--surface)"><div class="wrap">
+<h2>States</h2>
+<p class="lede">Current is a white chip on the canvas. Unread is heavier weight plus the ink tab on the row's edge. Selected turns the site icon into an ink check. Only switches, the tab and the selection dock go fully ink.</p>
+<div class="grid g3" style="margin-top:24px">
+<div class="card m-base"><h3>Navigation</h3><div><div class="n on">Updates<small>12</small></div><div class="n">Open tabs<small>3 new</small></div><div class="n">Read later</div></div></div>
+<div class="card m-base"><h3>Unread vs read</h3><div class="feed" style="padding-left:4px"><div class="post new"><div class="fav">E</div><div><b>Building a drawer that feels native</b><div class="meta">Emil Kowalski</div></div><div class="end"><span class="t">1h</span></div></div><div class="post"><div class="fav" style="background:var(--ink);color:var(--on-ink)">✓</div><div><b>Interfaces that feel invisible</b><div class="meta">rauno.me · selected</div></div><div class="end"><span class="t">2d</span></div></div></div></div>
+<div class="card m-base"><h3>Switches</h3><div class="line">Notify on new posts<button class="sw" role="switch" aria-checked="true" aria-label="Notify on new posts"></button></div><div class="line">Weekend digest<button class="sw" role="switch" aria-checked="false" aria-label="Weekend digest"></button></div></div>
+<div class="card m-base"><h3>Filters and search</h3><div class="chips" id="chips"><button aria-pressed="true">New</button><button aria-pressed="false">Changed</button><button aria-pressed="true">Design</button><button aria-pressed="false">Muted</button></div><input class="inp" placeholder="Search 1,240 links" aria-label="Search links"></div>
+<div class="card m-base"><h3>Crawler</h3><div class="line"><span>Checking sources</span><span class="count" id="pct">31 / 47</span></div><div class="prog"><i id="bar"></i></div></div>
+<div class="card m-base"><h3>Selection dock</h3><div class="selbar"><span>2 selected</span><button>Mark read</button><button>Snooze a day</button><button>Clear</button></div><p class="spec">Appears only while rows are selected: rises 12px and fades in over 200ms. No key hints on it; hover a button for its shortcut.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Keyboard first</h2>
+<p class="lede">Every screen works without a mouse, like a native Mac app. Keys act on the hovered or focused row. Shortcuts are never printed on the page: they show in hover tooltips, the ⌘K menu and the ? sheet below. Focus is a black ring with a 2px gap. Keyboard actions never animate.</p>
+<div class="keys" id="keys"></div>
+</div></section>
+
+<section class="band" style="background:var(--surface)"><div class="wrap">
+<h2>Motion</h2>
+<p class="lede">Emil Kowalski's rules. Only transform, opacity and clip-path animate. Entrances ease out, exits are faster than entrances, and keyboard actions never animate. Page navigation doesn't animate either: data loads on hover intent, so the sidebar and sheet never unmount and the new page swaps in.</p>
+<div class="grid g3" style="margin-top:24px">
+<div class="card m-base"><h3>Press</h3><div class="stage"><button class="btn p">Follow</button><button class="btn">Import</button><button class="btn hold">Hold to delete<span class="fx" aria-hidden="true">Hold to delete</span></button></div><p class="spec">Scale .97 in 160ms. Delete is ink too: it fills over 1.6s while you hold and snaps back in 200ms.</p></div>
+<div class="card m-base"><h3>Tabs</h3><div class="stage"><div class="seg" data-seg><div class="row"><button>Posts</button><button>Pages</button><button>Sources</button></div><div class="lit" aria-hidden="true"><div class="row"><button tabindex="-1">Posts</button><button tabindex="-1">Pages</button><button tabindex="-1">Sources</button></div></div></div></div><p class="spec">A clipped copy of the row slides 240ms ease-in-out, so text and pill move as one.</p></div>
+<div class="card m-base"><h3>Morph</h3><div class="morph" id="morph"><button class="btn p trigger" id="mt">Add source</button><div class="panel m-modal" role="dialog" aria-label="Add source"><div class="in"><b style="font-size:15px">Follow a site</b><input class="inp" value="overreacted.io" aria-label="Site URL"><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn o" id="mc">Cancel</button><button class="btn p" id="mf">Follow</button></div></div></div></div><p class="spec">The button's pill opens into the panel in 340ms on the drawer curve. Closing takes 200ms.</p></div>
+<div class="card m-base"><h3>Arrival</h3><div class="arrive" id="arrive"></div><div><button class="btn" id="add">Simulate new post</button></div><p class="spec">The row opens its own height and pushes the rows below it.</p></div>
+<div class="card m-base"><h3>Toast</h3><div class="stage"><button class="btn p" id="toast">Save 3 tabs</button></div><p class="spec">In the app: ui-sdk <code>toast()</code> with one <code>ToastRegion</code>, drawn as an ink pill at the bottom centre. The check draws itself in 320ms after the pill lands. 400ms in, 200ms out.</p></div>
+<div class="card m-base"><h3>Tooltip</h3><div class="stage" style="gap:4px"><button class="ib m-small" data-tip="Mark read" aria-label="Mark read"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 8.5l3 3 6-7"/></svg></button><button class="ib m-small" data-tip="Snooze" aria-label="Snooze"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg></button><button class="ib m-small" data-tip="Save" aria-label="Save"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 2.5h8v11l-4-2.5-4 2.5z"/></svg></button><button class="ib m-small" data-tip="Open original" aria-label="Open original"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 3h4v4M13 3L7.5 8.5M11 9.5V13H3V5h3.5"/></svg></button></div><p class="spec">No arrow. The first opens after 500ms, neighbours open instantly.</p></div>
+</div>
+</div></section>
+
+<section class="band"><div class="wrap">
+<h2>Architecture</h2>
+<p class="lede">One Convex backend. The extension and crawler write through mutations, and the web app subscribes to queries, so there's no invalidation code.</p>
+<div class="scroll" style="margin-top:24px"><figure style="min-width:720px">
+<svg viewBox="0 0 980 340" role="img" aria-label="Extension and web app call Convex; a cron runs crawler actions that fetch the web; shared packages feed all apps">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g font-family="Inter,system-ui,sans-serif" font-size="13" fill="currentColor">
+<g fill="none" stroke="currentColor" stroke-opacity=".25"><rect x="20" y="40" width="200" height="66" rx="12"/><rect x="20" y="146" width="200" height="66" rx="12"/><rect x="390" y="30" width="300" height="196" rx="16"/><rect x="800" y="60" width="160" height="60" rx="12"/><rect x="800" y="156" width="160" height="56" rx="12"/><rect x="20" y="262" width="940" height="62" rx="14"/></g>
+<text x="38" y="68" font-weight="600">apps/extension</text><text x="38" y="89" opacity=".6">WXT · save tab, all tabs</text>
+<text x="38" y="174" font-weight="600">apps/web</text><text x="38" y="195" opacity=".6">React 19 · TanStack Router</text>
+<text x="410" y="56" font-weight="600">packages/backend · convex/</text>
+<g font-size="12.5"><text x="410" y="88">sources</text><text x="545" y="88">posts</text><text x="410" y="118">captures</text><text x="545" y="118">collections</text><text x="410" y="148">users</text><text x="545" y="148">crawler</text><text x="410" y="204" opacity=".6">lib/ auth wrappers · errors · feed parse</text></g>
+<text x="818" y="86" font-weight="600">The web</text><text x="818" y="106" opacity=".6">RSS · sitemap · HTML</text>
+<text x="818" y="180" font-weight="600">Clerk</text><text x="818" y="199" opacity=".6">JWT → ctx.auth</text>
+<g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#ar)"><path d="M220 73H386"/><path d="M220 172H386"/><path d="M690 148H760V90H796"/><path d="M796 184H694"/></g>
+<path d="M386 196H226" stroke="currentColor" stroke-width="1.3" stroke-dasharray="4 4" fill="none" marker-end="url(#ar)"/>
+<text x="244" y="64">captures.save</text><text x="244" y="163">mutations</text><text x="244" y="214" opacity=".6">live queries</text>
+<text x="700" y="80">cron</text>
+<text x="40" y="288" font-weight="600">packages/</text>
+<g font-size="12.5" opacity=".75"><text x="40" y="310">ui · ui-sdk wrappers, materials</text><text x="320" y="310">shared · pure TS</text><text x="520" y="310">schemas · zod + limits</text><text x="740" y="310">config · tsconfig, Vite+</text></g>
+</g></svg>
+<figcaption>Solid arrows are calls. The dashed arrow is Convex pushing query results back to the web app.</figcaption>
+</figure></div>
+<div class="dec" id="dec"></div>
+</div></section>
+
+<div class="tip m-tooltip" id="tip" role="tooltip"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+{
+const I={read:'<path d="M3.5 8.5l3 3 6-7"/>',save:'<path d="M4 2.5h8v11l-4-2.5-4 2.5z"/>',snooze:'<circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/>'}
+const ic=k=>`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">${I[k]}</svg>`
+const acts=`<div class="acts"><button class="ib" data-tip="Mark read · E" aria-label="Mark read">${ic('read')}</button><button class="ib" data-tip="Read later · S" aria-label="Read later">${ic('save')}</button><button class="ib" data-save data-tip="Snooze · Z" aria-label="Snooze">${ic('snooze')}</button></div>`
+const row=p=>p.t?`<div class="post ${p.n?'new':''}"><div class="fav">${p.a}</div><div><b>${p.t}</b><div class="meta">${p.s}</div></div><div class="end"><span class="t">${p.m}</span>${acts}</div></div>`:`<div class="post"><div class="fav">${p.a}</div><div class="fill"><span class="bar" style="width:${p.w}%"></span><span class="bar" style="width:${p.w-28}%;height:5px"></span></div><span></span></div>`
+document.getElementById('feed').innerHTML=[
+{s:'overreacted',a:'D',t:'The two Reacts, revisited',m:'12m',n:1},
+{s:'Emil Kowalski',a:'E',t:'Building a drawer that feels native',m:'1h',n:1},
+{s:'TkDodo · Updated',a:'T',t:'Query options are all you need',m:'3h',n:1},
+{a:'C',w:70},{a:'R',w:58},{a:'V',w:64}].map((p,i)=>(i===0?'<div class="since">Today</div>':i===3?'<div class="since">Yesterday</div>':'')+row(p)).join('')
+
+const segs=[...document.querySelectorAll('[data-seg]')]
+const place=(s,i)=>{const bs=s.querySelectorAll(':scope>.row button'),b=bs[i],W=s.querySelector('.row').offsetWidth;s.style.setProperty('--l',b.offsetLeft+'px');s.style.setProperty('--r',(W-b.offsetLeft-b.offsetWidth)+'px');bs.forEach((x,j)=>x.setAttribute('aria-pressed',j===i))}
+segs.forEach(s=>{const lit=s.querySelector('.lit');lit.style.transition='none';place(s,0);requestAnimationFrame(()=>lit.style.transition='');s.querySelector(':scope>.row').addEventListener('click',e=>{const b=e.target.closest('button');if(b)place(s,[...b.parentNode.children].indexOf(b))})})
+const segRo=new ResizeObserver(()=>segs.forEach(s=>{const bs=[...s.querySelectorAll(':scope>.row button')];place(s,Math.max(0,bs.findIndex(b=>b.getAttribute('aria-pressed')==='true')))}));segs.forEach(s=>segRo.observe(s))
+
+const pop=document.getElementById('pop'),morph=document.getElementById('morph')
+document.getElementById('feed').addEventListener('click',e=>{const b=e.target.closest('[data-save]');if(!b)return;const r=b.getBoundingClientRect(),m=b.closest('.main').getBoundingClientRect();pop.style.top=(r.bottom-m.top+6)+'px';pop.style.right=(m.right-r.right)+'px';pop.classList.toggle('open')})
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#pop,[data-save]'))pop.classList.remove('open')})
+pop.addEventListener('click',e=>{if(e.target.closest('.it')){pop.classList.remove('open');toast('Snoozed')}})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){pop.classList.remove('open');morph.classList.remove('open')}})
+
+const tip=document.getElementById('tip');let tOpen=null,lastHide=0,cur=null
+const show=(el,instant)=>{tip.textContent=el.dataset.tip;tip.classList.toggle('instant',instant);const r=el.getBoundingClientRect();const w=tip.offsetWidth,h=tip.offsetHeight;tip.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';tip.style.top=(r.top-h-8)+'px';tip.classList.add('on');cur=el}
+document.addEventListener('pointerover',e=>{const el=e.target.closest('[data-tip]');if(!el||el===cur)return;clearTimeout(tOpen);if(tip.classList.contains('on')||Date.now()-lastHide<400)show(el,true);else tOpen=setTimeout(()=>show(el,false),500)})
+document.addEventListener('pointerout',e=>{const el=e.target.closest('[data-tip]');if(!el||el.contains(e.relatedTarget))return;clearTimeout(tOpen);if(tip.classList.contains('on'))lastHide=Date.now();tip.classList.remove('on','instant');cur=null})
+addEventListener('scroll',()=>{tip.classList.remove('on');cur=null},{passive:true})
+
+const mt=document.getElementById('mt');morph.style.setProperty('--bw',mt.offsetWidth+'px');morph.style.setProperty('--bh',mt.offsetHeight+'px')
+mt.addEventListener('click',()=>morph.classList.add('open'))
+const closeM=()=>{morph.classList.remove('open');mt.focus()}
+document.getElementById('mc').addEventListener('click',closeM)
+document.getElementById('mf').addEventListener('click',()=>{closeM();toast('Following overreacted.io')})
+
+const arr=document.getElementById('arrive');const pool=[['R','rauno.me','Interfaces that feel invisible'],['V','vercel.com','Fluid compute, a year in'],['C','convex.dev','Components can now schedule']];let pi=0
+arr.innerHTML=[{a:'T',w:70},{a:'E',w:56}].map(p=>`<div class="slot in"><div>${row(p)}</div></div>`).join('')
+document.getElementById('add').addEventListener('click',()=>{const [a,s,t]=pool[pi++%pool.length];const d=document.createElement('div');d.className='slot';d.innerHTML=`<div>${row({a,s,t,m:'now',n:1})}</div>`;arr.querySelectorAll('.post.new').forEach(p=>p.classList.remove('new'));arr.prepend(d);requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('in')));while(arr.children.length>3)arr.lastElementChild.remove()})
+
+const tc=document.getElementById('toasts')
+const toast=msg=>{const t=document.createElement('div');t.className='toast';t.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="currentColor" opacity=".15"/><path d="M6 10.4l2.6 2.6L14 7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" pathLength="1"/></svg><span></span><button>Undo</button>';t.children[1].textContent=msg;tc.append(t);while(tc.children.length>3)tc.firstElementChild.remove();const kill=()=>{t.classList.add('out');setTimeout(()=>t.remove(),220)};t.querySelector('button').onclick=kill;setTimeout(kill,2600)}
+document.getElementById('toast').addEventListener('click',()=>toast('Saved 3 tabs to Read later'))
+
+document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-checked',b.getAttribute('aria-checked')!=='true')))
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')})
+let n=31;const bar=document.getElementById('bar'),pct=document.getElementById('pct');const tick=()=>{n=n>=47?12:n+4;bar.style.transform=`scaleX(${Math.min(n,47)/47})`;pct.textContent=`${Math.min(n,47)} / 47`};tick();setInterval(()=>{if(!matchMedia('(prefers-reduced-motion: reduce)').matches)tick()},1400)
+
+document.getElementById('radii').innerHTML=[[14,5,9,'menu 14, padding 5, item 9'],[18,6,12,'pill bar 18, padding 6, chip 12'],[18,20,10,'card 18, padding 20: input keeps its own 10']].map(([o,p,i,t])=>`<figure style="--o:${o}px;--p:${p}px;--i:${i}px"><i></i><figcaption>${t}</figcaption></figure>`).join('')
+document.getElementById('keys').innerHTML=[['Command menu','⌘ K'],['Next / previous post','J K'],['Open post','↵'],['Mark read','E'],['Save to collection','S'],['Snooze','Z'],['Select','X'],['Search','/'],['Add source','N'],['Go to updates','G U'],['Save this tab (extension)','⌥ S'],['All shortcuts','?']].map(([a,k])=>`<div><span>${a}</span><span>${k.split(' ').map(x=>`<kbd class="k">${x}</kbd>`).join(' ')}</span></div>`).join('')
+{let kf=-1;const rows=()=>[...document.querySelectorAll('#feed .post')];addEventListener('keydown',e=>{if(e.target.closest('input,textarea'))return;const r=rows();if(e.key==='j'||e.key==='k'){kf=Math.max(0,Math.min(r.length-1,kf+(e.key==='j'?1:-1)));r.forEach((x,i)=>x.classList.toggle('kf',i===kf))}if(e.key==='e'&&r[kf])r[kf].classList.remove('new')})}
+document.getElementById('greys').innerHTML=[['bg','page'],['surface','cards'],['g1','fills, selected'],['g2','hover, tracks'],['g3','lines, dividers'],['ink-3','hints'],['ink-2','secondary'],['ink','text, primary']].map(([k,u])=>`<div><i style="background:var(--${k})"></i><b>${k}</b>${u}</div>`).join('')
+document.getElementById('type').innerHTML=[['Display 44','font:700 44px/1.05 var(--display);letter-spacing:-.03em','Updates'],['Title 22','font:700 22px/1.2 var(--display);letter-spacing:-.02em','Follow a site'],['Heading 15','font:600 15px/1.4 var(--sans)','The two Reacts, revisited'],['Body 15','font:400 15px/1.55 var(--sans)','We found an RSS feed for this site.'],['Caption 13','font:400 13px/1.4 var(--sans);color:var(--ink-3)','overreacted.io · 12 min']].map(([n,s,t])=>`<div><small>${n}</small><span style="${s}">${t}</span></div>`).join('')
+const tile=([n,u,r,c])=>`<div class="mat ${c}"><div><b>${n}</b><p style="font-size:13px;opacity:.7">${u}</p></div><code>.${c} · ${r}px</code></div>`
+document.getElementById('surf').innerHTML=[['base','Everyday surface','8','m-base'],['small','Icon buttons, chips','8','m-small'],['medium','Raised cards','14','m-medium'],['large','App window, panels','14','m-large']].map(tile).join('')
+document.getElementById('float').innerHTML=[['tooltip','Inverted ink, no arrow','8','m-tooltip'],['menu','Popovers, menus, toasts','14','m-menu'],['modal','Dialogs, morph panel','18','m-modal'],['fullscreen','Command menu, takeovers','24','m-full']].map(tile).join('')
+document.getElementById('z').innerHTML=[['page','0','surfaces'],['menu','40','popovers, menus, selects'],['modal','60','dialogs and overlay'],['toast','70','above dialogs, so Undo stays reachable'],['tooltip','80','always on top']].map(r=>`<div>${r.map(x=>`<span>${x}</span>`).join('')}</div>`).join('')
+document.getElementById('dec').innerHTML=[['Look','Pure mono. Greys and ink only: no accent, no pastels, no red. Light and dark from day 1.'],['Identity','Grey canvas, one rounded sheet, 40px Inter Tight titles, ink tab on unread rows, icon tile that flips to an ink check when selected.'],['Hints','No keys printed in the UI. Row actions and their shortcuts appear on hover; the full list lives in the ? dialog.'],['Navigation','Route loaders plus hover preloading, so moving between pages never blanks the layout.'],['Auth','Custom email-code and Google flow on Clerk hooks. No Clerk components.'],['Scope v1','Sources, updates feed, save and snooze, collections, tab capture. No sharing, no AI.'],['Crawler','RSS hourly, sitemaps every 6h, page hash daily, back off on errors.'],['Tooling','Vite+ (vp) in every package instead of standalone oxlint and oxfmt.'],['Toasts','ui-sdk native Toast, styled with these tokens.'],['Keyboard','Native-app keyboard model everywhere: command menu, J/K lists, single-key actions, visible black focus ring.'],['Materials','Menus, dialogs and toasts are frosted glass over the page. Tooltips stay solid ink.'],['Extension','WXT.'],['Repo','Existing Linkly repo, branch monorepo-v2. Dev runs on a new keyless Clerk app and a local Convex deployment.']].map(r=>`<div>${r.map(x=>`<span>${x}</span>`).join('')}</div>`).join('')
+}
+</script>
+</body>
+</html>

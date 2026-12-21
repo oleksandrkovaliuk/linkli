@@ -1,0 +1,419 @@
+@custom-variant data-selected {
+  &:where([data-selected='true']),
+  &:where([data-selected]:not([data-selected='false'])) {
+    @slot;
+  }
+}
+
+@utility bg-origin-pb-box {
+  background-origin: padding-box, border-box;
+  background-clip: padding-box, border-box;
+}
+
+@utility bg-tint-* {
+  background-color: color-mix(
+    in srgb,
+    --value(--color-*, [*]) calc(--modifier(integer) * 1%),
+    transparent
+  );
+}
+
+@utility bg-shade-* {
+  background-color: color-mix(
+    in srgb,
+    --value(--color-*, [*]) calc(--modifier(integer) * 1%),
+    var(--base-foreground, var(--foreground, #000))
+  );
+}
+
+@utility text-tint-* {
+  color: color-mix(in srgb, --value(--color-*, [*]) calc(--modifier(integer) * 1%), transparent);
+}
+
+@utility text-shade-* {
+  color: color-mix(
+    in srgb,
+    --value(--color-*, [*]) calc(--modifier(integer) * 1%),
+    var(--base-foreground, var(--foreground, #000))
+  );
+}
+
+@utility hit-area-debug {
+  :where(&) {
+    position: relative;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+    @apply border border-dashed border-blue-500 bg-blue-500/10;
+  }
+  &:hover::before {
+    @apply border border-dashed border-green-500 bg-green-500/10;
+  }
+}
+
+@utility hit-area {
+  :where(&) {
+    position: relative;
+  }
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility hit-area-* {
+  :where(&) {
+    position: relative;
+  }
+  --hit-area-t: --spacing(--value(number) * -1);
+  --hit-area-t: calc(--value([*]) * -1);
+  --hit-area-b: --spacing(--value(number) * -1);
+  --hit-area-b: calc(--value([*]) * -1);
+  --hit-area-l: --spacing(--value(number) * -1);
+  --hit-area-l: calc(--value([*]) * -1);
+  --hit-area-r: --spacing(--value(number) * -1);
+  --hit-area-r: calc(--value([*]) * -1);
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility hit-area-l-* {
+  :where(&) {
+    position: relative;
+  }
+  --hit-area-l: --spacing(--value(number) * -1);
+  --hit-area-l: calc(--value([*]) * -1);
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility hit-area-r-* {
+  :where(&) {
+    position: relative;
+  }
+  --hit-area-r: --spacing(--value(number) * -1);
+  --hit-area-r: calc(--value([*]) * -1);
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility hit-area-t-* {
+  :where(&) {
+    position: relative;
+  }
+  --hit-area-t: --spacing(--value(number) * -1);
+  --hit-area-t: calc(--value([*]) * -1);
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility hit-area-b-* {
+  :where(&) {
+    position: relative;
+  }
+  --hit-area-b: --spacing(--value(number) * -1);
+  --hit-area-b: calc(--value([*]) * -1);
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility hit-area-x-* {
+  :where(&) {
+    position: relative;
+  }
+  --hit-area-l: --spacing(--value(number) * -1);
+  --hit-area-l: calc(--value([*]) * -1);
+  --hit-area-r: --spacing(--value(number) * -1);
+  --hit-area-r: calc(--value([*]) * -1);
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility hit-area-y-* {
+  :where(&) {
+    position: relative;
+  }
+  --hit-area-t: --spacing(--value(number) * -1);
+  --hit-area-t: calc(--value([*]) * -1);
+  --hit-area-b: --spacing(--value(number) * -1);
+  --hit-area-b: calc(--value([*]) * -1);
+  &::before {
+    content: '';
+    position: absolute;
+    top: var(--hit-area-t, 0px);
+    right: var(--hit-area-r, 0px);
+    bottom: var(--hit-area-b, 0px);
+    left: var(--hit-area-l, 0px);
+    pointer-events: inherit;
+  }
+}
+
+@utility truncate-x {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@custom-variant page-scrollable (&:where([data-page-scrollable] *));
+
+@custom-variant has-page-empty (&:has([data-slot='empty'][data-variant='page']));
+@custom-variant as-dialog (&[data-presentation='dialog']);
+@custom-variant as-sheet (&[data-presentation='sheet']);
+@custom-variant in-dialog (&:where([data-presentation='dialog'] *));
+@custom-variant in-sheet (&:where([data-presentation='sheet'] *));
+
+@utility skeleton-shimmer {
+  background-color: var(--skullet-base, var(--accent));
+
+  &[data-shimmer] {
+    --skeleton-shine: var(--skullet-highlight, var(--skeleton-highlight));
+    background-image: repeating-linear-gradient(
+      110deg,
+      transparent 0,
+      color-mix(in srgb, var(--skeleton-shine) 14.6%, transparent)
+        calc(var(--skeleton-band) * 0.2125),
+      color-mix(in srgb, var(--skeleton-shine) 50%, transparent) calc(var(--skeleton-band) * 0.425),
+      color-mix(in srgb, var(--skeleton-shine) 85.4%, transparent)
+        calc(var(--skeleton-band) * 0.6375),
+      var(--skeleton-shine) calc(var(--skeleton-band) * 0.85),
+      color-mix(in srgb, var(--skeleton-shine) 50%, transparent) calc(var(--skeleton-band) * 0.925),
+      transparent var(--skeleton-band),
+      transparent calc(var(--skeleton-band) * 2.5)
+    );
+    background-size: var(--skeleton-tile) 100%;
+    background-repeat: repeat-x;
+    animation: skeleton-shimmer var(--skeleton-duration) linear var(--skeleton-delay) infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &[data-shimmer] {
+      background-image: none;
+      animation: none;
+    }
+  }
+}
+
+@keyframes skeleton-shimmer {
+  from {
+    background-position: calc(var(--skeleton-offset) * -1) 0;
+  }
+  to {
+    background-position: calc(var(--skeleton-tile) - var(--skeleton-offset)) 0;
+  }
+}
+
+@utility bg-empty-screen {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--popover),
+    var(--popover) 8px,
+    color-mix(in oklab, var(--card) 25%, var(--popover)) 8px,
+    color-mix(in oklab, var(--card) 25%, var(--popover)) 16px
+  );
+}
+
+@utility bg-thumb-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--popover) 0 3px,
+    color-mix(in oklab, var(--foreground) 16%, var(--popover)) 3px 6px
+  );
+}
+
+@utility bg-primary-flash {
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--primary) 16%, transparent),
+    color-mix(in oklab, var(--primary) 6%, transparent)
+  );
+}
+
+/* Keycap and button faces, after diegohaz's <kbd> study: one --face color derives
+   the lip, the dish and a readable text color in pure CSS. */
+@utility kbd-surface {
+  --face: light-dark(#ffffff, #2f3136);
+  --is-light: clamp(0, (l - 0.65) * 100, 1);
+  --lip: oklch(from var(--face) calc(l - 0.08 - 0.09 * clamp(0, (l - 0.65) * 100, 1)) c h);
+  --dish: oklch(from var(--face) calc(l + 0.08 - 0.03 * clamp(0, (l - 0.65) * 100, 1)) c h);
+  color: light-dark(#111111, #ffffff);
+  border-bottom: 2px solid var(--lip);
+  border-radius: 0.27em 0.27em 0.4em 0.4em;
+  background: linear-gradient(transparent, var(--dish)) var(--face);
+  box-shadow:
+    0 -1px light-dark(rgb(0 0 0 / 0.06), rgb(255 255 255 / 0.16)),
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.1), rgb(255 255 255 / 0.12));
+  @supports (color: contrast-color(red)) {
+    color: contrast-color(var(--face));
+  }
+}
+
+/*
+ * Minimal skeuomorphism. Light comes from above: a lit top edge, a 1px rim,
+ * a shaded bottom edge and a short contact shadow. Solid fills, no gradients.
+ */
+@utility face-* {
+  --face-base: --value(--color-*, [color]);
+  --face: var(--face-base);
+  /* 1 for light faces, 0 for dark ones: lit edges are weaker on light faces. */
+  --face-light: clamp(0, (l - 0.65) * 100, 1);
+  color: var(--face-fg, var(--foreground));
+  background: var(--face);
+  box-shadow:
+    inset 0 1px
+      oklch(from var(--face) calc(l + 0.16 - 0.12 * clamp(0, (l - 0.65) * 100, 1)) c h / 0.75),
+    inset 0 -1px oklch(from var(--face) calc(l - 0.08) c h / 0.6),
+    0 0 0 1px oklch(from var(--face) calc(l - 0.07 - 0.07 * clamp(0, (l - 0.65) * 100, 1)) c h),
+    0 1px 1px rgb(0 0 0 / 0.06),
+    0 2px 4px -1px rgb(0 0 0 / 0.08);
+  @supports (color: contrast-color(red)) {
+    color: contrast-color(var(--face));
+  }
+  &:where(:hover:not(:disabled, [data-disabled])) {
+    --face: oklch(from var(--face-base) calc(l + 0.05 - 0.08 * clamp(0, (l - 0.65) * 100, 1)) c h);
+  }
+  &:where(:active:not(:disabled, [data-disabled])) {
+    box-shadow:
+      inset 0 1px 2px rgb(0 0 0 / 0.14),
+      0 0 0 1px oklch(from var(--face) calc(l - 0.07 - 0.07 * clamp(0, (l - 0.65) * 100, 1)) c h);
+  }
+}
+
+/* A neutral raised surface: active tabs, selected nav items, cards, thumbs. */
+@utility raised {
+  background-color: var(--card);
+  box-shadow:
+    inset 0 1px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.09)),
+    inset 0 -1px light-dark(rgb(0 0 0 / 0.035), rgb(0 0 0 / 0.25)),
+    0 0 0 1px light-dark(rgb(0 0 0 / 0.08), rgb(255 255 255 / 0.07)),
+    0 1px 1px light-dark(rgb(0 0 0 / 0.05), rgb(0 0 0 / 0.3)),
+    0 2px 4px -1px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.35));
+}
+
+/* A recessed well: tracks, fields, segmented control rails. */
+@utility sunken {
+  background-color: light-dark(rgb(0 0 0 / 0.03), rgb(0 0 0 / 0.22));
+  box-shadow:
+    inset 0 1px 2px light-dark(rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.35)),
+    inset 0 0 0 1px light-dark(rgb(0 0 0 / 0.07), rgb(255 255 255 / 0.06)),
+    0 1px light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.04));
+}
+
+@utility animate-step-in {
+  animation: step-in 280ms var(--ease-out-quart) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: step-fade 200ms ease-out both;
+  }
+}
+
+@utility step-from-start {
+  --step-from: -16px;
+}
+
+@utility animate-tab-up {
+  animation: tab-up 260ms var(--ease-out-quart) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: step-fade 200ms ease-out both;
+  }
+}
+
+@keyframes tab-up {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: var(--step-from, 16px) 0;
+    filter: blur(2px);
+  }
+}
+
+@keyframes step-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@utility device-frame {
+  border-top-left-radius: 17px;
+  padding: 6px 0 0 6px;
+  background: oklch(0 0 0);
+  box-shadow:
+    inset 1px 1px 0 oklch(1 0 0 / 0.16),
+    inset 2px 2px 3px oklch(1 0 0 / 0.28),
+    0 30px 60px -20px oklch(0 0 0 / 0.8);
+}
+
+@utility device-screen {
+  border-top-left-radius: 11px;
+  box-shadow: 0 0 0 1px oklch(1 0 0 / 0.08);
+}
+
+@utility link-line {
+  --link-line: color-mix(in oklab, currentColor 50%, transparent);
+  text-decoration-line: underline;
+  text-decoration-color: var(--link-line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+
+  &:hover {
+    --link-line: color-mix(in oklab, currentColor 80%, transparent);
+  }
+}

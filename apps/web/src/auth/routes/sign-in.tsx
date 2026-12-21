@@ -1,0 +1,264 @@
+import * as React from 'react'
+import { useAuth, useSignIn, useSignUp } from '@clerk/react'
+import { Button } from '@linkly/ui/web/button'
+import { Input } from '@linkly/ui/web/input'
+import { OTPInput, OTPInputGroup, OTPInputSlot } from '@linkly/ui/web/otp-input'
+import { Spinner } from '@linkly/ui/web/spinner'
+import { createFileRoute, Navigate } from '@tanstack/react-router'
+import { AuthFrame } from '../components/auth-frame'
+import { GoogleMark } from '../components/google-mark'
+import { goHome } from '../lib/finish'
+
+export const Route = createFileRoute('/sign-in/$')({
+  component: SignInPage,
+})
+
+type Step =
+  | { name: 'email' }
+  | { name: 'password'; email: string }
+  | { name: 'code'; email: string; mode: 'sign-in' | 'sign-up' }
+
+const RESEND_SECONDS = 30
+
+function errorCode(error: { code?: string; errors?: Array<{ code: string }> }): string | undefined {
+  return error.errors?.[0]?.code ?? error.code
+}
+
+function SignInPage() {
+  const { isSignedIn } = useAuth()
+  const { signIn, errors: signInErrors } = useSignIn()
+  const { signUp, errors: signUpErrors } = useSignUp()
+  const [step, setStep] = React.useState<Step>({ name: 'email' })
+  const [email, setEmail] = React.useState('')
+  const [password, setPassword] = React.useState('')
+  const [code, setCode] = React.useState('')
+  const [pending, startTransition] = React.useTransition()
+  const [message, setMessage] = React.useState<string | null>(null)
+  const [resendIn, setResendIn] = React.useState(0)
+
+  React.useEffect(() => {
+    if (resendIn <= 0) return
+    const timer = window.setTimeout(() => setResendIn((s) => s - 1), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendIn])
+
+  if (isSignedIn) return <Navigate to="/" />
+
+  const fieldError =
+    step.name === 'code'
+      ? (step.mode === 'sign-in' ? signInErrors?.fields?.code : signUpErrors?.fields?.code)?.message
+      : step.name === 'password'
+        ? signUpErrors?.fields?.password?.message
+        : signInErrors?.fields?.identifier?.message
+
+  function sendSignUpCode(address: string) {
+    return signUp.verifications.sendEmailCode().then(({ error }) => {
+      if (error) return setMessage(error.message)
+      setResendIn(RESEND_SECONDS)
+      setStep({ name: 'code', email: address, mode: 'sign-up' })
+    })
+  }
+
+  function onEmail(event: React.FormEvent) {
+    event.preventDefault()
+    setMessage(null)
+    startTransition(async () => {
+      const address = email.trim()
+      const { error } = await signIn.emailCode.sendCode({ emailAddress: address })
+      if (!error) {
+        setResendIn(RESEND_SECONDS)
+        setStep({ name: 'code', email: address, mode: 'sign-in' })
+        return
+      }
+      if (errorCode(error) !== 'form_identifier_not_found') return setMessage(error.message)
+      const created = await signUp.create({ emailAddress: address })
+      if (created.error) return setMessage(created.error.message)
+      if (signUp.missingFields.includes('password'))
+        return setStep({ name: 'password', email: address })
+      await sendSignUpCode(address)
+    })
+  }
+
+  function onPassword(event: React.FormEvent) {
+    event.preventDefault()
+    if (step.name !== 'password') return
+    setMessage(null)
+    startTransition(async () => {
+      const { error } = await signUp.update({ password })
+      if (error) return setMessage(error.message)
+      await sendSignUpCode(step.email)
+    })
+  }
+
+  function verify(value: string) {
+    if (step.name !== 'code' || value.length < 6) return
+    setMessage(null)
+    startTransition(async () => {
+      if (step.mode === 'sign-in') {
+        const { error } = await signIn.emailCode.verifyCode({ code: value })
+        if (error) return setCode('')
+        if (signIn.status === 'complete') await signIn.finalize({ navigate: goHome })
+        else setMessage('One more step is needed to sign in. Try Google instead.')
+        return
+      }
+      const { error } = await signUp.verifications.verifyEmailCode({ code: value })
+      if (error) return setCode('')
+      if (signUp.status === 'complete') await signUp.finalize({ navigate: goHome })
+      else setMessage(`Still missing: ${signUp.missingFields.join(', ')}`)
+    })
+  }
+
+  function resend() {
+    if (step.name !== 'code') return
+    startTransition(async () => {
+      const { error } =
+        step.mode === 'sign-in'
+          ? await signIn.emailCode.sendCode({ emailAddress: step.email })
+          : await signUp.verifications.sendEmailCode()
+      if (error) return setMessage(error.message)
+      setResendIn(RESEND_SECONDS)
+    })
+  }
+
+  function withGoogle() {
+    startTransition(async () => {
+      const { error } = await signIn.sso({
+        strategy: 'oauth_google',
+        redirectUrl: '/',
+        redirectCallbackUrl: '/sso-callback',
+      })
+      if (error) setMessage(error.message)
+    })
+  }
+
+  function back() {
+    setStep({ name: 'email' })
+    setCode('')
+    setPassword('')
+    setMessage(null)
+  }
+
+  return (
+    <AuthFrame>
+      {step.name === 'email' ? (
+        <div className="flex flex-col gap-8">
+          <header className="flex flex-col gap-2">
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">Sign in</h2>
+            <p className="text-muted-foreground">New here? The same steps create your account.</p>
+          </header>
+          <form onSubmit={onEmail} className="flex flex-col gap-3">
+            <Input
+              autoFocus
+              type="email"
+              name="email"
+              autoComplete="email"
+              placeholder="you@example.com"
+              aria-label="Email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={Boolean(fieldError) || undefined}
+              size="lg"
+            />
+            <Button type="submit" size="lg" disabled={!email.includes('@') || pending}>
+              {pending ? <Spinner className="size-4" /> : null}
+              Continue with email
+            </Button>
+          </form>
+          <div className="text-faint flex items-center gap-3 text-xs">
+            <span className="bg-border h-px flex-1" /> or <span className="bg-border h-px flex-1" />
+          </div>
+          <Button variant="outline" size="lg" onClick={withGoogle} disabled={pending}>
+            <GoogleMark /> Continue with Google
+          </Button>
+        </div>
+      ) : step.name === 'password' ? (
+        <form onSubmit={onPassword} className="flex flex-col gap-8">
+          <header className="flex flex-col gap-2">
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">
+              Create a password
+            </h2>
+            <p className="text-muted-foreground">
+              For {step.email}. You'll still confirm it with a code.
+            </p>
+          </header>
+          <div className="flex flex-col gap-3">
+            <Input
+              autoFocus
+              type="password"
+              autoComplete="new-password"
+              aria-label="Password"
+              placeholder="At least 8 characters"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              size="lg"
+            />
+            <Button type="submit" size="lg" disabled={password.length < 8 || pending}>
+              {pending ? <Spinner className="size-4" /> : null}
+              Continue
+            </Button>
+          </div>
+          <button
+            type="button"
+            onClick={back}
+            className="text-muted-foreground hover:text-foreground self-start text-sm"
+          >
+            ← Use a different email
+          </button>
+        </form>
+      ) : (
+        <div className="flex flex-col gap-8">
+          <header className="flex flex-col gap-2">
+            <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">
+              Check your email
+            </h2>
+            <p className="text-muted-foreground">
+              We sent a 6-digit code to{' '}
+              <span className="text-foreground font-medium">{step.email}</span>.
+            </p>
+          </header>
+          <OTPInput
+            autoFocus
+            maxLength={6}
+            aria-label="Verification code"
+            value={code}
+            onValueChange={(value) => {
+              setCode(value)
+              verify(value)
+            }}
+          >
+            <OTPInputGroup className="w-full justify-between">
+              {Array.from({ length: 6 }, (_, i) => (
+                <OTPInputSlot
+                  key={i}
+                  index={i}
+                  className="ring-input size-12 rounded-[14px] text-lg ring-1"
+                />
+              ))}
+            </OTPInputGroup>
+          </OTPInput>
+          <div className="flex items-center justify-between text-sm">
+            <button
+              type="button"
+              onClick={back}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              ← Change email
+            </button>
+            <button
+              type="button"
+              onClick={resend}
+              disabled={resendIn > 0 || pending}
+              className="text-muted-foreground hover:text-foreground disabled:opacity-50 tabular-nums"
+            >
+              {resendIn > 0 ? `Resend in ${resendIn}s` : 'Resend code'}
+            </button>
+          </div>
+        </div>
+      )}
+      <p role="alert" aria-live="polite" className="text-foreground mt-4 min-h-5 text-sm">
+        {fieldError ?? message}
+      </p>
+      <div id="clerk-captcha" />
+    </AuthFrame>
+  )
+}

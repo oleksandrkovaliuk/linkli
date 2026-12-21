@@ -1,23 +1,21 @@
-import path from "path";
-import tailwindcss from "@tailwindcss/vite";
-import { tanstackRouter } from "@tanstack/router-plugin/vite";
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from 'vite-plus'
 
-// https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    tanstackRouter({
-      target: "react",
-      autoCodeSplitting: true,
-    }),
-    react(),
-    tailwindcss(),
-  ],
-  resolve: {
-    alias: {
-      "~/convex": path.resolve(__dirname, "./convex"),
-      "~": path.resolve(__dirname, "./src"),
-    },
+  staged: { '*': 'vp check --fix' },
+  fmt: {
+    singleQuote: true,
+    semi: false,
+    printWidth: 100,
+    ignorePatterns: ['**/_generated/**', '**/routeTree.gen.ts'],
   },
-});
+  lint: {
+    options: { typeAware: true, typeCheck: true },
+    ignorePatterns: [
+      '**/_generated/**',
+      '**/routeTree.gen.ts',
+      '**/.output/**',
+      '**/.wxt/**',
+      'packages/backend/convex-old/**',
+    ],
+  },
+})
