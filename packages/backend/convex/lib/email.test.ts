@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vite-plus/test'
+import { alertEmail, recapEmail } from './email'
+
+const links = { appUrl: 'https://app.test', offUrl: 'https://off.test/?token=1&source=2' }
+const post = { url: 'https://a.dev/one', title: 'One' }
+const price = {
+  url: 'https://b.dev/pricing',
+  title: 'Pricing',
+  change: { added: ['$39'], removed: ['$29'], more: 0 },
+}
+
+describe('recapEmail', () => {
+  const email = recapEmail({
+    ...links,
+    groups: [
+      { site: 'A', host: 'a.dev', items: [post, post] },
+      { site: 'B', host: 'b.dev', items: [price] },
+    ],
+    saved: [{ url: 'https://c.dev/x', title: 'Old link', host: 'c.dev' }],
+  })
+
+  it('says in the subject what came in', () => {
+    expect(email.subject).toBe('2 new posts and 1 changed page from 2 sites')
+  })
+
+  it('shows what changed, the old links and the way out, also as plain text', () => {
+    for (const body of [email.html, email.text])
+      for (const part of ['$29', '$39', 'Old link', 'Stop the morning recap'])
+        expect(body).toContain(part)
+  })
+})
+
+describe('alertEmail', () => {
+  const alert = (item: typeof post) =>
+    alertEmail({ ...links, group: { site: 'A', host: 'a.dev', items: [item] } })
+
+  it('leads with the title of a new post', () => {
+    expect(alert(post).subject).toBe('A: One')
+  })
+
+  it("keeps a site's markup and script addresses out", () => {
+    const { html } = alert({ url: 'javascript:alert(1)', title: '<img src=x onerror=y>' })
+    expect(html).not.toContain('<img')
+    expect(html).not.toContain('javascript:')
+  })
+})

@@ -1,6 +1,6 @@
 import { hostOf, normalizeUrl } from '@linkly/shared'
 import { paginationOptsValidator } from 'convex/server'
-import { v } from 'convex/values'
+import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import {
@@ -298,8 +298,15 @@ export const link = internalMutation({
       .withIndex('by_user', (q) => q.eq('user_id', save.user_id))
       .collect()
     const existing = sources.find((s) => s.watch_url === watch.watchUrl)
-    if (!existing)
-      await followSource(ctx, save.user_id, { url, title, watches: [watch], fromSave: true })
+    if (!existing) {
+      try {
+        await followSource(ctx, save.user_id, { url, title, watches: [watch], fromSave: true })
+      } catch (error) {
+        // No room for another source: the link stays saved, just not watched.
+        if (error instanceof ConvexError) return
+        throw error
+      }
+    }
     await ctx.db.patch(saveId, { source_url: existing?.url ?? normalizeUrl(url) })
   },
 })

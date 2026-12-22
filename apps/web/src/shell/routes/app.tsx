@@ -8,6 +8,7 @@ import { CommandMenu } from '../command-menu'
 import { GlobalHotkeys } from '../global-hotkeys'
 import { PasteToSave } from '../paste-to-save'
 import { ShortcutsDialog } from '../shortcuts-dialog'
+import { EmailsDialog } from '../emails-dialog'
 import { AddSourceDialog } from '@/sources'
 import { Dock, DockProvider } from '../dock'
 import { ShellProvider } from '../shell-context'
@@ -39,6 +40,7 @@ function AppLayout() {
         <PasteToSave />
         <CommandMenu />
         <ShortcutsDialog />
+        <EmailsDialog />
         <AddSourceDialog />
       </DockProvider>
     </ShellProvider>

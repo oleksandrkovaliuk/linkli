@@ -9,6 +9,7 @@ import {
 } from '@linkly/ui/web/hover-card'
 import { previewQuery, type Page } from '@/lib/previews'
 import { pageTitle } from '@/lib/titles'
+import { ChangeLines } from './change-lines'
 import { Favicon } from './favicon'
 
 type ImageState = 'loading' | 'shown' | 'failed'
@@ -43,7 +44,12 @@ export function PagePreview({
         className="pointer-events-none"
       >
         {({ payload }) =>
-          payload ? (
+          payload?.change ? (
+            <div className="flex flex-col gap-2 p-3.5">
+              <p className="line-clamp-2 text-sm font-semibold">{pageTitle(payload)}</p>
+              <ChangeLines change={payload.change} />
+            </div>
+          ) : payload ? (
             <Card key={payload._id} page={payload} expectSquare={square} onShape={setSquare} />
           ) : null
         }

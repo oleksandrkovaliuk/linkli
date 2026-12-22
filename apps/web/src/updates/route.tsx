@@ -10,6 +10,7 @@ import { SegmentedControl, SegmentedControlItem } from '@linkly/ui/web/segmented
 import { useQuery } from '@tanstack/react-query'
 import { collectionsQuery } from '@/collections'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { headline } from '@/components/change-lines'
 import { EmptyState } from '@/components/empty-state'
 import { Hint } from '@/components/hint'
 import { ItemMenu } from '@/components/item-menu'
@@ -231,7 +232,9 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
                 title={isBatch(entry) ? site : pageTitle(entry)}
                 meta={
                   <SiteLine url={newest.url} host={entry.source.host}>
-                    {isBatch(entry) && ` · ${items.length} posts`}
+                    {isBatch(entry)
+                      ? ` · ${items.length} posts`
+                      : entry.change && ` · ${headline(entry.change)}`}
                   </SiteLine>
                 }
                 time={shortAgo(entry.at)}

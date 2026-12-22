@@ -30,6 +30,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
 
   function onAction(value: string) {
     if (value === 'theme') toggleTheme()
+    if (value === 'emails') shell.open('emails')
     if (value === 'shortcuts') shell.open('shortcuts')
     if (value === 'sign-out') void signOut({ redirectUrl: '/sign-in' })
   }
@@ -72,6 +73,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               <p className="text-foreground truncate text-sm font-medium">{name}</p>
               <p className="text-muted-foreground truncate text-[13px]">{email}</p>
             </div>
+            <MenuItem value="emails">Emails</MenuItem>
             <MenuItem value="shortcuts">
               Keyboard shortcuts
               <MenuShortcut>?</MenuShortcut>

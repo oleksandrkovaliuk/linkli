@@ -31,3 +31,43 @@ export function shortAgo(timestamp: number, now = Date.now()): string {
   for (const [unit, ms] of SHORT) if (diff >= ms) return `${Math.floor(diff / ms)}${unit}`
   return 'now'
 }
+
+/** How far a timezone is ahead of UTC at a moment. */
+function offsetAt(timezone: string, at: number): number {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    hourCycle: 'h23',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+  }).formatToParts(at)
+  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value)
+  const local = Date.UTC(
+    part('year'),
+    part('month') - 1,
+    part('day'),
+    part('hour'),
+    part('minute'),
+    part('second'),
+  )
+  return local - Math.floor(at / 1000) * 1000
+}
+
+/** The next time it is `hour` o'clock in a timezone, also across a clock change. */
+export function nextLocalHour(hour: number, timezone: string, now: number): number {
+  const local = new Date(now + offsetAt(timezone, now))
+  for (let day = 0; ; day++) {
+    const wall = Date.UTC(
+      local.getUTCFullYear(),
+      local.getUTCMonth(),
+      local.getUTCDate() + day,
+      hour,
+    )
+    const guess = wall - offsetAt(timezone, wall)
+    const at = wall - offsetAt(timezone, guess)
+    if (at > now) return at
+  }
+}

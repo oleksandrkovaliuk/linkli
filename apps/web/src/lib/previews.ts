@@ -1,11 +1,17 @@
 import { api } from '@linkly/backend/api'
-import type { Id } from '@linkly/backend/data-model'
+import type { Doc, Id } from '@linkly/backend/data-model'
 import { queryOptions } from '@tanstack/react-query'
 import { convex } from '@/api/query-client'
 
 type PreviewId = Id<'posts'> | Id<'saves'> | Id<'sources'>
 /** Anything with a page of its own. */
-export type Page = { _id: PreviewId; url: string; title: string }
+export type Page = {
+  _id: PreviewId
+  url: string
+  title: string
+  /** For an update about a changed page. Shown in place of what the page says about itself. */
+  change?: Doc<'posts'>['change']
+}
 
 export const PREVIEW = 'preview'
 

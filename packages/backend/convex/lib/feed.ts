@@ -81,9 +81,49 @@ export function parseSitemap(xml: string): FeedEntry[] {
   return [...xml.matchAll(/<url\b[\s\S]*?<\/url>/gi)].flatMap(([block]) => {
     const url = tag(block, 'loc')
     if (!url) return []
-    const lastmod = tag(block, 'lastmod')
-    return [{ url, guid: `${url}#${lastmod ?? ''}`, title: url, publishedAt: date(lastmod) }]
+    return [{ url, guid: url, title: url, publishedAt: date(tag(block, 'lastmod')) }]
   })
+}
+
+const MAX_CHILD_SITEMAPS = 8
+
+/** The sitemaps an index points to, those that look like articles first, then the latest. */
+export function parseSitemapIndex(xml: string): string[] {
+  const articles = /post|article|blog|news|stor(?:y|ies)|changelog/i
+  return [...xml.matchAll(/<sitemap\b[\s\S]*?<\/sitemap>/gi)]
+    .flatMap(([block]) => {
+      const url = tag(block, 'loc')
+      if (!url || /\.gz$/i.test(url)) return []
+      return [{ url, likely: articles.test(url), at: date(tag(block, 'lastmod')) ?? 0 }]
+    })
+    .sort((a, b) => Number(b.likely) - Number(a.likely) || b.at - a.at)
+    .slice(0, MAX_CHILD_SITEMAPS)
+    .map((child) => child.url)
+}
+
+/** Of a whole site's pages, those under the followed address: /blog/a for /blog. All, when none are. */
+export function underAddress(entries: FeedEntry[], followed: string): FeedEntry[] {
+  const { pathname } = new URL(followed)
+  if (pathname === '/') return entries
+  const section = `${pathname.replace(/\/$/, '')}/`
+  const under = entries.filter(
+    ({ url }) => URL.canParse(url) && new URL(url).pathname.startsWith(section),
+  )
+  return under.length > 0 ? under : entries
+}
+
+/** A short stand-in for an address, so that tens of thousands fit in one document. */
+export function shortHash(text: string): string {
+  let a = 0xdeadbeef
+  let b = 0x41c6ce57
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i)
+    a = Math.imul(a ^ code, 2654435761)
+    b = Math.imul(b ^ code, 1597334677)
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
 }
 
 export function discoverFeed(html: string, base: string): string | undefined {
@@ -152,11 +192,33 @@ function videoObject(html: string): { image?: string; file?: string } | undefine
   return undefined
 }
 
-export function visibleText(html: string): string {
-  return decode(
-    html
-      .replace(/<(script|style|noscript|svg|nav|footer|header)\b[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<!--[\s\S]*?-->/g, ' '),
+const HIDDEN =
+  /<(script|style|noscript|svg|template|iframe|nav|footer|aside|button|select)\b[\s\S]*?<\/\1>/gi
+const BLOCK =
+  /<\/?(?:address|article|blockquote|br|dd|details|div|dl|dt|fieldset|figcaption|figure|form|h[1-6]|header|hr|li|main|ol|p|pre|section|summary|table|tr|ul)\b[^>]*>/gi
+
+/** The text a reader sees, a line for each block. Only the main part, when the page marks one. */
+export function visibleLines(html: string): string[] {
+  const page = html.replace(/<!--[\s\S]*?-->/g, '').replace(HIDDEN, ' ')
+  const main = page.match(/<main\b[^>]*>([\s\S]*)<\/main>/i)?.[1]
+  const body = main ?? page.replace(/<(head|header)\b[\s\S]*?<\/\1>/gi, ' ')
+  return (
+    body
+      .replace(/\s+/g, ' ')
+      .replace(BLOCK, '\n')
+      // Side by side on the page, but with nothing between them in the text.
+      .replace(/<\/a>\s*(?=<a\b)/gi, '\n')
+      .replace(/<\/[a-z]+>(?=<[a-z])|<\/t[dh]>/gi, ' ')
+      .split('\n')
+      .map(decode)
+      .filter((line) => /[\p{L}\p{N}]/u.test(line))
+  )
+}
+
+/** A page put up instead of the real one, to keep robots out. */
+export function isChallenge(html: string): boolean {
+  return /<title>\s*(?:just a moment|attention required|access denied|are you a robot|vercel security checkpoint)/i.test(
+    html,
   )
 }
 

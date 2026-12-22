@@ -4,12 +4,32 @@ import { internal } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import type { sourceKind } from '../schema'
-import { articleTitle, discoverFeed, isFeed, pageTitle } from './feed'
+import { articleTitle, discoverFeed, isChallenge, isFeed, pageTitle } from './feed'
+import { assertRoom } from './limits'
+import { canRender } from './render'
 
-export const USER_AGENT = 'LinklyBot/1.0 (+https://linkly.app)'
+export const USER_AGENT = 'LinklyBot/1.0 (+https://linkli.tech)'
 
 type Kind = Infer<typeof sourceKind>
 export type Watch = { kind: Kind; watchUrl: string }
+
+/** `response.text()` always reads UTF-8, but older sites still answer in other alphabets. */
+export async function readText(response: Response): Promise<string> {
+  const bytes = await response.arrayBuffer()
+  const utf8 = new TextDecoder().decode(bytes)
+  const charset =
+    /charset=["']?([\w-]+)/i.exec(response.headers.get('content-type') ?? '')?.[1] ??
+    /<meta[^>]+charset=["']?([\w-]+)|<\?xml[^>]+encoding=["']([\w-]+)/i
+      .exec(utf8.slice(0, 2000))
+      ?.slice(1)
+      .find(Boolean)
+  if (!charset || /^utf-?8$/i.test(charset)) return utf8
+  try {
+    return new TextDecoder(charset).decode(bytes)
+  } catch {
+    return utf8
+  }
+}
 
 export async function fetchPage(
   url: string,
@@ -21,30 +41,45 @@ export async function fetchPage(
     signal,
   }).catch(() => null)
   if (!response?.ok) return null
-  const body = await response.text().catch(() => null)
+  const body = await readText(response).catch(() => null)
   return body === null ? null : { url: normalizeUrl(response.url || url), body }
 }
 
+/** Where the site lists its pages, if it does: in the usual place, or where robots.txt says. */
+async function findSitemap(origin: string): Promise<string | undefined> {
+  const read = (url: string) =>
+    fetch(url, { headers: { 'user-agent': USER_AGENT } })
+      .then((r) => (r.ok ? readText(r) : ''))
+      .catch(() => '')
+  const isSitemap = (body: string) => /<(urlset|sitemapindex)\b/i.test(body)
+  const usual = `${origin}/sitemap.xml`
+  if (isSitemap(await read(usual))) return usual
+  const listed = (await read(`${origin}/robots.txt`)).match(/^\s*sitemap:\s*(https?:\S+)/im)?.[1]
+  return listed && !/\.gz$/i.test(listed) && isSitemap(await read(listed)) ? listed : undefined
+}
+
 /** What Linkly can watch at `url`, best signal first: feed, then sitemap, then the page. */
-export async function detectSource(url: string) {
-  const page = await fetchPage(normalizeUrl(url))
-  if (!page) return null
-  const feed = isFeed(page.body)
-  const feedUrl = feed ? page.url : discoverFeed(page.body, page.url)
-  const sitemapUrl = `${new URL(page.url).origin}/sitemap.xml`
-  const sitemap = await fetch(sitemapUrl, { headers: { 'user-agent': USER_AGENT } })
-    .then(async (r) => (r.ok && /<urlset\b/i.test(await r.text()) ? sitemapUrl : undefined))
-    .catch(() => undefined)
+export async function detectSource(input: string) {
+  const address = normalizeUrl(input)
+  const page = await fetchPage(address)
+  const shut = !page || isChallenge(page.body)
+  // Closed to robots, but a browser may still get in.
+  if (shut && !canRender()) return null
+  const url = shut ? address : page.url
+  const body = shut ? '' : page.body
+  const feed = isFeed(body)
+  const feedUrl = feed ? url : discoverFeed(body, url)
+  const sitemap = await findSitemap(new URL(url).origin)
   const options: Watch[] = [
     ...(feedUrl ? [{ kind: 'rss' as const, watchUrl: feedUrl }] : []),
     ...(sitemap ? [{ kind: 'sitemap' as const, watchUrl: sitemap }] : []),
-    { kind: 'page' as const, watchUrl: page.url },
+    { kind: 'page' as const, watchUrl: url },
   ]
   return {
-    url: page.url,
-    host: hostOf(page.url),
-    title: (feed ? undefined : pageTitle(page.body)) ?? hostOf(page.url),
-    articleTitle: feed ? undefined : articleTitle(page.body),
+    url,
+    host: hostOf(url),
+    title: (feed ? undefined : pageTitle(body)) ?? hostOf(url),
+    articleTitle: feed ? undefined : articleTitle(body),
     options,
   }
 }
@@ -61,6 +96,8 @@ export async function followSource(
     .withIndex('by_user_url', (q) => q.eq('user_id', userId).eq('url', url))
     .collect()
   const watches = input.watches.filter((w) => !existing.some((e) => e.kind === w.kind))
+  if (watches.length > 0)
+    await assertRoom(ctx, userId, watches.filter((w) => w.kind === 'page').length)
   const now = Date.now()
   for (const watch of watches) {
     const id = await ctx.db.insert('sources', {
@@ -88,4 +125,6 @@ export async function removeSource(ctx: MutationCtx, id: Id<'sources'>) {
     .collect()
   await Promise.all(posts.map((post) => ctx.db.delete(post._id)))
   await ctx.db.delete(id)
+  // Later and apart: a snapshot is too big to keep for undo, and a source that comes back takes a new one.
+  await ctx.scheduler.runAfter(0, internal.crawler.forget, { sourceId: id })
 }

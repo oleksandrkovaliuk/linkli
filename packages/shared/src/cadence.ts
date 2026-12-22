@@ -1,16 +1,24 @@
 export type SourceKind = 'rss' | 'sitemap' | 'page'
+/** How often a page is checked. Feeds and sitemaps are cheap to read and keep their own pace. */
+export type Cadence = 'hour' | 'day' | 'week'
 
 const HOUR = 60 * 60 * 1000
+const DAY = 24 * HOUR
 
-export const CHECK_INTERVAL: Record<SourceKind, number> = {
-  rss: 6 * HOUR,
-  sitemap: 12 * HOUR,
-  page: 24 * HOUR,
+const EVERY: Record<Cadence, number> = { hour: HOUR, day: DAY, week: 7 * DAY }
+
+const MAX_BACKOFF = 7 * DAY
+
+type Checked = { kind: SourceKind; every?: Cadence; rendered?: boolean }
+
+export function checkInterval({ kind, every = 'day', rendered }: Checked): number {
+  if (kind === 'rss') return HOUR
+  if (kind === 'sitemap') return 6 * HOUR
+  // Pages that need a browser cost money each time.
+  return Math.max(EVERY[every], rendered ? DAY : 0)
 }
 
-const MAX_BACKOFF_STEPS = 5
-
-export function nextCheckAt(kind: SourceKind, now: number, errorCount: number): number {
-  const steps = Math.min(errorCount, MAX_BACKOFF_STEPS)
-  return now + CHECK_INTERVAL[kind] * 2 ** steps
+export function nextCheckAt(source: Checked, now: number, errorCount: number): number {
+  const interval = checkInterval(source)
+  return now + Math.max(interval, Math.min(interval * 2 ** errorCount, MAX_BACKOFF))
 }
