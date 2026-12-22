@@ -60,3 +60,20 @@ export function OrDivider() {
     </div>
   )
 }
+
+export function LegalNote() {
+  const link = 'hover:text-foreground underline underline-offset-2'
+  return (
+    <p className="text-faint text-xs text-pretty">
+      By continuing, you accept the{' '}
+      <a href="/terms" className={link}>
+        terms
+      </a>{' '}
+      and{' '}
+      <a href="/privacy" className={link}>
+        privacy policy
+      </a>
+      .
+    </p>
+  )
+}
