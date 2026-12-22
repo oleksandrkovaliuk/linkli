@@ -2,7 +2,6 @@
   "name": "linkly",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@10.33.0",
   "scripts": {
     "dev": "vp run -r dev",
     "dev:web": "vp run --filter @linkly/web --filter @linkly/backend dev",
@@ -19,5 +18,6 @@
   },
   "engines": {
     "node": ">=24.0.0"
-  }
+  },
+  "packageManager": "pnpm@10.33.0"
 }

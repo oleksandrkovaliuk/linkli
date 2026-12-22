@@ -1,0 +1,28 @@
+# Vercel does the deploying: a preview for every pull request, production from main (see apps/web/vercel.json).
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      # `wxt prepare` writes the types and then never exits, so it runs on its own with a time limit.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: timeout 60 pnpm --filter @linkly/extension exec wxt prepare || [ $? = 124 ]
+      - run: pnpm check
+      - run: pnpm -r typecheck
+      - run: pnpm test run
