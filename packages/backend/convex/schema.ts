@@ -87,7 +87,9 @@ export default defineSchema({
     .index('by_user_kind_at', ['user_id', 'kind', 'at'])
     .index('by_user_read', ['user_id', 'read_at'])
     .index('by_user_url', ['user_id', 'url'])
-    .index('by_source_guid', ['source_id', 'guid']),
+    .index('by_source_guid', ['source_id', 'guid'])
+    .index('by_source_at', ['source_id', 'at'])
+    .index('by_source_read', ['source_id', 'read_at']),
 
   /** What a source looked like at the last check. Apart from it, being up to hundreds of kilobytes. */
   snapshots: defineTable({

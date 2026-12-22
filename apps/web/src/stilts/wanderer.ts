@@ -1,6 +1,6 @@
 import { inkLines } from './ink-lines'
-import { LEAP, Mover, type Shelf } from './mover'
-import { clamp, rand } from './rig'
+import { LEAP, Mover, type Point, type Shelf, type Side } from './mover'
+import { clamp, rand } from '@linkly/ui/stilts/rig'
 
 /* The logo, out for a walk around the app. It hops from its place in the sidebar onto whatever it can
    stand on: menu items, the page title, the titles in the list. Whatever is still unread draws it in: it
@@ -57,6 +57,13 @@ export class Wanderer extends Mover {
   }
   protected shelves() {
     return this.ledges
+  }
+  protected override leaves = true
+  protected override outside([x, y]: Point): Side | undefined {
+    const far = this.size
+    if (y > innerHeight + far) return 'bottom'
+    if (y < -far) return 'top'
+    return x < -far ? 'left' : x > innerWidth + far ? 'right' : undefined
   }
   private homeShelf(): Shelf {
     const r = this.o.home.getBoundingClientRect(),
@@ -248,13 +255,28 @@ export class Wanderer extends Mover {
       this.called = false // it is on its way; a walk may take its time
     }
     // No way back up: hops off the bottom of the window, and drops in from above.
-    const M = 70 * this.k,
-      x = clamp(this.x + 40, 20, innerWidth - 20)
+    const x = clamp(this.x + 40, 20, innerWidth - 20)
     await this.leap({ id: 'away', y: innerHeight + this.size * 1.5, x0: x, x1: x }, x, 16)
-    const home = this.homeShelf()
+    await this.thrownOut('bottom')
+  }
+  /** Back in from the opposite side, straight to its place. */
+  protected override async thrownOut(side: Side) {
+    const home = this.homeShelf(),
+      to: Point = [home.x0, home.y - 70 * this.k],
+      out = this.size
+    this.on = { ...home, id: 'away', y: innerHeight * 2 }
     this.x = home.x0
-    await this.hurl([home.x0, -this.size], [home.x0, home.y - M], 0, 0, 0)
-    this.land(this.homeShelf(), home.x0, home.y)
+    await this.wait(250)
+    const from: Point = {
+      left: [innerWidth + out, to[1]] as Point,
+      right: [-out, to[1]] as Point,
+      top: [home.x0 + 60, innerHeight + out] as Point,
+      bottom: [home.x0, -out] as Point,
+    }[side]
+    const rise = side === 'bottom' ? 0 : side === 'left' ? 90 : 40,
+      high = Math.min(rise, Math.max(10, to[1]))
+    await this.hurl(from, to, Math.max(0, from[1] - to[1] + high), 0, 0)
+    this.land(this.homeShelf(), home.x0, side === 'bottom' ? home.y : high)
     await this.wait(350)
     this.arrive()
   }

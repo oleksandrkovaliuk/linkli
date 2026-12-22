@@ -1,9 +1,11 @@
 import { paginationOptsValidator } from 'convex/server'
-import { v } from 'convex/values'
+import { v, type Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { internalMutation, type QueryCtx } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
+import { storedPreview } from './lib/pages'
+import { pageOfRows } from './lib/rows'
 
 /** Counts are shown as 99+ beyond that. */
 const COUNT_LIMIT = 200
@@ -39,43 +41,129 @@ function unread(ctx: QueryCtx, userId: Id<'users'>) {
     .withIndex('by_user_read', (q) => q.eq('user_id', userId).eq('read_at', undefined))
 }
 
+const filter = v.union(v.literal('all'), v.literal('new'), v.literal('changed'))
+const batch = v.object({
+  sourceId: v.id('sources'),
+  /** The day it is of. */
+  from: v.number(),
+  to: v.number(),
+  filter,
+})
+
+const hidden = (post: Doc<'posts'>, now: number) => !!post.snoozed_until && post.snoozed_until > now
+
+/** What a list shows of a post. */
+async function shown(ctx: QueryCtx, post: Doc<'posts'>) {
+  const { _id, url, title, change, read_at } = post
+  return {
+    _id,
+    url,
+    title,
+    change,
+    read_at,
+    at: post.at ?? post.discovered_at,
+    preview: change ? null : await storedPreview(ctx, url),
+  }
+}
+
+/** A page of Updates. A site's posts of one day come as one row with only the count and the newest few. */
 export const feed = authedQuery({
   args: {
-    filter: v.union(v.literal('all'), v.literal('new'), v.literal('changed')),
+    filter,
     collectionId: v.optional(v.id('collections')),
+    /** Minutes, from Date's getTimezoneOffset: a day is the reader's day. */
+    offset: v.number(),
     paginationOpts: paginationOptsValidator,
   },
-  handler: async (ctx, { filter, collectionId, paginationOpts }) => {
+  handler: async (ctx, { filter, collectionId, offset, paginationOpts }) => {
     const now = Date.now()
     const watched = collectionId ? await watchedSources(ctx, ctx.user._id, collectionId) : null
-    const posts = ctx.db.query('posts')
-    const result = await (
-      filter === 'all'
-        ? posts.withIndex('by_user_at', (q) => q.eq('user_id', ctx.user._id))
-        : posts.withIndex('by_user_kind_at', (q) =>
-            q.eq('user_id', ctx.user._id).eq('kind', filter),
-          )
-    )
-      .order('desc')
-      .paginate(paginationOpts)
     const sources = new Map<Id<'sources'>, Doc<'sources'> | null>()
-    const page = []
-    for (const post of result.page) {
-      if (post.snoozed_until && post.snoozed_until > now) continue
-      if (watched && !watched.has(post.source_id)) continue
-      if (!sources.has(post.source_id))
-        sources.set(post.source_id, await ctx.db.get(post.source_id))
-      const source = sources.get(post.source_id)
-      if (!source || source.muted) continue
-      page.push({
-        ...post,
-        at: post.at ?? post.discovered_at,
-        source: { _id: source._id, title: source.title, host: source.host },
-      })
+
+    async function* posts(before = Infinity) {
+      const all = ctx.db.query('posts')
+      const newest = (
+        filter === 'all'
+          ? all.withIndex('by_user_at', (q) => q.eq('user_id', ctx.user._id).lt('at', before))
+          : all.withIndex('by_user_kind_at', (q) =>
+              q.eq('user_id', ctx.user._id).eq('kind', filter).lt('at', before),
+            )
+      ).order('desc')
+      for await (const post of newest) {
+        // From before `at` was stored; see fillAt.
+        if (post.at === undefined) return
+        if (!sources.has(post.source_id))
+          sources.set(post.source_id, await ctx.db.get(post.source_id))
+        const source = sources.get(post.source_id)
+        const isHidden =
+          !source || source.muted || hidden(post, now) || (watched && !watched.has(source._id))
+        yield { ...post, at: post.at, hidden: !!isHidden }
+      }
     }
+
+    const result = await pageOfRows(posts, { ...paginationOpts, offset, maxRead: MARK_LIMIT })
+    const page = await Promise.all(
+      result.page.map(async (row) => {
+        const newest = 'post' in row ? row.post : row.batch.posts[0]!
+        const { _id, title, host } = sources.get(newest.source_id)!
+        const source = { _id, title, host }
+        if ('post' in row) return { ...(await shown(ctx, row.post)), source }
+        const { from, to, posts } = row.batch
+        return {
+          _id: `batch-${_id}-${from}`,
+          at: row.at,
+          source,
+          batch: { sourceId: _id, from, to, filter },
+          count: posts.length,
+          unread: posts.filter((post) => !post.read_at).length,
+          pages: await Promise.all(posts.slice(0, 3).map((post) => shown(ctx, post))),
+        }
+      }),
+    )
     return { ...result, page }
   },
 })
+
+function postsOfBatch(ctx: QueryCtx, { sourceId, from, to, filter }: Infer<typeof batch>) {
+  const posts = ctx.db
+    .query('posts')
+    .withIndex('by_source_at', (q) => q.eq('source_id', sourceId).gte('at', from).lt('at', to))
+    .order('desc')
+  return filter === 'all' ? posts : posts.filter((q) => q.eq(q.field('kind'), filter))
+}
+
+/** The posts of one batch, for its dialog. */
+export const inBatch = authedQuery({
+  args: { batch, paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { batch, paginationOpts }) => {
+    assertOwner(await ctx.db.get(batch.sourceId), ctx.user._id)
+    const now = Date.now()
+    const result = await postsOfBatch(ctx, batch).paginate(paginationOpts)
+    const page = result.page.filter((post) => !hidden(post, now))
+    return { ...result, page: await Promise.all(page.map((post) => shown(ctx, post))) }
+  },
+})
+
+/** Posts by id, and those of whole batches. */
+async function chosen(
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+  { ids, batches = [] }: { ids: Id<'posts'>[]; batches?: Infer<typeof batch>[] },
+) {
+  const now = Date.now()
+  const posts: Doc<'posts'>[] = []
+  for (const id of ids) {
+    const post = await ctx.db.get(id)
+    assertOwner(post, userId)
+    posts.push(post)
+  }
+  for (const batch of batches) {
+    assertOwner(await ctx.db.get(batch.sourceId), userId)
+    const all = await postsOfBatch(ctx, batch).take(MARK_LIMIT)
+    posts.push(...all.filter((post) => !hidden(post, now)))
+  }
+  return posts
+}
 
 export const unreadCount = authedQuery({
   args: {},
@@ -93,25 +181,25 @@ export const collectionNews = authedQuery({
     const now = Date.now()
     const watched = await watchedSources(ctx, ctx.user._id, collectionId)
     if (watched.size === 0) return null
-    const posts = await unread(ctx, ctx.user._id).take(MARK_LIMIT)
-    return {
-      unread: posts.filter(
-        (p) => watched.has(p.source_id) && !(p.snoozed_until && p.snoozed_until > now),
-      ).length,
+    let count = 0
+    for (const id of watched) {
+      const posts = await ctx.db
+        .query('posts')
+        .withIndex('by_source_read', (q) => q.eq('source_id', id).eq('read_at', undefined))
+        .take(COUNT_LIMIT)
+      count += posts.filter((post) => !hidden(post, now)).length
     }
+    return { unread: count }
   },
 })
 
 export const setRead = undoableMutation({
   undo: ({ read }) => (read ? 'marked read' : 'marked unread'),
-  args: { ids: v.array(v.id('posts')), read: v.boolean() },
-  handler: async (ctx, { ids, read }) => {
+  args: { ids: v.array(v.id('posts')), batches: v.optional(v.array(batch)), read: v.boolean() },
+  handler: async (ctx, { read, ...which }) => {
     const readAt = read ? Date.now() : undefined
-    for (const id of ids) {
-      const post = await ctx.db.get(id)
-      assertOwner(post, ctx.user._id)
-      if (!!post.read_at !== read) await ctx.db.patch(id, { read_at: readAt })
-    }
+    for (const post of await chosen(ctx, ctx.user._id, which))
+      if (!!post.read_at !== read) await ctx.db.patch(post._id, { read_at: readAt })
   },
 })
 
@@ -149,11 +237,9 @@ export const fillAt = internalMutation({
 
 export const snooze = undoableMutation({
   undo: () => 'snoozed',
-  args: { ids: v.array(v.id('posts')), until: v.number() },
-  handler: async (ctx, { ids, until }) => {
-    for (const id of ids) {
-      assertOwner(await ctx.db.get(id), ctx.user._id)
-      await ctx.db.patch(id, { snoozed_until: until })
-    }
+  args: { ids: v.array(v.id('posts')), batches: v.optional(v.array(batch)), until: v.number() },
+  handler: async (ctx, { until, ...which }) => {
+    for (const post of await chosen(ctx, ctx.user._id, which))
+      await ctx.db.patch(post._id, { snoozed_until: until })
   },
 })

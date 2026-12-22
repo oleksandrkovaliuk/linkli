@@ -13,6 +13,7 @@ import {
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { articleTitle, pageTitle } from './lib/feed'
 import { detectSource, fetchPage, followSource } from './lib/follow'
+import { storedPreview } from './lib/pages'
 import { releaseSource, stopWatching } from './lib/undo'
 import { sourceKind } from './schema'
 
@@ -69,11 +70,9 @@ async function watchState(ctx: QueryCtx, save: Doc<'saves'>, now: number) {
   for (const source of sources) {
     const posts = await ctx.db
       .query('posts')
-      .withIndex('by_source_guid', (q) => q.eq('source_id', source._id))
+      .withIndex('by_source_read', (q) => q.eq('source_id', source._id).eq('read_at', undefined))
       .take(COUNT_LIMIT)
-    newCount += posts.filter(
-      (p) => !p.read_at && !(p.snoozed_until && p.snoozed_until > now),
-    ).length
+    newCount += posts.filter((p) => !(p.snoozed_until && p.snoozed_until > now)).length
   }
   return { newCount, muted: sources.every((s) => s.muted) }
 }
@@ -97,7 +96,11 @@ export const list = authedQuery({
     return {
       ...result,
       page: await Promise.all(
-        visible.map(async (s) => ({ ...s, watch: await watchState(ctx, s, now) })),
+        visible.map(async (s) => ({
+          ...s,
+          watch: await watchState(ctx, s, now),
+          preview: await storedPreview(ctx, s.url),
+        })),
       ),
     }
   },

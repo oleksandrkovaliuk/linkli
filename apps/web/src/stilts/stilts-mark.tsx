@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { cn } from '@linkly/ui/cn'
-import { rand, REDUCED, Stilts } from './rig'
+import { rand, REDUCED, Stilts } from '@linkly/ui/stilts/rig'
 import { Wanderer } from './wanderer'
 
 const NS = 'http://www.w3.org/2000/svg'
