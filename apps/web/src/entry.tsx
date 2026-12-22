@@ -4,6 +4,8 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider } from '@tanstack/react-router'
 import { useConvexAuth } from 'convex/react'
 import { ConvexProviderWithClerk } from 'convex/react-clerk'
+import { Analytics } from '@vercel/analytics/react'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Toaster } from '@linkly/ui/web/toast'
 import { convex, queryClient } from './api/query-client'
 import { publishConvexAuth } from './lib/auth-gate'
@@ -12,6 +14,11 @@ import { restoreHome } from './shell/home-data'
 import './index.css'
 
 const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
+/** Drops the query, so searches never reach the statistics. */
+function withoutQuery<T extends { url: string }>(event: T): T {
+  return { ...event, url: event.url.split(/[?#]/)[0] }
+}
 
 restoreHome()
 
@@ -37,6 +44,12 @@ export function Entry() {
           </QueryClientProvider>
         </ConvexProviderWithClerk>
       </ClerkProvider>
+      {import.meta.env.PROD ? (
+        <>
+          <Analytics beforeSend={withoutQuery} />
+          <SpeedInsights beforeSend={withoutQuery} />
+        </>
+      ) : null}
     </React.StrictMode>
   )
 }

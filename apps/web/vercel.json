@@ -1,9 +1,8 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "pnpm install --frozen-lockfile",
-  "buildCommand": "cd ../../packages/backend && pnpm convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd 'pnpm --filter @linkly/web build'",
-  "ignoreCommand": "[ \"$VERCEL_ENV\" != production ]",
+  "installCommand": "pnpm install --frozen-lockfile --filter @linkly/web...",
+  "buildCommand": "cd ../../packages/backend && pnpm convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd 'pnpm --filter @linkly/web build --mode $VERCEL_ENV'",
   "outputDirectory": "dist",
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
