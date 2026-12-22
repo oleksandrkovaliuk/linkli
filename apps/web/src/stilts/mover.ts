@@ -1,13 +1,14 @@
-import { clamp, mix, REDUCED, smooth, Stilts } from './rig'
+import { clamp, mix, REDUCED, smooth, Stilts } from '@linkly/ui/stilts/rig'
 
 /* Lets Stilts loose on a page. It obeys one rule: once its feet leave something, gravity decides the rest.
    So it stands only on top of things, and the sides of the window are walls it can kick off, not walk on.
-   Anyone can pick it up and throw it. */
+   Anyone can pick it up and throw it: out on one side of the page, it comes back from the other. */
 
 // In Stilts' own units: heights above the sole.
 export const GRAVITY = 1700
 const MIDDLE = 70
 export const LEAP = 330 // as high as it can jump
+const THROWN = 500 // px a second; slower than that it was only let go of
 
 /** Something to stand on. x0 and x1 are how far its middle can go. */
 export interface Shelf {
@@ -17,6 +18,7 @@ export interface Shelf {
   x1: number
 }
 export type Point = [number, number]
+export type Side = 'left' | 'right' | 'top' | 'bottom'
 /** Something to catch on the way. */
 export interface Prey {
   x: number
@@ -55,7 +57,8 @@ interface Toss {
   a0: number
   a1: number
   leg?: 'tuck' | 'reach'
-  to: Shelf
+  /** Too fast for anything to catch it before it is out. */
+  past: boolean
   done: () => void
 }
 
@@ -73,6 +76,7 @@ export abstract class Mover {
   protected walk: { to: number; v: number; top: number; done: (ok: boolean) => void } | null = null
   protected carry = 0 // speed it keeps while gathering itself for a running jump
   protected poked = false
+  protected gape = 0 // how wide its mouth is while it is carried about
   protected off = new AbortController()
   private held: Held | null = null
   private down: { id: number; x: number; y: number; at: number } | null = null
@@ -137,6 +141,13 @@ export abstract class Mover {
   protected missing(to: Shelf): Shelf {
     return to
   }
+  /** Where it is out of the page, for a page it leaves when thrown. In others it comes straight back in from the other side. */
+  protected leaves = false
+  protected outside(_at: Point): Side | undefined {
+    return undefined
+  }
+  /** It was thrown out on that side. */
+  protected async thrownOut(_side: Side) {}
   protected onstep(_dt: number) {}
   protected pass(_prey: Prey, _f: Flight, _dt: number) {}
   protected oninterrupt() {}
@@ -158,6 +169,10 @@ export abstract class Mover {
     const [x, y] = this.sole(),
       { size } = this
     this.svg.style.transform = `translate(${(x - size / 2).toFixed(2)}px, ${(y - (size * this.rig.sole) / 120).toFixed(2)}px) rotate(${this.ang.toFixed(2)}deg)`
+  }
+  /** In someone's hand, or on its way out of it. */
+  protected get loose() {
+    return !!this.held || !!this.tossed
   }
   protected get grounded() {
     return !this.flight && !this.cling && !this.held && !this.tossed
@@ -289,7 +304,12 @@ export abstract class Mover {
     this.place()
   }
   /** Jumps feet first at a side of the window, bends its knees against it and kicks off to somewhere else. */
-  protected async kick(side: -1 | 1, y: number, to: Shelf, x: number, rise: number, prey?: Prey) {
+  protected async kick(
+    side: -1 | 1,
+    y: number,
+    aim: () => { to: Shelf; x: number; rise: number },
+    prey?: Prey,
+  ) {
     const M = MIDDLE * this.k,
       wall = side < 0 ? 0 : this.width(),
       lean = side < 0 ? 72 : -72,
@@ -306,6 +326,7 @@ export abstract class Mover {
     this.place()
     await this.wait(130)
     this.cling = null
+    const { to, x, rise } = aim()
     const bx = clamp(x, to.x0, to.x1),
       b: Point = [bx, to.y - M]
     await this.hurl(at, b, rise, lean, 0, prey)
@@ -398,6 +419,7 @@ export abstract class Mover {
   }
   /** Hangs from the hand and swings behind it, legs paddling. */
   private dangle(h: Held, dt: number) {
+    if (dt <= 0) return // two frames of the same moment
     const near = Math.min(1, dt * 35),
       dx = (h.hand[0] - h.at[0]) * near
     h.at[0] += dx
@@ -420,17 +442,28 @@ export abstract class Mover {
       y: 1.04,
       toe: 38,
       open: 1.12,
+      gape: this.gape,
       gx: clamp(dx / dt / 500, -0.8, 0.8),
       gy: -0.5,
       ly: left ? 13 : 2,
       ry: left ? 2 : 13,
     })
   }
-  private async release([vx, vy]: Point) {
+  private release([vx, vy]: Point) {
     const sole = this.sole()
     this.held = null
     this.rig.el.all.style.cursor = 'grab'
-    const hit = await this.toss(sole, [clamp(vx, -1500, 1500), clamp(vy, -1500, 1200)])
+    return this.comeDown(sole, [clamp(vx, -1500, 1500), clamp(vy, -1500, 1200)])
+  }
+  /** It slips out of whatever hand it is in. */
+  protected slip() {
+    this.held = this.down = null
+    this.rig.el.all.style.cursor = 'grab'
+  }
+  /** Falls from there, gets over it and goes on with its day. */
+  protected async comeDown(sole: Point, v: Point) {
+    const { hit, out } = await this.toss(sole, v)
+    if (out) return this.thrownOut(out)
     await this.wait(320)
     if (hit > 620) {
       // That was a lot: shakes it off.
@@ -443,16 +476,21 @@ export abstract class Mover {
     }
     void this.live()
   }
-  /** Let go in the air: falls, bounces off the sides of the window, and lands on whatever is below. Gives how hard. */
+  /** Let go in the air: falls, and lands on whatever is below, or leaves the page. Gives how hard, or where. */
   protected async toss(sole: Point, v: Point) {
     const M = MIDDLE * this.k,
       [ux, uy] = up(this.ang),
-      at: Point = [sole[0] + ux * M, Math.min(sole[1] + uy * M, this.floor().y - M)]
+      at: Point = [sole[0] + ux * M, sole[1] + uy * M],
+      bottom = this.floor().y - M
+    // Thrown down hard, or let go of with its feet already below the page.
+    const down = v[1] > THROWN || at[1] > bottom + M * 0.4
+    const past = this.leaves && (down || this.flies(at, v))
+    if (!past) at[1] = Math.min(at[1], bottom)
     // Runs ahead once to learn when and where it comes down, so that it can be upright by then.
     const ghost = { at: [...at] as Point, v: [...v] as Point }
     let T = 0,
       to: Shelf | undefined
-    while (!(to = this.fall(ghost, 1 / 240)) && T < 8) T += 1 / 240
+    while (!(to = this.fall(ghost, 1 / 240, past)) && !this.outside(ghost.at) && T < 8) T += 1 / 240
     const turns = T > 0.5 ? clamp(Math.round((v[0] * T) / (620 * this.k)), -2, 2) : 0
     this.rig.pose('tuck')
     await new Promise<void>((done) => {
@@ -463,31 +501,44 @@ export abstract class Mover {
         T: Math.max(T, 1 / 240),
         a0: this.ang,
         a1: turns * 360,
-        to: to ?? this.floor(),
+        past,
         done,
       }
     })
-    const hit = ghost.v[1]
+    const hit = ghost.v[1],
+      out = this.outside(at)
+    if (out) return { hit, out }
     this.on = to ?? this.floor()
     this.x = at[0]
     this.ang = 0
     this.rig.alight(clamp(hit / this.k, 120, 720))
     this.place()
-    return hit
+    return { hit }
+  }
+  /** Whether a throw to the side takes it out of the page before it is down. */
+  private flies(at: Point, v: Point) {
+    if (Math.abs(v[0]) < THROWN) return false
+    const ghost = { at: [...at] as Point, v: [...v] as Point }
+    while (ghost.at[1] < this.floor().y) {
+      if (this.outside(ghost.at)) return true
+      this.fall(ghost, 1 / 60, true)
+    }
+    return false
   }
   /** One step of a fall. Gives the shelf it lands on, if it does. */
-  private fall(b: { at: Point; v: Point }, dt: number) {
+  private fall(b: { at: Point; v: Point }, dt: number, past = false) {
     const M = MIDDLE * this.k,
       side = 34 * this.k,
       before = b.at[1] + M
     b.v[1] += GRAVITY * this.k * dt
     b.at[0] += b.v[0] * dt
     b.at[1] += b.v[1] * dt
-    if (b.at[0] < side || b.at[0] > this.width() - side) {
-      b.at[0] = clamp(b.at[0], side, this.width() - side)
-      b.v[0] *= -0.45
+    if (!this.leaves) {
+      // Out on one side, in on the other.
+      if (b.at[0] < -side) b.at[0] += this.width() + side * 2
+      else if (b.at[0] > this.width() + side) b.at[0] -= this.width() + side * 2
     }
-    if (b.v[1] <= 0) return
+    if (past || b.v[1] <= 0) return
     const [x] = b.at,
       feet = b.at[1] + M,
       floor = this.floor()
@@ -502,7 +553,7 @@ export abstract class Mover {
   }
   private tumble(f: Toss, dt: number) {
     f.t += dt
-    const down = this.fall(f, dt),
+    const down = this.fall(f, dt, f.past) || this.outside(f.at),
       u = clamp(f.t / f.T, 0, 1),
       leg = u < 0.72 ? 'tuck' : 'reach'
     if (leg !== f.leg) {

@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { hostOf } from '@linkly/shared'
 import { cn } from '@linkly/ui/cn'
 import {
@@ -7,7 +6,7 @@ import {
   HoverCard,
   HoverCardContent,
 } from '@linkly/ui/web/hover-card'
-import { previewQuery, type Page } from '@/lib/previews'
+import { usePreview, type Page } from '@/lib/previews'
 import { pageTitle } from '@/lib/titles'
 import { ChangeLines } from './change-lines'
 import { Favicon } from './favicon'
@@ -67,7 +66,7 @@ function Card({
   expectSquare: boolean
   onShape: (square: boolean) => void
 }) {
-  const { data, isPending } = useQuery(previewQuery(page._id))
+  const { data, isPending } = usePreview(page)
   const [image, setImage] = useImageState(data?.image)
   // Screen recordings are tall; share images are made for 1.91:1.
   const square = isPending ? expectSquare : !!data?.video
@@ -120,7 +119,7 @@ function Card({
   )
 }
 
-/** Rows that only fly by while scrolling don't ask for their page. */
+/** Rows that only fly by while scrolling don't have their page looked at. */
 const SETTLE = 200
 
 /** The page's image, small, at the start of a row. */
@@ -138,7 +137,7 @@ export function PageThumbnail({
     const timer = setTimeout(() => setSettled(true), SETTLE)
     return () => clearTimeout(timer)
   }, [])
-  const { data } = useQuery({ ...previewQuery(page._id), enabled: settled })
+  const { data, isPending } = usePreview(page, settled)
   const [image, setImage] = useImageState(data?.image)
 
   return (
@@ -149,9 +148,7 @@ export function PageThumbnail({
         className,
       )}
     >
-      {data === null || (data && (!data.image || image === 'failed')) ? (
-        <Favicon url={page.url} />
-      ) : null}
+      {!isPending && (!data?.image || image === 'failed') ? <Favicon url={page.url} /> : null}
       {data?.image && image !== 'failed' ? (
         <img
           src={data.image}

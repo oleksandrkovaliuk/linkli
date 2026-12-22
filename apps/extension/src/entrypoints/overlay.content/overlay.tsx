@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
 import { cn } from '@linkly/ui/cn'
+import { PERCH, StiltsPerch } from '@linkly/ui/stilts/perch'
 import { Kbd } from '@linkly/ui/web/kbd'
 import { browser } from 'wxt/browser'
 import type { CreateResult, ExtensionMessage, OverlayState, SaveResult } from '@/lib/messages'
@@ -298,179 +299,190 @@ export function Overlay({
   const keys = splitShortcut(state.shortcut)
 
   return (
+    // Low enough for Stilts to sit on the card's edge.
     <div
-      ref={shell}
-      role="dialog"
-      aria-label="Save to Linkly"
-      onKeyDown={onKeyDown}
-      style={box ? { width: box.width, height: box.height } : undefined}
       className={cn(
-        'pointer-events-auto fixed top-3 right-3 w-[352px] overflow-hidden text-left',
-        'bg-card text-foreground rounded-[22px]',
-        'shadow-[inset_0_1px_light-dark(rgb(255_255_255/0.9),rgb(255_255_255/0.08)),0_0_0_1px_light-dark(rgb(0_0_0/0.08),rgb(255_255_255/0.08)),0_2px_4px_rgb(0_0_0/0.06),0_18px_48px_-12px_rgb(0_0_0/0.35)]',
-        'transition-[opacity,translate,scale,width,height] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
+        'pointer-events-none fixed top-10 right-3 transition-[opacity,translate,scale] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
         'starting:-translate-y-2 starting:scale-[.97] starting:opacity-0 motion-reduce:transition-none',
-        phase === 'saved' && 'delay-100 duration-[380ms]',
         phase === 'closing' &&
           (saved
             ? 'translate-x-[calc(100%+24px)] opacity-0 duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
             : '-translate-y-1 scale-[.98] opacity-0 duration-150'),
       )}
     >
-      {/* The pill's words. No background of its own: the shrunk card is the pill, inset highlight and all. */}
       <div
-        ref={pill}
-        aria-live="polite"
+        ref={shell}
+        role="dialog"
+        aria-label="Save to Linkly"
+        onKeyDown={onKeyDown}
+        style={box ? { width: box.width, height: box.height } : undefined}
         className={cn(
-          'absolute top-0 right-0 flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium whitespace-nowrap transition-opacity duration-200',
-          saved ? 'opacity-100 delay-[280ms]' : 'pointer-events-none opacity-0',
+          'pointer-events-auto relative w-[352px] overflow-hidden text-left',
+          'bg-card text-foreground rounded-[22px]',
+          'shadow-[inset_0_1px_light-dark(rgb(255_255_255/0.9),rgb(255_255_255/0.08)),0_0_0_1px_light-dark(rgb(0_0_0/0.08),rgb(255_255_255/0.08)),0_2px_4px_rgb(0_0_0/0.06),0_18px_48px_-12px_rgb(0_0_0/0.35)]',
+          'transition-[width,height] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+          phase === 'saved' && 'delay-100 duration-[380ms]',
         )}
       >
-        <svg
-          viewBox="0 0 16 16"
-          className="size-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path
-            d="M3.5 8.5l3 3 6-7"
-            className={cn(
-              '[stroke-dasharray:16]',
-              saved
-                ? 'motion-safe:[stroke-dashoffset:16] motion-safe:animate-[toast-check_360ms_200ms_cubic-bezier(0.23,1,0.32,1)_both]'
-                : '',
-            )}
-          />
-        </svg>
-        {result?.ok ? result.message : 'Saved'}
-        {result?.ok && result.saveId ? (
-          <span className="text-faint text-[12px]">{UNDO_KEYS}</span>
-        ) : null}
-      </div>
-
-      <div
-        ref={content}
-        className={cn(
-          'flex w-[352px] flex-col gap-3 p-3 transition-[opacity,filter] duration-150 ease-out',
-          empty && 'pointer-events-none opacity-0 blur-[2px]',
-        )}
-      >
-        <header className="flex items-center gap-3">
-          <PageIcon icon={page.icon} host={page.host} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] leading-5 font-semibold">{page.title}</p>
-            <p className="text-faint truncate text-[12px] leading-4">{page.host}</p>
-          </div>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={close}
-            className="text-muted-foreground hover:text-foreground hover:bg-secondary grid size-7 shrink-0 place-items-center self-start rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-          >
-            <svg
-              viewBox="0 0 16 16"
-              className="size-3.5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <path d="M4 4l8 8M12 4l-8 8" />
-            </svg>
-          </button>
-        </header>
-
-        {state.signedIn === false ? (
-          <div className="sunken flex flex-col gap-1 rounded-[14px] px-3.5 py-3">
-            <p className="text-[14px] font-medium">Sign in to save pages</p>
-            <p className="text-muted-foreground text-[13px]">
-              Open Linkly, sign in, then press the shortcut again.
-            </p>
-          </div>
-        ) : (
-          <div
-            role="radiogroup"
-            aria-label="Save to"
-            className="-mx-1 grid max-h-[236px] grid-cols-3 gap-2 overflow-y-auto overscroll-contain px-1 py-1 [scrollbar-width:none]"
-          >
-            {choices.map((choice, i) => (
-              <React.Fragment key={choice.id ?? 'read-later'}>
-                <CollectionBox
-                  name={choice.name}
-                  hosts={choice.hosts}
-                  readLater={choice.id === READ_LATER}
-                  selected={!newName && choice.id === chosen.id}
-                  hint={i < 9 ? String(i + 1) : undefined}
-                  onSelect={() => {
-                    setNaming(null)
-                    choose(choice.id)
-                  }}
-                />
-                {/* Right after Read later, so a long list never scrolls it out of sight. */}
-                {i === 0 ? <NewBox name={naming} busy={creating} onName={setNaming} /> : null}
-              </React.Fragment>
-            ))}
-          </div>
-        )}
-
-        <Button
-          size="lg"
-          ref={saveButton}
-          autoFocus
-          loading={phase === 'saving'}
-          onClick={() => void save()}
-          className="w-full"
-        >
-          <span className="truncate">
-            {state.signedIn === false ? 'Open Linkly' : `Save to ${newName || chosen.name}`}
-          </span>
-        </Button>
-
-        <footer className="text-faint flex min-h-6 items-center justify-between gap-2 px-1 text-[12px]">
-          {result && !result.ok ? (
-            <span className="text-destructive font-medium">{result.message}</span>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              {keys.length ? (
-                <>
-                  <span className="flex gap-0.5">
-                    {keys.map((k, i) => (
-                      <Kbd key={i}>{k}</Kbd>
-                    ))}
-                  </span>
-                  again to save
-                </>
-              ) : (
-                <>
-                  <Kbd>↵</Kbd> to save ·
-                  <button
-                    type="button"
-                    data-own-enter="true"
-                    onClick={() => void send({ type: 'overlay:shortcuts' }).then(close)}
-                    className="hover:text-foreground rounded-[6px] font-medium underline-offset-2 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                  >
-                    Set a shortcut
-                  </button>
-                </>
-              )}
-            </span>
+        {/* The pill's words. No background of its own: the shrunk card is the pill, inset highlight and all. */}
+        <div
+          ref={pill}
+          aria-live="polite"
+          className={cn(
+            'absolute top-0 right-0 flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium whitespace-nowrap transition-opacity duration-200',
+            saved ? 'opacity-100 delay-[280ms]' : 'pointer-events-none opacity-0',
           )}
-          {state.signedIn !== false && state.closableCount > 1 ? (
+        >
+          <svg
+            viewBox="0 0 16 16"
+            className="size-4"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path
+              d="M3.5 8.5l3 3 6-7"
+              className={cn(
+                '[stroke-dasharray:16]',
+                saved
+                  ? 'motion-safe:[stroke-dashoffset:16] motion-safe:animate-[toast-check_360ms_200ms_cubic-bezier(0.23,1,0.32,1)_both]'
+                  : '',
+              )}
+            />
+          </svg>
+          {result?.ok ? result.message : 'Saved'}
+          {result?.ok && result.saveId ? (
+            <span className="text-faint text-[12px]">{UNDO_KEYS}</span>
+          ) : null}
+        </div>
+
+        <div
+          ref={content}
+          className={cn(
+            'flex w-[352px] flex-col gap-3 p-3 transition-[opacity,filter] duration-150 ease-out',
+            empty && 'pointer-events-none opacity-0 blur-[2px]',
+          )}
+        >
+          <header className="flex items-center gap-3">
+            <PageIcon icon={page.icon} host={page.host} />
+            <div className="min-w-0 flex-1">
+              {/* Stops short of the legs hanging over the edge. */}
+              <p className="mr-13 truncate text-[14px] leading-5 font-semibold">{page.title}</p>
+              <p className="text-faint truncate text-[12px] leading-4">{page.host}</p>
+            </div>
             <button
               type="button"
-              data-own-enter="true"
-              onClick={() => void saveWindow()}
-              className="hover:text-foreground rounded-[6px] px-1 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+              aria-label="Close"
+              onClick={close}
+              className="text-muted-foreground hover:text-foreground hover:bg-secondary grid size-7 shrink-0 place-items-center self-start rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
             >
-              Save all {state.closableCount} tabs
+              <svg
+                viewBox="0 0 16 16"
+                className="size-3.5"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 4l8 8M12 4l-8 8" />
+              </svg>
             </button>
-          ) : null}
-        </footer>
+          </header>
+
+          {state.signedIn === false ? (
+            <div className="sunken flex flex-col gap-1 rounded-[14px] px-3.5 py-3">
+              <p className="text-[14px] font-medium">Sign in to save pages</p>
+              <p className="text-muted-foreground text-[13px]">
+                Open Linkly, sign in, then press the shortcut again.
+              </p>
+            </div>
+          ) : (
+            <div
+              role="radiogroup"
+              aria-label="Save to"
+              className="-mx-1 grid max-h-[236px] grid-cols-3 gap-2 overflow-y-auto overscroll-contain px-1 py-1 [scrollbar-width:none]"
+            >
+              {choices.map((choice, i) => (
+                <React.Fragment key={choice.id ?? 'read-later'}>
+                  <CollectionBox
+                    name={choice.name}
+                    hosts={choice.hosts}
+                    readLater={choice.id === READ_LATER}
+                    selected={!newName && choice.id === chosen.id}
+                    hint={i < 9 ? String(i + 1) : undefined}
+                    onSelect={() => {
+                      setNaming(null)
+                      choose(choice.id)
+                    }}
+                  />
+                  {/* Right after Read later, so a long list never scrolls it out of sight. */}
+                  {i === 0 ? <NewBox name={naming} busy={creating} onName={setNaming} /> : null}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+
+          <Button
+            size="lg"
+            ref={saveButton}
+            autoFocus
+            loading={phase === 'saving'}
+            onClick={() => void save()}
+            className="w-full"
+          >
+            <span className="truncate">
+              {state.signedIn === false ? 'Open Linkly' : `Save to ${newName || chosen.name}`}
+            </span>
+          </Button>
+
+          <footer className="text-faint flex min-h-6 items-center justify-between gap-2 px-1 text-[12px]">
+            {result && !result.ok ? (
+              <span className="text-destructive font-medium">{result.message}</span>
+            ) : (
+              <span className="flex items-center gap-1.5">
+                {keys.length ? (
+                  <>
+                    <span className="flex gap-0.5">
+                      {keys.map((k, i) => (
+                        <Kbd key={i}>{k}</Kbd>
+                      ))}
+                    </span>
+                    again to save
+                  </>
+                ) : (
+                  <>
+                    <Kbd>↵</Kbd> to save ·
+                    <button
+                      type="button"
+                      data-own-enter="true"
+                      onClick={() => void send({ type: 'overlay:shortcuts' }).then(close)}
+                      className="hover:text-foreground rounded-[6px] font-medium underline-offset-2 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                    >
+                      Set a shortcut
+                    </button>
+                  </>
+                )}
+              </span>
+            )}
+            {state.signedIn !== false && state.closableCount > 1 ? (
+              <button
+                type="button"
+                data-own-enter="true"
+                onClick={() => void saveWindow()}
+                className="hover:text-foreground rounded-[6px] px-1 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+              >
+                Save all {state.closableCount} tabs
+              </button>
+            ) : null}
+          </footer>
+        </div>
+      </div>
+      <div className="absolute right-[52px]" style={{ top: -PERCH.seat }}>
+        <StiltsPerch mood={saved ? 'glad' : phase === 'saving' ? 'busy' : 'waiting'} />
       </div>
     </div>
   )

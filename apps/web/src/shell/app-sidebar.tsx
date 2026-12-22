@@ -54,7 +54,7 @@ export function AppSidebar() {
           <Link
             key={item.to}
             to={item.to}
-            activeOptions={{ exact: item.to === '/' }}
+            activeOptions={{ exact: item.to === '/', includeSearch: false }}
             data-unread={badge[item.to] || undefined}
             className={navItemClass}
           >

@@ -2,22 +2,20 @@ import type * as React from 'react'
 
 type AuthLayoutProps = {
   ref?: React.Ref<HTMLElement>
-  mark: React.ReactNode
   children: React.ReactNode
 }
 
 /** The still part of the sign-in page. Also painted before JavaScript, so it must render on its own. */
-export function AuthLayout({ ref, mark, children }: AuthLayoutProps) {
+export function AuthLayout({ ref, children }: AuthLayoutProps) {
   return (
     <main
       ref={ref}
-      className="bg-canvas relative grid min-h-dvh overflow-x-clip p-2 md:grid-cols-[1.1fr_1fr]"
+      className="bg-canvas relative grid min-h-dvh overflow-x-clip md:p-2 md:grid-cols-[1.1fr_1fr]"
     >
       <section
         data-stage="pane"
-        className="relative hidden flex-col justify-between overflow-hidden p-10 md:flex"
+        className="relative hidden flex-col justify-end overflow-hidden p-10 md:flex"
       >
-        <div className="self-start">{mark}</div>
         <div className="flex flex-col gap-3">
           <h1 className="font-display max-w-[12ch] text-5xl leading-[1.02] font-semibold tracking-[-0.035em]">
             Fewer tabs. Nothing missed.
@@ -37,9 +35,9 @@ export function AuthCard({ children }: { children: React.ReactNode }) {
   return (
     <section
       data-stage="card"
-      className="bg-card ring-border grid place-items-center rounded-[28px] p-6 ring-1 md:p-12"
+      className="md:bg-card md:ring-border grid justify-items-center px-6 pt-[14dvh] pb-32 md:items-center md:rounded-[28px] md:p-12 md:ring-1"
     >
-      <div className="w-full max-w-[360px]">{children}</div>
+      <div className="w-full max-w-[360px] max-md:relative max-md:z-10">{children}</div>
     </section>
   )
 }

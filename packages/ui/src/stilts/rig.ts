@@ -172,6 +172,7 @@ const TRICKS: Record<TrickName, Trick> = {
   double: { v: 510, air: 'ball', flip: -2 },
 }
 const PATIENCE = 5
+const GRUDGE = 5000 // ms before a hover can win it round
 const BORED = 12_000 // ms the cursor has to lie still before it goes about its own business
 const ROAMING_GLANCE = 1500 // the same, while it is busy moving about
 const LEAVES = 1.18 // legs straight and heels up: the height at which the toes leave the ground
@@ -694,6 +695,7 @@ export class Stilts {
   private gaze: Point | null = null
   /** Set by a rider while it is in the air or in someone's hand: no eyes for the cursor then. */
   absorbed = false
+  private sulkAt = 0
   private visible = true
   private quietAt = 0
   private raf = 0
@@ -803,7 +805,7 @@ export class Stilts {
     const tick = (now: number) => {
       let left = Math.min(0.05, (now - last) / 1000)
       last = now
-      let busy = false
+      let busy = left <= 0 // asked for in the middle of a frame: no time has passed yet, so go on
       this.gaze = this.look()
       while (left > 0) {
         const dt = Math.min(left, 1 / 240)
@@ -1048,9 +1050,10 @@ export class Stilts {
       )
     else this.script([330, () => this.blink()], [260, () => this.rest()])
   }
-  /** Pushed too far: glares, stamps, turns its back for a moment. A fresh hover wins it round sooner. */
+  /** Pushed too far: glares, stamps, turns its back and stays that way. After a while a fresh hover wins it round sooner. */
   private sulk() {
     this.enter('sulking')
+    this.sulkAt = performance.now()
     this.combo = 0
     this.pressed = false
     const stamp: [number, () => void][] = [
@@ -1076,8 +1079,17 @@ export class Stilts {
           this.pose('sulk')
         },
       ],
-      [900, () => this.pose({ yaw: 118 })], // is anyone sorry?
-      [650, () => this.forgive()],
+      [2600, () => this.pose({ yaw: 118 })], // is anyone sorry?
+      [800, () => this.pose({ yaw: 180 })], // not sorry enough
+      [
+        260,
+        () => {
+          this.v.y -= 2
+          this.v.squash -= 0.8
+        },
+      ],
+      [2700, () => this.pose({ yaw: 118 })],
+      [750, () => this.forgive()],
     )
   }
   private forgive() {
@@ -1305,6 +1317,14 @@ export class Stilts {
     this.v.squash -= 1.5
     this.v.grow += 0.5
     this.run()
+  }
+  /** Nothing in it any more, all at once. */
+  empty() {
+    this.food = null
+    this.full = 0
+    this.p.grow = 1
+    this.v.grow = 0
+    this.pose('stand', { grow: 1 })
   }
   /** Eats the tab in its mouth: three bites, a chew, a swallow. */
   munch(then: () => void) {
@@ -1547,8 +1567,9 @@ export class Stilts {
     on(t, 'pointerenter', (e) => {
       if (e.pointerType !== 'mouse') return
       this.hover = true
-      if (this.state === 'sulking') this.forgive()
-      else if (this.state === 'asleep') this.wake()
+      if (this.state === 'sulking') {
+        if (performance.now() - this.sulkAt > GRUDGE) this.forgive()
+      } else if (this.state === 'asleep') this.wake()
       else if (this.state === 'drowsy' || (this.state === 'idle' && !this.trip)) this.rest()
     })
     on(t, 'pointerleave', () => {

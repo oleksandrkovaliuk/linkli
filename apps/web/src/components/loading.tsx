@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { smart } from 'skullet'
+import { together } from 'skullet'
 import { SkeletonSuspense, SkulletProvider } from 'skullet/react'
 import { cn } from '@linkly/ui/cn'
 
@@ -11,10 +11,10 @@ const theme = {
 } as const
 
 /** The app opens on a frame that already shows a skeleton, so the first one may not wait to appear. */
-const AT_ONCE = { ...smart, hold: 0 }
+const AT_ONCE = { ...together, hold: 0 }
 let opened = false
 
-/** While what's inside waits for its data, shows `skeleton` as bars, then brings the content in over it. */
+/** While what's inside waits for its data, shows `skeleton` as bars, then brings the content in over it, all of it together. */
 export function Loading({
   skeleton,
   children,
@@ -22,7 +22,7 @@ export function Loading({
   skeleton: React.ReactNode
   children: React.ReactNode
 }) {
-  const [reveal] = React.useState(() => (opened ? smart : AT_ONCE))
+  const [reveal] = React.useState(() => (opened ? together : AT_ONCE))
   React.useEffect(() => {
     opened = true
   }, [])

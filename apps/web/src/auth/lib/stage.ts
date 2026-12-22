@@ -48,7 +48,7 @@ export function readStage(main: HTMLElement, size: number): Stage {
       width: origin.width,
       floor: shelf('floor', card.bottom, card.left + 8, card.right - 8),
       form,
-      rooms: gap > 60 ? [room(card.left + 40, low + 34, card.right - 40, card.bottom - size)] : [],
+      rooms: gap > 60 ? [room(card.left + 30, low + 34, card.right - 30, card.bottom - size)] : [],
     }
   }
 

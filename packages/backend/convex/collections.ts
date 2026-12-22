@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
+import { storedPreview } from './lib/pages'
 
 export const list = authedQuery({
   args: {},
@@ -18,9 +19,15 @@ export const list = authedQuery({
         return {
           ...collection,
           count: saves.length,
-          recent: saves
-            .slice(0, 4)
-            .map((s) => ({ _id: s._id, url: s.url, host: s.host, title: s.title })),
+          recent: await Promise.all(
+            saves.slice(0, 4).map(async (s) => ({
+              _id: s._id,
+              url: s.url,
+              host: s.host,
+              title: s.title,
+              preview: await storedPreview(ctx, s.url),
+            })),
+          ),
         }
       }),
     )

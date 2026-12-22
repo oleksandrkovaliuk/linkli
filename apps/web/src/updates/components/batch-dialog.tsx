@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { api } from '@linkly/backend/api'
 import { Bookmark02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { Button } from '@linkly/ui/web/button'
@@ -13,7 +14,8 @@ import {
 import { createHoverCardController, HoverCardTrigger } from '@linkly/ui/web/hover-card'
 import { Favicon } from '@/components/favicon'
 import { RowAction, RowActions, RowHints } from '@/components/row-actions'
-import type { Batch, Post } from '../lib/batches'
+import { useInfiniteScroll } from '@/lib/use-infinite-scroll'
+import type { Batch, BatchPost } from '../lib/batches'
 import { PagePreview, PageThumbnail } from '@/components/preview'
 import { pageTitle, shortTitle } from '@/lib/titles'
 
@@ -21,19 +23,17 @@ import { pageTitle, shortTitle } from '@/lib/titles'
 export function BatchDialog({
   batch,
   onClose,
-  onRead,
-  onSave,
+  onReadAll,
+  ...actions
 }: {
   batch: Batch | undefined
   onClose: () => void
-  onRead: (posts: Post[], read: boolean) => void
-  onSave: (post: Post) => void
-}) {
+  onReadAll: (batch: Batch) => void
+} & PostActions) {
   const list = React.useRef<HTMLUListElement>(null)
   // Keep the last batch on screen while the dialog fades out.
   const [shown, setShown] = React.useState(batch)
   if (batch && batch !== shown) setShown(batch)
-  const unread = shown?.posts.filter((post) => !post.read_at) ?? []
 
   return (
     <Dialog open={batch !== undefined} onOpenChange={(open) => !open && onClose()}>
@@ -44,21 +44,38 @@ export function BatchDialog({
         {shown ? (
           <>
             <DialogHeader className="flex-row items-center gap-2.5 pr-14 pb-4 pl-5 sm:gap-3 sm:pl-6">
-              <Favicon url={shown.posts[0]!.url} />
+              <Favicon url={shown.pages[0]!.url} />
               <div className="min-w-0 flex-1">
                 <DialogTitle className="truncate">{shortTitle(shown.source.title)}</DialogTitle>
                 <DialogDescription className="truncate tabular-nums">
-                  {shown.source.host} · {shown.posts.length} posts
-                  {unread.length > 0 ? `, ${unread.length} new` : ''}
+                  {shown.source.host} · {shown.count} posts
+                  {shown.unread > 0 ? `, ${shown.unread} new` : ''}
                 </DialogDescription>
               </div>
-              {unread.length > 0 ? (
-                <Button variant="ghost" onClick={() => onRead(unread, true)}>
+              {shown.unread > 0 ? (
+                <Button variant="ghost" onClick={() => onReadAll(shown)}>
                   Mark all read
                 </Button>
               ) : null}
             </DialogHeader>
-            <BatchPosts ref={list} posts={shown.posts} onRead={onRead} onSave={onSave} />
+            <ul
+              ref={list}
+              tabIndex={-1}
+              className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] outline-none"
+            >
+              {/* As tall as it will be, so the dialog opens at its size and stays there. */}
+              <li
+                aria-hidden="true"
+                style={{ height: PADDING.top + shown.count * POST_HEIGHT + PADDING.bottom }}
+              />
+              <React.Suspense
+                fallback={Array.from({ length: Math.min(shown.count, 12) }, (_, i) => (
+                  <WaitingRow key={i} top={PADDING.top + i * POST_HEIGHT} />
+                ))}
+              >
+                <BatchPosts key={shown._id} list={list} batch={shown} {...actions} />
+              </React.Suspense>
+            </ul>
           </>
         ) : null}
       </DialogContent>
@@ -67,88 +84,104 @@ export function BatchDialog({
 }
 
 const POST_HEIGHT = 52
+const PADDING = { top: 8, bottom: 12 }
+const rowClass = 'absolute inset-x-3 flex items-center gap-2 rounded-[12px] pr-1.5 pl-2'
+
+type PostActions = {
+  onRead: (posts: BatchPost[], read: boolean) => void
+  onSave: (post: BatchPost) => void
+}
+
+function WaitingRow({ top }: { top: number }) {
+  return (
+    <li aria-hidden="true" style={{ top, height: POST_HEIGHT }} className={cn(rowClass, 'gap-3')}>
+      <span className="bg-secondary size-9 rounded-[8px]" />
+      <span className="bg-secondary h-2.5 w-2/5 rounded-full" />
+    </li>
+  )
+}
 
 /** Only the posts in view are in the page: a batch can hold hundreds, too many to open at once. */
 function BatchPosts({
-  ref,
-  posts,
+  list,
+  batch,
   onRead,
   onSave,
-}: {
-  ref: React.RefObject<HTMLUListElement | null>
-  posts: Post[]
-  onRead: (posts: Post[], read: boolean) => void
-  onSave: (post: Post) => void
-}) {
+}: { list: React.RefObject<HTMLUListElement | null>; batch: Batch } & PostActions) {
   // The virtualizer is one object that changes inside, which the compiler would take for unchanged.
   'use no memo'
-  const [preview] = React.useState(() => createHoverCardController<Post>())
+  const [preview] = React.useState(() => createHoverCardController<BatchPost>())
+  const {
+    items: posts,
+    done,
+    loadMore,
+  } = useInfiniteScroll(api.posts.inBatch, {
+    batch: batch.batch,
+  })
   const rows = useVirtualizer({
-    count: posts.length,
-    getScrollElement: () => ref.current,
+    // Those still to come have their places, too.
+    count: done ? posts.length : Math.max(batch.count, posts.length),
+    getScrollElement: () => list.current,
     estimateSize: () => POST_HEIGHT,
-    getItemKey: (i) => posts[i]!._id,
+    getItemKey: (i) => posts[i]?._id ?? i,
     overscan: 6,
-    paddingStart: 8,
-    paddingEnd: 12,
+    paddingStart: PADDING.top,
+    paddingEnd: PADDING.bottom,
     // A guess for the first paint, before the list is measured.
     initialRect: { width: 600, height: 640 },
   })
 
+  const shown = rows.getVirtualItems()
+  const near = (shown.at(-1)?.index ?? 0) + 10 >= posts.length
+  React.useEffect(() => {
+    if (near) loadMore()
+  }, [near, loadMore])
+
   return (
     <RowHints>
-      <ul
-        ref={ref}
-        tabIndex={-1}
-        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)] outline-none"
-      >
-        <li aria-hidden="true" style={{ height: rows.getTotalSize() }} />
-        {rows.getVirtualItems().map(({ index, key, start }) => {
-          const post = posts[index]!
-          return (
-            <li
-              key={key}
-              aria-setsize={posts.length}
-              aria-posinset={index + 1}
-              style={{ top: start, height: POST_HEIGHT }}
+      {shown.map(({ index, key, start }) => {
+        const post = posts[index]
+        if (!post) return <WaitingRow key={key} top={start} />
+        return (
+          <li
+            key={key}
+            aria-setsize={batch.count}
+            aria-posinset={index + 1}
+            style={{ top: start, height: POST_HEIGHT }}
+            className={cn(
+              'group/post hover:bg-tint-primary/8 focus-within:bg-tint-primary/8',
+              rowClass,
+              !post.read_at && 'tab-marker',
+            )}
+          >
+            <HoverCardTrigger
+              controller={preview}
+              payload={post}
+              href={post.url}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => onRead([post], true)}
               className={cn(
-                'group/post hover:bg-tint-primary/8 focus-within:bg-tint-primary/8 absolute inset-x-3 flex items-center gap-2 rounded-[12px] pr-1.5 pl-2',
-                !post.read_at && 'tab-marker',
+                'flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-md text-[15px]',
+                post.read_at ? 'text-muted-foreground' : 'font-semibold',
               )}
             >
-              <HoverCardTrigger
-                controller={preview}
-                payload={post}
-                href={post.url}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => onRead([post], true)}
-                className={cn(
-                  'flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-md text-[15px]',
-                  post.read_at ? 'text-muted-foreground' : 'font-semibold',
-                )}
-              >
-                <PageThumbnail page={post} />
-                <span className="truncate">{pageTitle(post)}</span>
-              </HoverCardTrigger>
-              <div className="pointer-fine:opacity-0 pointer-fine:group-focus-within/post:opacity-100 pointer-fine:group-hover/post:opacity-100">
-                <RowActions>
-                  <RowAction
-                    icon={Tick02Icon}
-                    label={post.read_at ? 'Mark unread' : 'Mark read'}
-                    onClick={() => onRead([post], !post.read_at)}
-                  />
-                  <RowAction
-                    icon={Bookmark02Icon}
-                    label="Read later"
-                    onClick={() => onSave(post)}
-                  />
-                </RowActions>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+              <PageThumbnail page={post} />
+              <span className="truncate">{pageTitle(post)}</span>
+            </HoverCardTrigger>
+            <div className="pointer-fine:opacity-0 pointer-fine:group-focus-within/post:opacity-100 pointer-fine:group-hover/post:opacity-100">
+              <RowActions>
+                <RowAction
+                  icon={Tick02Icon}
+                  label={post.read_at ? 'Mark unread' : 'Mark read'}
+                  onClick={() => onRead([post], !post.read_at)}
+                />
+                <RowAction icon={Bookmark02Icon} label="Read later" onClick={() => onSave(post)} />
+              </RowActions>
+            </div>
+          </li>
+        )
+      })}
       <PagePreview controller={preview} />
     </RowHints>
   )

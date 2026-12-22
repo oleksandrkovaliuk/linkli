@@ -1,31 +1,19 @@
 import type { api } from '@linkly/backend/api'
 import type { FunctionReturnType } from 'convex/server'
-import { startOfDay } from '../../lib/day-groups'
 
-export type Post = FunctionReturnType<typeof api.posts.feed>['page'][number]
+/** A row of Updates: a post, or a batch, which is what one site brought in one day. */
+export type Entry = FunctionReturnType<typeof api.posts.feed>['page'][number]
+export type Batch = Extract<Entry, { batch: unknown }>
+export type Post = Exclude<Entry, Batch>
+/** A post in a batch's dialog. */
+export type BatchPost = FunctionReturnType<typeof api.posts.inBatch>['page'][number]
 
-/** What one site brought in one day, shown as a single row. */
-export type Batch = { _id: string; at: number; source: Post['source']; posts: Post[] }
-export type Entry = Post | Batch
+export const isBatch = (entry: Entry): entry is Batch => 'batch' in entry
 
-/** Fewer than this stay rows of their own. */
-const BATCH_MIN = 3
+export const unreadOf = (entry: Entry) => (isBatch(entry) ? entry.unread : entry.read_at ? 0 : 1)
 
-export const isBatch = (entry: Entry): entry is Batch => 'posts' in entry
-
-export const postsOf = (entry: Entry): Post[] => (isBatch(entry) ? entry.posts : [entry])
-
-/** Puts a site's posts of one day together, in the place of the newest. `posts` is newest first. */
-export function groupBatches(posts: Post[]): Entry[] {
-  const batches = new Map<string, Batch>()
-  for (const post of posts) {
-    const id = `batch-${post.source._id}-${startOfDay(post.at)}`
-    const batch = batches.get(id)
-    if (batch) batch.posts.push(post)
-    else batches.set(id, { _id: id, at: post.at, source: post.source, posts: [post] })
-  }
-  // A Map keeps the order of the newest posts, but a small batch's posts go back to their places.
-  return [...batches.values()]
-    .flatMap<Entry>((batch) => (batch.posts.length < BATCH_MIN ? batch.posts : [batch]))
-    .sort((a, b) => b.at - a.at)
-}
+/** What to pass to a mutation to change all of these. */
+export const targetsOf = (entries: Entry[]) => ({
+  ids: entries.flatMap((entry) => (isBatch(entry) ? [] : [entry._id])),
+  batches: entries.flatMap((entry) => (isBatch(entry) ? [entry.batch] : [])),
+})

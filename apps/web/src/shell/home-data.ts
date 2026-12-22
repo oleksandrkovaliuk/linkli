@@ -5,7 +5,6 @@ import { QueryObserver, type QueryKey } from '@tanstack/react-query'
 import { useRouter } from '@tanstack/react-router'
 import { queryClient } from '@/api/query-client'
 import { collectionsQuery } from '@/collections/api/queries'
-import { PREVIEW } from '@/lib/previews'
 import { sessionStamp } from '@/lib/session-stamp'
 import { firstSavesQuery } from '@/saves/api/queries'
 import { sourcesQuery } from '@/sources/api/queries'
@@ -25,10 +24,10 @@ const HOME: Record<string, QueryKey> = {
   unreadPosts: convexQuery(api.posts.unreadCount, {}).queryKey,
   unreadSaves: convexQuery(api.saves.unreadCount, {}).queryKey,
 }
-const PREVIEWS_KEPT = 60
 
-const STORAGE_KEY = 'linkly-home'
-type Copy = { session: string; data: Record<string, unknown>; previews: Array<[string, unknown]> }
+/** The number goes up when what the queries give changes shape. */
+const STORAGE_KEY = 'linkly-home-2'
+type Copy = { session: string; data: Record<string, unknown> }
 
 let restored = false
 export const openedOnCopy = () => restored
@@ -46,7 +45,6 @@ export function restoreHome() {
     if (copy.session !== sessionStamp()) return forgetHome()
     for (const [name, key] of Object.entries(HOME))
       if (copy.data[name] !== undefined) queryClient.setQueryData(key, copy.data[name])
-    for (const [id, preview] of copy.previews) queryClient.setQueryData([PREVIEW, id], preview)
     restored = !!copy.data.me
   } catch {
     forgetHome()
@@ -59,13 +57,8 @@ function keepHome() {
   const data: Copy['data'] = {}
   for (const [name, key] of Object.entries(HOME)) data[name] = queryClient.getQueryData(key)
   if (!data.me) return
-  const previews = queryClient
-    .getQueriesData({ queryKey: [PREVIEW] })
-    .filter(([, preview]) => preview)
-    .slice(-PREVIEWS_KEPT)
-    .map(([key, preview]): [string, unknown] => [key[1] as string, preview])
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ session, data, previews } satisfies Copy))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ session, data } satisfies Copy))
   } catch {
     // Storage is full or off. The next visit just waits for the server.
   }
