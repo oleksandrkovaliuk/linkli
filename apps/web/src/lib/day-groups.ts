@@ -1,6 +1,6 @@
 const DAY = 86_400_000
 
-function startOfDay(time: number): number {
+export function startOfDay(time: number): number {
   const date = new Date(time)
   date.setHours(0, 0, 0, 0)
   return date.getTime()

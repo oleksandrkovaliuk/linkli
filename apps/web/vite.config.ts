@@ -3,7 +3,53 @@ import babel from '@rolldown/plugin-babel'
 import tailwindcss from '@tailwindcss/vite'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
-import { defineConfig } from 'vite-plus'
+import { createServer, defineConfig, type Plugin } from 'vite-plus'
+
+const alias = { '@': path.resolve(import.meta.dirname, './src') }
+
+async function renderShells(): Promise<{ app: string; signIn: string }> {
+  const server = await createServer({
+    configFile: false,
+    root: import.meta.dirname,
+    cacheDir: 'node_modules/.vite-static-shell',
+    resolve: { alias },
+    plugins: [react()],
+    appType: 'custom',
+    logLevel: 'silent',
+    optimizeDeps: { noDiscovery: true },
+    server: { middlewareMode: true, hmr: false, watch: null },
+  })
+  try {
+    const { renderAppShell, renderSignInShell } =
+      await server.ssrLoadModule('/src/static-shell.tsx')
+    return { app: renderAppShell(), signIn: renderSignInShell() }
+  } finally {
+    await server.close()
+  }
+}
+
+/** Writes the app frame and the sign-in page into index.html, so they show before JavaScript. */
+function staticShell(): Plugin {
+  let shells: ReturnType<typeof renderShells> | undefined
+  return {
+    name: 'linkly-static-shell',
+    handleHotUpdate({ file }) {
+      if (/\/(apps\/web\/src\/(shell|auth|stilts)|packages\/ui\/src)\//.test(file))
+        shells = undefined
+    },
+    async transformIndexHtml(html, ctx) {
+      shells ??= renderShells()
+      const { app, signIn } = await shells
+      const page = html
+        .replace('<!--app-shell-->', () => app)
+        .replace('<!--sign-in-shell-->', () => signIn)
+      // In development the styles come with JavaScript, which is too late for the frame.
+      return ctx.server
+        ? page.replace('</head>', '<link rel="stylesheet" href="/src/index.css" /></head>')
+        : page
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
@@ -19,7 +65,8 @@ export default defineConfig({
     react(),
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
+    staticShell(),
   ],
-  resolve: { alias: { '@': path.resolve(import.meta.dirname, './src') } },
+  resolve: { alias },
   server: { port: 5173 },
 })

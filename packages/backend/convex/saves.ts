@@ -1,4 +1,5 @@
 import { hostOf, normalizeUrl } from '@linkly/shared'
+import { paginationOptsValidator } from 'convex/server'
 import { v } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
@@ -9,12 +10,14 @@ import {
   type MutationCtx,
   type QueryCtx,
 } from './_generated/server'
-import { assertOwner, authedMutation, authedQuery } from './lib/auth'
+import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { articleTitle, pageTitle } from './lib/feed'
-import { detectSource, fetchPage, followSource, removeSource } from './lib/follow'
+import { detectSource, fetchPage, followSource } from './lib/follow'
+import { releaseSource, stopWatching } from './lib/undo'
 import { sourceKind } from './schema'
 
-const LIST_LIMIT = 300
+/** Counts are shown as 99+ beyond that. */
+const COUNT_LIMIT = 300
 
 type SaveInput = {
   url: string
@@ -53,20 +56,6 @@ async function upsert(ctx: MutationCtx, userId: Id<'users'>, input: SaveInput) {
   return id
 }
 
-/** Drops sources that exist only for watched links once no saved link watches them. */
-async function releaseSource(ctx: MutationCtx, userId: Id<'users'>, sourceUrl: string) {
-  const saves = await ctx.db
-    .query('saves')
-    .withIndex('by_user', (q) => q.eq('user_id', userId))
-    .collect()
-  if (saves.some((s) => s.source_url === sourceUrl)) return
-  const sources = await ctx.db
-    .query('sources')
-    .withIndex('by_user_url', (q) => q.eq('user_id', userId).eq('url', sourceUrl))
-    .collect()
-  for (const source of sources) if (source.from_save) await removeSource(ctx, source._id)
-}
-
 /** Unread updates from the sources a save watches, or null when it isn't watched. */
 async function watchState(ctx: QueryCtx, save: Doc<'saves'>, now: number) {
   const sourceUrl = save.source_url
@@ -81,7 +70,7 @@ async function watchState(ctx: QueryCtx, save: Doc<'saves'>, now: number) {
     const posts = await ctx.db
       .query('posts')
       .withIndex('by_source_guid', (q) => q.eq('source_id', source._id))
-      .take(LIST_LIMIT)
+      .take(COUNT_LIMIT)
     newCount += posts.filter(
       (p) => !p.read_at && !(p.snoozed_until && p.snoozed_until > now),
     ).length
@@ -89,25 +78,28 @@ async function watchState(ctx: QueryCtx, save: Doc<'saves'>, now: number) {
   return { newCount, muted: sources.every((s) => s.muted) }
 }
 
+/** The links of a collection, or without one, of Read later. */
 export const list = authedQuery({
-  args: { collectionId: v.optional(v.id('collections')) },
-  handler: async (ctx, { collectionId }) => {
+  args: {
+    collectionId: v.optional(v.id('collections')),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { collectionId, paginationOpts }) => {
     const now = Date.now()
-    const saves = collectionId
-      ? await ctx.db
-          .query('saves')
-          .withIndex('by_collection', (q) => q.eq('collection_id', collectionId))
-          .order('desc')
-          .take(LIST_LIMIT)
-      : await ctx.db
-          .query('saves')
-          .withIndex('by_user', (q) => q.eq('user_id', ctx.user._id))
-          .order('desc')
-          .take(LIST_LIMIT)
-    const visible = saves.filter(
-      (s) => s.user_id === ctx.user._id && !(s.snoozed_until && s.snoozed_until > now),
-    )
-    return Promise.all(visible.map(async (s) => ({ ...s, watch: await watchState(ctx, s, now) })))
+    const result = await ctx.db
+      .query('saves')
+      .withIndex('by_user_collection', (q) =>
+        q.eq('user_id', ctx.user._id).eq('collection_id', collectionId),
+      )
+      .order('desc')
+      .paginate(paginationOpts)
+    const visible = result.page.filter((s) => !(s.snoozed_until && s.snoozed_until > now))
+    return {
+      ...result,
+      page: await Promise.all(
+        visible.map(async (s) => ({ ...s, watch: await watchState(ctx, s, now) })),
+      ),
+    }
   },
 })
 
@@ -115,18 +107,18 @@ export const unreadCount = authedQuery({
   args: {},
   handler: async (ctx) => {
     const now = Date.now()
-    const saves = await ctx.db
+    const unread = await ctx.db
       .query('saves')
-      .withIndex('by_user', (q) => q.eq('user_id', ctx.user._id))
-      .order('desc')
-      .take(LIST_LIMIT)
-    return saves.filter(
-      (s) => !s.collection_id && !s.read_at && !(s.snoozed_until && s.snoozed_until > now),
-    ).length
+      .withIndex('by_user_collection_read', (q) =>
+        q.eq('user_id', ctx.user._id).eq('collection_id', undefined).eq('read_at', undefined),
+      )
+      .take(COUNT_LIMIT)
+    return unread.filter((s) => !(s.snoozed_until && s.snoozed_until > now)).length
   },
 })
 
-export const save = authedMutation({
+export const save = undoableMutation({
+  undo: () => 'saved',
   args: {
     url: v.string(),
     title: v.optional(v.string()),
@@ -144,11 +136,15 @@ export const save = authedMutation({
   },
 })
 
-export const saveMany = authedMutation({
+export const saveMany = undoableMutation({
+  undo: () => 'saved links',
+  final: ({ closed }) => !!closed,
   args: {
     tabs: v.array(v.object({ url: v.string(), title: v.optional(v.string()) })),
     collectionId: v.optional(v.id('collections')),
     watch: v.optional(v.boolean()),
+    /** Their tabs were closed for it, so these links are all that is left of them: no undo. */
+    closed: v.optional(v.boolean()),
   },
   handler: async (ctx, { tabs, collectionId, watch }) => {
     if (collectionId) assertOwner(await ctx.db.get(collectionId), ctx.user._id)
@@ -161,7 +157,8 @@ export const saveMany = authedMutation({
   },
 })
 
-export const move = authedMutation({
+export const move = undoableMutation({
+  undo: () => 'moved',
   args: { ids: v.array(v.id('saves')), collectionId: v.optional(v.id('collections')) },
   handler: async (ctx, { ids, collectionId }) => {
     if (collectionId) assertOwner(await ctx.db.get(collectionId), ctx.user._id)
@@ -172,17 +169,21 @@ export const move = authedMutation({
   },
 })
 
-export const setRead = authedMutation({
+export const setRead = undoableMutation({
+  undo: ({ read }) => (read ? 'marked read' : 'marked unread'),
   args: { ids: v.array(v.id('saves')), read: v.boolean() },
   handler: async (ctx, { ids, read }) => {
     for (const id of ids) {
-      assertOwner(await ctx.db.get(id), ctx.user._id)
-      await ctx.db.patch(id, { read_at: read ? Date.now() : undefined })
+      const save = await ctx.db.get(id)
+      assertOwner(save, ctx.user._id)
+      if (!!save.read_at !== read)
+        await ctx.db.patch(id, { read_at: read ? Date.now() : undefined })
     }
   },
 })
 
-export const snooze = authedMutation({
+export const snooze = undoableMutation({
+  undo: () => 'snoozed',
   args: { ids: v.array(v.id('saves')), until: v.number() },
   handler: async (ctx, { ids, until }) => {
     for (const id of ids) {
@@ -192,7 +193,8 @@ export const snooze = authedMutation({
   },
 })
 
-export const remove = authedMutation({
+export const remove = undoableMutation({
+  undo: () => 'removed',
   args: { ids: v.array(v.id('saves')) },
   handler: async (ctx, { ids }) => {
     for (const id of ids) {
@@ -204,7 +206,8 @@ export const remove = authedMutation({
   },
 })
 
-export const watch = authedMutation({
+export const watch = undoableMutation({
+  undo: () => 'watching',
   args: { ids: v.array(v.id('saves')) },
   handler: async (ctx, { ids }) => {
     for (const id of ids) {
@@ -215,15 +218,13 @@ export const watch = authedMutation({
 })
 
 /** Stops watching. A site followed from Sources stays followed. */
-export const unwatch = authedMutation({
+export const unwatch = undoableMutation({
+  undo: () => 'stopped watching',
   args: { ids: v.array(v.id('saves')) },
   handler: async (ctx, { ids }) => {
     for (const id of ids) {
-      const save = await ctx.db.get(id)
-      assertOwner(save, ctx.user._id)
-      if (!save.source_url) continue
-      await ctx.db.patch(id, { source_url: undefined })
-      await releaseSource(ctx, ctx.user._id, save.source_url)
+      assertOwner(await ctx.db.get(id), ctx.user._id)
+      await stopWatching(ctx, id)
     }
   },
 })

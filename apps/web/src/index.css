@@ -22,6 +22,11 @@ body {
   overscroll-behavior: none;
 }
 
+/* Keeps the page in place between those that scroll and those that don't. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   -webkit-tap-highlight-color: transparent;
 }

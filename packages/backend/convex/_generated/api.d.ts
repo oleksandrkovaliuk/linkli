@@ -14,9 +14,12 @@ import type * as crons from "../crons.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_feed from "../lib/feed.js";
 import type * as lib_follow from "../lib/follow.js";
+import type * as lib_undo from "../lib/undo.js";
 import type * as posts from "../posts.js";
+import type * as previews from "../previews.js";
 import type * as saves from "../saves.js";
 import type * as sources from "../sources.js";
+import type * as undo from "../undo.js";
 import type * as users from "../users.js";
 
 import type {
@@ -32,9 +35,12 @@ declare const fullApi: ApiFromModules<{
   "lib/auth": typeof lib_auth;
   "lib/feed": typeof lib_feed;
   "lib/follow": typeof lib_follow;
+  "lib/undo": typeof lib_undo;
   posts: typeof posts;
+  previews: typeof previews;
   saves: typeof saves;
   sources: typeof sources;
+  undo: typeof undo;
   users: typeof users;
 }>;
 

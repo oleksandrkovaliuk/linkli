@@ -1,22 +1,28 @@
 import * as React from 'react'
-import type { Doc, Id } from '@linkly/backend/data-model'
+import { api } from '@linkly/backend/api'
+import type { Id } from '@linkly/backend/data-model'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { shortAgo } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
 import { Bookmark02Icon, Cancel01Icon, Clock01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { createMenuController } from '@linkly/ui/web/menu'
 import { SegmentedControl, SegmentedControlItem } from '@linkly/ui/web/segmented-control'
-import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { collectionsQuery } from '@/collections'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { EmptyState } from '@/components/empty-state'
 import { Hint } from '@/components/hint'
 import { ItemMenu } from '@/components/item-menu'
 import { RowAction, RowActions, RowHints } from '@/components/row-actions'
-import { DayHeading, ItemRow } from '@/components/item-row'
+import { ItemRow } from '@/components/item-row'
+import { Loading, SampleRows } from '@/components/loading'
+import { ListEnd } from '@/components/list-end'
+import { SiteLine } from '@/components/site-line'
+import { RowList } from '@/components/row-list'
 import { groupByDay } from '@/lib/day-groups'
 import { useHotkeys } from '@/lib/hotkeys'
 import { useListKeys } from '@/lib/list-keys'
+import { useInfiniteScroll } from '@/lib/use-infinite-scroll'
 import { useSaveLinkMutation } from '@/saves'
 import { DockAction, PageHeader, useDockSelection, useShell } from '@/shell'
 import {
@@ -24,13 +30,12 @@ import {
   useSetPostsReadMutation,
   useSnoozePostsMutation,
 } from './api/mutations'
-import { feedQuery, type FeedFilter } from './api/queries'
-
-function shortTitle(title: string): string {
-  return title.split(/\s[—–|·-]\s/)[0] ?? title
-}
-
-type Post = Doc<'posts'> & { at: number; source: { title: string; host: string } }
+import { BatchDialog } from './components/batch-dialog'
+import { PagePile, PagePreview, PageThumbnail } from '@/components/preview'
+import { createHoverCardController } from '@linkly/ui/web/hover-card'
+import { groupBatches, isBatch, postsOf, type Batch, type Entry, type Post } from './lib/batches'
+import { pageTitle, shortTitle } from '@/lib/titles'
+import { firstFeedQuery, type FeedFilter } from './api/queries'
 
 const FILTERS: Array<{ value: FeedFilter; label: string }> = [
   { value: 'all', label: 'All' },
@@ -49,7 +54,7 @@ export const Route = createFileRoute('/_app/')({
   }),
   loaderDeps: ({ search }) => ({ filter: search.filter ?? 'all', collection: search.collection }),
   loader: ({ context, deps }) =>
-    context.queryClient.ensureQueryData(feedQuery(deps.filter, deps.collection)),
+    void context.queryClient.prefetchQuery(firstFeedQuery(deps.filter, deps.collection)),
   component: UpdatesPage,
 })
 
@@ -119,53 +124,65 @@ function UpdatesPage() {
         </Hint>
       </PageHeader>
       <div className={deferredFilter !== filter ? 'opacity-60 transition-opacity' : undefined}>
-        <Feed filter={deferredFilter} collectionId={collection} />
+        <Loading skeleton={<SampleRows />}>
+          <Feed filter={deferredFilter} collectionId={collection} />
+        </Loading>
       </div>
     </>
   )
 }
 
 function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<'collections'> }) {
-  const { data } = useSuspenseQuery(feedQuery(filter, collectionId))
-  const posts = data as Post[]
+  const { items: posts, done, end } = useInfiniteScroll(api.posts.feed, { filter, collectionId })
+  const entries = groupBatches(posts)
   const shell = useShell()
   const [menu] = React.useState(() => createMenuController<Post>())
+  const [batchMenu] = React.useState(() => createMenuController<Batch>())
+  const [preview] = React.useState(() => createHoverCardController<Post>())
+  const [openBatch, setOpenBatch] = React.useState<string | null>(null)
   const setReadMutation = useSetPostsReadMutation()
   const snoozeMutation = useSnoozePostsMutation()
   const saveMutation = useSaveLinkMutation()
 
-  const openMenu = (post: Post) => {
-    const anchor = document.querySelector<HTMLElement>(`#row-${post._id} [data-snooze]`)
-    void menu.open({ payload: post, anchor: anchor ?? undefined })
+  const openMenu = (entry: Entry) => {
+    const anchor =
+      document.querySelector<HTMLElement>(`#row-${entry._id} [data-snooze]`) ?? undefined
+    if (isBatch(entry)) void batchMenu.open({ payload: entry, anchor })
+    else void menu.open({ payload: entry, anchor })
   }
-  const saveLater = (post: Post) =>
-    saveMutation.mutate({
-      url: post.url,
-      title: post.title,
-      postId: post._id,
-      collectionId: undefined,
-    })
+  const setRead = (items: Post[], read: boolean) =>
+    setReadMutation.mutate({ ids: items.map((p) => p._id), read })
+  const toggleRead = (items: Post[]) =>
+    setRead(
+      items,
+      items.some((p) => !p.read_at),
+    )
+  const snooze = (items: Post[], until: number) =>
+    snoozeMutation.mutate({ ids: items.map((p) => p._id), until })
+  const saveLater = (post: Post, collectionId?: Id<'collections'>) =>
+    saveMutation.mutate({ url: post.url, title: pageTitle(post), postId: post._id, collectionId })
 
-  const list = useListKeys(posts, {
-    onOpen: (post) => {
-      window.open(post.url, '_blank', 'noreferrer')
-      setReadMutation.mutate({ ids: [post._id], read: true })
+  const list = useListKeys<Entry>(entries, {
+    onOpen: (entry) => {
+      if (isBatch(entry)) return setOpenBatch(entry._id)
+      window.open(entry.url, '_blank', 'noreferrer')
+      setRead([entry], true)
     },
-    onToggleRead: (items) =>
-      setReadMutation.mutate({ ids: items.map((p) => p._id), read: items.some((p) => !p.read_at) }),
-    onSave: saveLater,
+    onToggleRead: (items) => toggleRead(items.flatMap(postsOf)),
+    onSave: (entry) => !isBatch(entry) && saveLater(entry),
     onSnooze: openMenu,
   })
+  const targets = list.targets.flatMap(postsOf)
 
   useDockSelection({
-    count: list.selected.size,
+    count: list.selected.size > 0 ? targets.length : 0,
     onClear: list.clear,
     actions: (
       <>
         <DockAction
           shortcut="E"
           onClick={() => {
-            setReadMutation.mutate({ ids: list.targets.map((p) => p._id), read: true })
+            setRead(targets, true)
             list.clear()
           }}
         >
@@ -174,10 +191,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
         <DockAction
           shortcut="B"
           onClick={() => {
-            snoozeMutation.mutate({
-              ids: list.targets.map((p) => p._id),
-              until: Date.now() + 86_400_000,
-            })
+            snooze(targets, Date.now() + 86_400_000)
             list.clear()
           }}
         >
@@ -187,7 +201,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
     ),
   })
 
-  if (posts.length === 0)
+  if (posts.length === 0 && done)
     return (
       <EmptyState title="All caught up">
         Nothing new from your sources.{' '}
@@ -204,62 +218,79 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
   return (
     <>
       <RowHints>
-        <ul className="-mx-2 flex flex-col" onPointerLeave={() => list.setActiveId(null)}>
-          {groupByDay(posts, (post) => post.at).map((group) => (
-            <React.Fragment key={group.label}>
-              <DayHeading label={group.label} />
-              {group.items.map((post) => (
-                <ItemRow
-                  key={post._id}
-                  id={post._id}
-                  url={post.url}
-                  title={post.title}
-                  meta={`${shortTitle(post.source.title)}${post.kind === 'changed' ? ' · Updated' : ''}`}
-                  time={shortAgo(post.at)}
-                  unread={!post.read_at}
-                  active={list.activeId === post._id}
-                  selected={list.selected.has(post._id)}
-                  onActivate={() => list.setActiveId(post._id)}
-                  onOpen={() => setReadMutation.mutate({ ids: [post._id], read: true })}
-                  onToggleSelect={() => list.toggle(post._id)}
-                  actions={
-                    <RowActions>
-                      <RowAction
-                        icon={Tick02Icon}
-                        label={post.read_at ? 'Mark unread' : 'Mark read'}
-                        keys="e"
-                        onClick={() =>
-                          setReadMutation.mutate({ ids: [post._id], read: !post.read_at })
-                        }
-                      />
+        <RowList groups={groupByDay(entries, (entry) => entry.at)} list={list}>
+          {(entry) => {
+            const items = postsOf(entry)
+            const unread = items.filter((post) => !post.read_at).length
+            const newest = items[0]!
+            const site = shortTitle(entry.source.title)
+            return (
+              <ItemRow
+                id={entry._id}
+                url={newest.url}
+                title={isBatch(entry) ? site : pageTitle(entry)}
+                meta={
+                  <SiteLine url={newest.url} host={entry.source.host}>
+                    {isBatch(entry) && ` · ${items.length} posts`}
+                  </SiteLine>
+                }
+                time={shortAgo(entry.at)}
+                unread={unread > 0}
+                active={list.activeId === entry._id}
+                selected={list.selected.has(entry._id)}
+                opensDialog={isBatch(entry)}
+                thumbnail={
+                  isBatch(entry) ? <PagePile pages={items} /> : <PageThumbnail page={entry} />
+                }
+                card={isBatch(entry) ? undefined : { controller: preview, payload: entry }}
+                onActivate={() => list.setActiveId(entry._id)}
+                onOpen={() => (isBatch(entry) ? setOpenBatch(entry._id) : setRead([entry], true))}
+                onToggleSelect={() => list.toggle(entry._id)}
+                onPaintSelect={() => list.paint(entry._id)}
+                actions={
+                  <RowActions>
+                    <RowAction
+                      icon={Tick02Icon}
+                      label={unread > 0 ? 'Mark read' : 'Mark unread'}
+                      keys="e"
+                      onClick={() => toggleRead(items)}
+                    />
+                    {isBatch(entry) ? null : (
                       <RowAction
                         icon={Bookmark02Icon}
                         label="Read later"
                         keys="s"
-                        onClick={() => saveLater(post)}
+                        onClick={() => saveLater(entry)}
                       />
-                      <RowAction
-                        icon={Clock01Icon}
-                        label="Snooze"
-                        keys="b"
-                        data-snooze
-                        onClick={() => openMenu(post)}
-                      />
-                    </RowActions>
-                  }
-                />
-              ))}
-            </React.Fragment>
-          ))}
-        </ul>
+                    )}
+                    <RowAction
+                      icon={Clock01Icon}
+                      label="Snooze"
+                      keys="b"
+                      data-snooze
+                      onClick={() => openMenu(entry)}
+                    />
+                  </RowActions>
+                }
+              />
+            )
+          }}
+        </RowList>
       </RowHints>
+      <ListEnd {...end} />
+      <PagePreview controller={preview} />
+      <BatchDialog
+        batch={entries.filter(isBatch).find((batch) => batch._id === openBatch)}
+        onClose={() => setOpenBatch(null)}
+        onRead={setRead}
+        onSave={(post) => saveLater(post)}
+      />
       <ItemMenu
         controller={menu}
-        onSave={(post, collectionId) =>
-          saveMutation.mutate({ url: post.url, title: post.title, postId: post._id, collectionId })
-        }
-        onSnooze={(post, until) => snoozeMutation.mutate({ ids: [post._id], until })}
+        onSave={saveLater}
+        onSnooze={(post, until) => snooze([post], until)}
       />
+      <ItemMenu controller={batchMenu} onSnooze={(batch, until) => snooze(batch.posts, until)} />
     </>
   )
 }

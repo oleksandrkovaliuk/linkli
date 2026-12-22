@@ -8,9 +8,12 @@ import { Toaster } from '@linkly/ui/web/toast'
 import { convex, queryClient } from './api/query-client'
 import { publishConvexAuth } from './lib/auth-gate'
 import { router } from './router'
+import { restoreHome } from './shell/home-data'
 import './index.css'
 
 const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+
+restoreHome()
 
 if (!CLERK_KEY) throw new Error('Missing VITE_CLERK_PUBLISHABLE_KEY')
 

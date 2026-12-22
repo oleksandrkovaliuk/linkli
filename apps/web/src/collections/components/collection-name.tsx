@@ -34,7 +34,8 @@ export function CollectionName({
   if (!editing)
     return (
       <span
-        className={cn('block truncate', !onOpen && 'cursor-text', className)}
+        // Room below the line, or the big title's descenders are cut off.
+        className={cn('-mb-[0.2em] block truncate pb-[0.2em]', !onOpen && 'cursor-text', className)}
         onClick={(event) => {
           if (!onOpen) return
           event.preventDefault()

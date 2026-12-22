@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linkly: Stilts logo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #efefef;
+        --sheet: #fff;
+        --ink: #111;
+        --ink2: #525252;
+        --chip: #f2f2f2;
+        --ring: #00000012;
+      }
+      [data-theme='dark'] {
+        color-scheme: dark;
+        --canvas: #0a0a0a;
+        --sheet: #171717;
+        --ink: #f2f2f2;
+        --ink2: #a1a1a1;
+        --chip: #262626;
+        --ring: #ffffff1c;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+        font:
+          400 15px/1.5 Inter,
+          system-ui,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+        padding: 8px;
+      }
+      section {
+        --stilts-eye: var(--sheet);
+        background: var(--sheet);
+        border-radius: 28px;
+        box-shadow: 0 0 0 1px var(--ring);
+        padding: 32px;
+        margin-bottom: 8px;
+      }
+      svg {
+        display: block;
+        color: var(--ink);
+      }
+      .stage {
+        display: flex;
+        flex-direction: column;
+        min-height: calc(100svh - 16px);
+      }
+      .lock {
+        display: inline-flex;
+        align-items: flex-end;
+        gap: 8px;
+        color: inherit;
+        text-decoration: none;
+        font:
+          600 26px/1 'Inter Tight',
+          Inter,
+          sans-serif;
+        letter-spacing: -0.03em;
+        align-self: flex-start;
+        padding: 8px;
+        margin: -8px;
+        border-radius: 12px;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .lock svg {
+        width: 34px;
+        height: 34px;
+        margin-bottom: 2px;
+      }
+      .big {
+        flex: 1;
+        overflow: hidden;
+        margin: 0 -32px;
+        display: grid;
+        place-items: center;
+        padding-top: 110px;
+      }
+      .hit {
+        width: min(300px, 31vw);
+        cursor: pointer;
+        touch-action: manipulation;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .hit svg {
+        width: 100%;
+        pointer-events: none;
+      }
+      .now {
+        text-align: center;
+        color: var(--ink2);
+        margin: 28px 0 20px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+      }
+      button {
+        height: 44px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 22px;
+        background: var(--chip);
+        color: var(--ink);
+        font:
+          500 14px Inter,
+          sans-serif;
+        cursor: pointer;
+        transition: transform 150ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      }
+      button:active {
+        transform: scale(0.97);
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+      h2 {
+        font:
+          600 28px/1.15 'Inter Tight',
+          Inter,
+          sans-serif;
+        letter-spacing: -0.025em;
+        margin-bottom: 24px;
+      }
+      .film {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      figure {
+        overflow: hidden;
+        --stilts-eye: var(--canvas);
+        background: var(--canvas);
+        border-radius: 20px;
+        padding: 44px 20px 18px;
+        display: grid;
+        justify-items: center;
+      }
+      figure svg {
+        width: 120px;
+        height: 120px;
+      }
+      figcaption {
+        width: 100%;
+        margin-top: 24px;
+        font-size: 14px;
+        color: var(--ink2);
+      }
+      figcaption b {
+        display: block;
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .sizes {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 28px;
+      }
+      .tile {
+        --stilts-eye: var(--ink);
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        overflow: hidden;
+      }
+      .tile svg {
+        color: var(--sheet);
+      }
+      .word {
+        font:
+          600 72px/1 'Inter Tight',
+          Inter,
+          sans-serif;
+        gap: 16px;
+        letter-spacing: -0.04em;
+        margin: 0 0 40px -8px;
+      }
+      .word svg {
+        width: 92px;
+        height: 92px;
+        margin-bottom: 5px;
+      }
+      @media (max-width: 800px) {
+        section {
+          padding: 24px 20px;
+        }
+        .big {
+          margin: 0 -20px;
+        }
+        .film {
+          grid-template-columns: 1fr 1fr;
+        }
+        figure {
+          padding: 36px 12px 16px;
+        }
+        figure svg {
+          width: 96px;
+          height: 96px;
+        }
+        .word {
+          font-size: 52px;
+        }
+        .word svg {
+          width: 68px;
+          height: 68px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="stage" id="stage">
+      <a class="lock" href="#stage" id="lock" aria-label="Linkly"
+        ><svg aria-hidden="true"></svg>Linkly</a
+      >
+      <div class="big">
+        <div class="hit" id="hit">
+          <svg role="img" aria-label="Stilts, the Linkly mascot"></svg>
+        </div>
+      </div>
+      <p class="now" id="now" aria-live="polite"></p>
+      <div class="bar">
+        <button data-do="check">Check for updates</button><button data-do="done">Done</button
+        ><button data-do="news">Something new</button
+        ><button data-do="read">Open the new post</button><button data-do="press">Jump</button
+        ><button data-do="sleep">Sleep</button><button id="t">Dark</button>
+      </div>
+    </section>
+    <section>
+      <h2>Life cycle</h2>
+      <div class="film" id="film"></div>
+    </section>
+    <section>
+      <h2>Logo</h2>
+      <a class="lock word" href="#stage" id="word" aria-label="Linkly"
+        ><svg aria-hidden="true"></svg>Linkly</a
+      >
+      <div class="sizes" id="sizes"></div>
+    </section>
+    <script src="stilts.js"></script>
+    <script>
+      const $ = (q) => document.querySelector(q)
+      const SAY = {
+        asleep: 'Asleep. It is just a tab now. Hover to wake it.',
+        waking: 'Waking up',
+        idle: 'Idle. Hover it, press it, or press it far too many times.',
+        jumping: 'Jumping',
+        sulking: 'Had enough. Move the cursor away and come back.',
+        drowsy: 'Getting sleepy',
+        checking: 'Checking your sites for updates',
+        celebrating: 'All caught up. No open tabs left.',
+        new: 'A new post arrived. Press Stilts to open it.',
+        reading: 'Opened, so the dot goes',
+      }
+      const big = (window.big = new Stilts($('#hit svg'), {
+        trigger: $('#hit'),
+        follow: $('#stage'),
+        breathe: true,
+        roam: true,
+        sleepAfter: 16,
+        onstate: (s) => ($('#now').textContent = SAY[s]),
+      }))
+      $('#now').textContent = SAY.asleep
+      setTimeout(() => big.wake(), 700)
+      const mini = (window.mini = new Stilts($('#lock svg'), {
+        trigger: $('#lock'),
+        start: 'stand',
+      }))
+      new Stilts($('#word svg'), { trigger: $('#word'), start: 'stand' })
+      document
+        .querySelectorAll('.lock')
+        .forEach((a) => a.addEventListener('click', (e) => e.preventDefault()))
+      let stop
+      document.querySelectorAll('[data-do]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            clearTimeout(stop)
+            const d = b.dataset.do
+            big[d]()
+            if (d === 'check') stop = setTimeout(() => big.checked(), 5200)
+          }),
+      )
+      $('#t').onclick = () => {
+        const r = document.documentElement,
+          d = r.dataset.theme !== 'dark'
+        r.dataset.theme = d ? 'dark' : ''
+        $('#t').textContent = d ? 'Light' : 'Dark'
+      }
+      ;[
+        ['sleep', 'Asleep', 'Nothing happening'],
+        ['stand', 'Idle', 'Blinks, glances about, stretches, sits down'],
+        ['tall', 'Noticed you', 'Stands tall, head follows the cursor'],
+        ['tuck', 'Jump', 'Pushes off, tucks, lands', { air: 22 }],
+        ['ball', 'Flip or spin', 'A different trick each press', { air: 26, rot: -52 }],
+        ['fed', 'Fed up', 'After five in a row'],
+        ['sulk', 'Sulking', 'Turns its back until you hover again', { twist: -1 }],
+        ['walk', 'Checking', 'Walks past your sites', { sites: 1, dist: 96 }],
+        [
+          'stand',
+          'Done',
+          'Swallows the open tabs and swells',
+          { party: 2.13, pose: { gx: 0, gy: -1, grow: 1.14, y: 0.95 } },
+        ],
+        ['stand', 'Something new', 'A dot lands on its head', { dot: { x: 60, y: 5 } }],
+        ['peer', 'Curious', 'Walks round it, peers at it, pokes it', { dot: { x: 122, y: 110.5 } }],
+        ['drowsy', 'Sleepy', 'Nods off when left alone'],
+      ].forEach(([p, t, d, x]) => {
+        const f = document.createElement('figure')
+        f.append(Stilts.still(p, x))
+        f.insertAdjacentHTML('beforeend', `<figcaption><b>${t}</b>${d}</figcaption>`)
+        $('#film').append(f)
+      })
+      ;[
+        [96, 1],
+        [48, 1],
+        [32, 1],
+        [48, 0],
+        [32, 0],
+        [24, 0],
+        [16, 0],
+      ].forEach(([n, tile]) => {
+        const s = Stilts.still('stand', { small: n <= (tile ? 48 : 28) }),
+          k = tile ? n * 0.7 : n
+        s.setAttribute('width', k)
+        s.setAttribute('height', k)
+        const w = document.createElement('span')
+        if (tile) {
+          w.className = 'tile'
+          w.style.cssText = `width:${n}px;height:${n}px;border-radius:${n * 0.29}px`
+        }
+        w.append(s)
+        $('#sizes').append(w)
+      })
+    </script>
+  </body>
+</html>

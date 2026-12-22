@@ -1,4 +1,4 @@
-import type * as React from 'react'
+import * as React from 'react'
 import {
   Toast as ToastPrimitive,
   ToastAction,
@@ -57,6 +57,19 @@ const TYPE_ICON = {
 
 const STACK_GAP = 10
 
+/**
+ * Toasts pause while hovered. One that appears under a resting pointer (say, where the selection
+ * dock was) would then never leave, so the region ignores the pointer until it next moves.
+ */
+function ignorePointerUntilItMoves(region: HTMLElement | null) {
+  if (!region || !matchMedia('(hover: hover)').matches) return
+  region.style.pointerEvents = 'none'
+  const arm = () => {
+    region.style.pointerEvents = ''
+  }
+  window.addEventListener('pointermove', arm, { once: true })
+}
+
 function Toaster() {
   return (
     <ToastRegion
@@ -65,6 +78,7 @@ function Toaster() {
       maxVisible={3}
       aria-label="Notifications"
       data-slot="toaster"
+      data-toaster=""
       className={cn(
         'group/toaster fixed z-50 block inset-auto m-0 overflow-visible border-0 bg-transparent p-0',
         'w-[min(420px,calc(100vw-32px))] h-(--toast-front-height)',
@@ -83,6 +97,11 @@ function ToastCard({ item }: { item: ToastData<React.ReactNode> }) {
   const type = item.type ?? 'default'
   const lead = media ?? TYPE_ICON[type]
   const staysUntilDismissed = item.duration === Infinity && type !== 'loading'
+
+  const body = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    ignorePointerUntilItMoves(body.current?.closest<HTMLElement>('[data-toaster]') ?? null)
+  }, [])
 
   return (
     <ToastPrimitive
@@ -109,6 +128,7 @@ function ToastCard({ item }: { item: ToastData<React.ReactNode> }) {
       )}
     >
       <div
+        ref={body}
         className={cn(
           'flex h-11 items-center gap-2.5 overflow-hidden rounded-full pr-1.5 pl-3 transition-opacity duration-200 has-[[data-slot=toast-action]:empty]:pr-4.5',
           'group-not-data-front/toast:group-not-data-expanded/toast:opacity-0',

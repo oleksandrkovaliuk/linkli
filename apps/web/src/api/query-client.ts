@@ -10,7 +10,10 @@ declare module '@tanstack/react-query' {
   }
 }
 
-export const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL)
+export const convex = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL, {
+  // Lets queries be asked for before the session is ready; they go out together with it.
+  expectAuth: true,
+})
 
 const convexQueryClient = new ConvexQueryClient(convex)
 

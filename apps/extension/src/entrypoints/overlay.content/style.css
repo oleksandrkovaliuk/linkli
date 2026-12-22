@@ -2,8 +2,23 @@
 
 @import 'tailwindcss';
 @import '@linkly/ui/theme.css';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/inter-tight';
+/* Latin only: the CSS is injected into every page that opens the overlay. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
+@font-face {
+  font-family: 'Inter Tight Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
 
 @source '../../../../../packages/ui/src';
 @source '../';

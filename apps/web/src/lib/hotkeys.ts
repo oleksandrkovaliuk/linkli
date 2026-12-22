@@ -48,7 +48,9 @@ export function useHotkeys(bindings: Record<string, Handler>) {
   const run = React.useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing) return
     const combo = comboFor()
-    if (!combo.startsWith('mod+') && (isTyping(event.target) || isPopupOpen())) return
+    // In a field, ⌘Z takes back typing.
+    const everywhere = combo.startsWith('mod+') && combo !== 'mod+z'
+    if (!everywhere && (isTyping(event.target) || isPopupOpen())) return
     const handler = bindings[combo]
     if (!handler) return
     event.preventDefault()

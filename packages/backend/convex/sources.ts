@@ -2,7 +2,7 @@ import { hostOf, normalizeUrl } from '@linkly/shared'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { action } from './_generated/server'
-import { assertOwner, authedMutation, authedQuery } from './lib/auth'
+import { assertOwner, authedMutation, authedQuery, undoableMutation } from './lib/auth'
 import { detectSource, followSource, removeSource } from './lib/follow'
 import { sourceKind } from './schema'
 
@@ -32,7 +32,8 @@ export const detect = action({
   },
 })
 
-export const add = authedMutation({
+export const add = undoableMutation({
+  undo: () => 'followed',
   args: {
     url: v.string(),
     title: v.string(),
@@ -48,7 +49,8 @@ export const add = authedMutation({
   },
 })
 
-export const setMuted = authedMutation({
+export const setMuted = undoableMutation({
+  undo: ({ muted }) => (muted ? 'muted' : 'unmuted'),
   args: { ids: v.array(v.id('sources')), muted: v.boolean() },
   handler: async (ctx, { ids, muted }) => {
     for (const id of ids) {
@@ -68,7 +70,8 @@ export const checkNow = authedMutation({
   },
 })
 
-export const remove = authedMutation({
+export const remove = undoableMutation({
+  undo: () => 'unfollowed',
   args: { ids: v.array(v.id('sources')) },
   handler: async (ctx, { ids }) => {
     for (const id of ids) {

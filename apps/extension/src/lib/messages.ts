@@ -1,3 +1,6 @@
+/** Where the last known state is kept, so the card can open with it. */
+export const CACHE_KEY = 'linkly:overlay-state'
+
 export type OverlayCollection = { id: string; name: string; count: number; hosts: string[] }
 
 export type OverlayState = {
@@ -10,14 +13,30 @@ export type OverlayState = {
   closableCount: number
 }
 
-export type SaveResult = { ok: true; message: string } | { ok: false; message: string }
+/** saveId is there when the save can be undone. */
+export type SaveResult =
+  | { ok: true; message: string; saveId?: string }
+  | { ok: false; message: string }
+
+export type CreateResult =
+  | { ok: true; collection: OverlayCollection }
+  | { ok: false; message: string }
 
 export type ExtensionMessage =
   | { type: 'overlay:state' }
   | { type: 'overlay:save'; url: string; title: string; collectionId: string | null }
   | { type: 'overlay:save-window'; collectionId: string | null }
   | { type: 'overlay:choose'; collectionId: string | null }
+  | { type: 'overlay:create-collection'; name: string }
+  | { type: 'overlay:undo'; saveId: string }
   | { type: 'overlay:open-app' }
+  | { type: 'overlay:shortcuts' }
 
 /** Background → overlay. */
-export type OverlayPush = { type: 'overlay:update'; state: OverlayState } | { type: 'overlay:toggle' }
+export type OverlayPush =
+  | { type: 'overlay:update'; state: OverlayState }
+  | { type: 'overlay:toggle'; via: 'shortcut' | 'icon' }
+  | { type: 'overlay:mount' }
+
+/** The overlay's answer to a toggle: it acted on its open card, or it's closed and waits for a mount. */
+export type ToggleReply = 'handled' | 'closed'

@@ -1,0 +1,1917 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linkly — sign-in hero + mark</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="icon" id="favicon" />
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #efefef;
+        --sheet: #fff;
+        --ink: #111;
+        --ink-2: #666;
+        --ink-3: #999;
+        --on-ink: #fff;
+        --ring: #00000017;
+        --field: #f2f2f2;
+        --tabline: #0000001f;
+        --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+        --body: 'Inter', system-ui, sans-serif;
+      }
+      [data-theme='dark'] {
+        color-scheme: dark;
+        --canvas: #0a0a0a;
+        --sheet: #171717;
+        --ink: #ededed;
+        --ink-2: #a1a1a1;
+        --ink-3: #707070;
+        --on-ink: #111;
+        --ring: #ffffff22;
+        --field: #1e1e1e;
+        --tabline: #ffffff26;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--body);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+
+      .frame {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        min-height: 100dvh;
+        padding: 8px;
+        overflow: hidden;
+      }
+      .hero {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 40px;
+        min-height: 640px;
+        user-select: none;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 18px/1 var(--display);
+        letter-spacing: -0.01em;
+        width: max-content;
+      }
+      .brand svg {
+        width: 28px;
+        height: 28px;
+      }
+      .headline h1 {
+        font: 600 56px/1.02 var(--display);
+        letter-spacing: -0.035em;
+      }
+      .headline p {
+        margin-top: 14px;
+        color: var(--ink-2);
+        max-width: 24rem;
+        line-height: 1.5;
+      }
+      .hint {
+        position: absolute;
+        top: 46px;
+        right: 40px;
+        font-size: 12px;
+        color: var(--ink-3);
+      }
+      .sheet {
+        position: relative;
+        display: grid;
+        place-items: center;
+        background: var(--sheet);
+        border-radius: 28px;
+        box-shadow: 0 0 0 1px var(--ring);
+        padding: 48px;
+      }
+      .form {
+        width: 100%;
+        max-width: 360px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .form h2 {
+        font: 600 28px/1.1 var(--display);
+        letter-spacing: -0.025em;
+        width: max-content;
+      }
+      .form .sub {
+        color: var(--ink-2);
+        margin-bottom: 12px;
+      }
+      .btn {
+        height: 44px;
+        border-radius: 12px;
+        border: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        font-weight: 500;
+        transition:
+          transform 0.16s var(--ease),
+          background-color 0.16s;
+      }
+      .btn:active {
+        transform: scale(0.97);
+      }
+      .btn.ghost {
+        background: var(--sheet);
+        box-shadow:
+          0 0 0 1px var(--ring),
+          0 1px 2px #0000000a;
+      }
+      .btn.ghost:hover {
+        background: var(--field);
+      }
+      .btn.ink {
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      .btn kbd {
+        font: 500 12px/1 var(--body);
+        opacity: 0.55;
+        border: 1px solid currentColor;
+        border-radius: 5px;
+        padding: 2px 4px;
+      }
+      .or {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--ink-3);
+        font-size: 13px;
+        margin: 4px 0;
+      }
+      .or:before,
+      .or:after {
+        content: '';
+        flex: 1;
+        height: 1px;
+        background: var(--ring);
+      }
+      .field {
+        height: 44px;
+        border-radius: 12px;
+        border: 0;
+        background: var(--field);
+        padding: 0 14px;
+        outline: none;
+        transition: box-shadow 0.16s;
+      }
+      .field:focus {
+        box-shadow: 0 0 0 2px var(--ink);
+      }
+      .legal {
+        font-size: 12px;
+        color: var(--ink-3);
+        margin-top: 8px;
+        line-height: 1.5;
+      }
+
+      #scene {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 5;
+      }
+      #scene text {
+        font-family: var(--body);
+      }
+      html.grab,
+      html.grab * {
+        cursor: grab !important;
+      }
+      html.grabbing,
+      html.grabbing * {
+        cursor: grabbing !important;
+      }
+
+      .studio {
+        position: fixed;
+        left: 50%;
+        top: 14px;
+        transform: translateX(-50%);
+        z-index: 20;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px;
+        border-radius: 14px;
+        background: color-mix(in srgb, var(--sheet) 82%, transparent);
+        backdrop-filter: blur(12px);
+        box-shadow:
+          0 0 0 1px var(--ring),
+          0 8px 24px -8px #0003;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+      .studio button {
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 9px;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+      }
+      .studio button:hover {
+        background: var(--field);
+      }
+      .studio button[aria-pressed='true'] {
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      .studio .sep {
+        width: 1px;
+        height: 18px;
+        background: var(--ring);
+        margin: 0 4px;
+      }
+      .studio kbd {
+        font: 500 10px/1 var(--body);
+        opacity: 0.5;
+        margin-left: 4px;
+      }
+
+      .marks {
+        padding: 96px 48px 140px;
+        max-width: 1180px;
+        margin: 0 auto;
+      }
+      .marks h3 {
+        font: 600 32px/1.1 var(--display);
+        letter-spacing: -0.03em;
+      }
+      .marks .lede {
+        color: var(--ink-2);
+        max-width: 40rem;
+        margin-top: 10px;
+        line-height: 1.55;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 12px;
+        margin-top: 32px;
+      }
+      .card {
+        background: var(--sheet);
+        border-radius: 28px;
+        box-shadow: 0 0 0 1px var(--ring);
+        padding: 28px;
+        position: relative;
+      }
+      .card .lbl {
+        font-size: 12px;
+        color: var(--ink-3);
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+      }
+      .big {
+        display: grid;
+        place-items: center;
+        height: 360px;
+        cursor: pointer;
+      }
+      .big svg {
+        width: 220px;
+        height: 220px;
+      }
+      .sizes {
+        display: flex;
+        align-items: flex-end;
+        gap: 28px;
+        margin-top: 20px;
+        flex-wrap: wrap;
+      }
+      .sizes figure {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--ink-3);
+      }
+      .sizes figure svg {
+        color: var(--ink);
+      }
+      .row {
+        display: flex;
+        gap: 12px;
+        margin-top: 12px;
+      }
+      .row .card {
+        flex: 1;
+      }
+      .copy {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 9px;
+        border: 0;
+        background: var(--field);
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .strip {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        margin-top: 20px;
+        padding: 6px;
+        border-radius: 12px;
+        background: var(--field);
+        width: max-content;
+      }
+      .strip .tab {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 9px;
+        font-size: 13px;
+        color: var(--ink-2);
+      }
+      .strip .tab.on {
+        background: var(--sheet);
+        color: var(--ink);
+        box-shadow: 0 1px 2px #0000001a;
+      }
+      @media (max-width: 900px) {
+        .frame {
+          grid-template-columns: 1fr;
+        }
+        .hero,
+        #scene {
+          display: none;
+        }
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="frame" id="frame">
+      <section class="hero" id="hero">
+        <div class="brand" id="brand">
+          <svg viewBox="0 0 64 64" id="brandMark" aria-hidden="true"></svg>Linkly
+        </div>
+        <span class="hint">grab a tab · pull one out of its mouth</span>
+        <div class="headline">
+          <h1><span id="l1">Fewer tabs.</span><br /><span id="l2">Nothing missed.</span></h1>
+          <p id="para">
+            Save what you'd keep open. Follow the people you read. Linkly checks them and tells you
+            what's new.
+          </p>
+        </div>
+      </section>
+      <section class="sheet" id="sheet">
+        <form class="form" id="form" autocomplete="off">
+          <h2 id="h2">Sign in</h2>
+          <p class="sub" id="sub">Pick up where your tabs left off.</p>
+          <button type="button" class="btn ghost" data-solid>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z"
+              />
+              <path
+                fill="currentColor"
+                d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z"
+                opacity=".7"
+              />
+              <path
+                fill="currentColor"
+                d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z"
+                opacity=".5"
+              />
+              <path
+                fill="currentColor"
+                d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6Z"
+                opacity=".85"
+              />
+            </svg>
+            Continue with Google
+          </button>
+          <button type="button" class="btn ghost" data-solid>
+            <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.2-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.5 9.5 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"
+              />
+            </svg>
+            Continue with GitHub
+          </button>
+          <div class="or">or</div>
+          <input
+            class="field"
+            id="email"
+            type="email"
+            placeholder="you@domain.com"
+            aria-label="Email"
+            data-solid
+          />
+          <button class="btn ink" type="submit" data-solid>Continue with email <kbd>⏎</kbd></button>
+          <p class="legal">By continuing you agree to the Terms and Privacy Policy.</p>
+        </form>
+      </section>
+      <svg id="scene" aria-hidden="true"></svg>
+    </main>
+
+    <section class="marks" id="marks">
+      <h3>The mark: a tab that grew ears</h3>
+      <p class="lede">
+        A browser tab, flared feet and rounded top. Two ears push out of the top edge and the
+        favicon dot and title line collapse into eyes. In the hero the same silhouette is the cat's
+        resting body, so the mascot and the mark are one drawing.
+      </p>
+      <div class="grid">
+        <div class="card">
+          <span class="lbl">Morph · tab → cat</span
+          ><button class="copy" id="copySvg">Copy SVG</button>
+          <div class="big" id="bigWrap">
+            <svg viewBox="0 0 64 64" id="bigMark" aria-label="Linkly mark"></svg>
+          </div>
+        </div>
+        <div class="card">
+          <span class="lbl">Sizes</span>
+          <div class="sizes" id="sizes"></div>
+          <div class="sizes" id="icons" style="margin-top: 28px"></div>
+          <div class="strip" id="strip"></div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="card">
+          <span class="lbl">Outline</span>
+          <div class="big" style="height: 240px; cursor: default">
+            <svg
+              viewBox="0 0 64 64"
+              id="outlineMark"
+              style="width: 160px; height: 160px; color: var(--ink)"
+            ></svg>
+          </div>
+        </div>
+        <div class="card">
+          <span class="lbl">Lockup</span>
+          <div class="big" style="height: 240px; cursor: default">
+            <div class="brand" style="font-size: 40px; gap: 16px">
+              <svg viewBox="0 0 64 64" id="lockMark" style="width: 60px; height: 60px"></svg>Linkly
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="studio" role="toolbar" aria-label="Hero variants">
+      <button id="replay">↻ New run<kbd>R</kbd></button>
+      <button id="slow" aria-pressed="false">0.3×</button>
+      <button id="theme">◐</button>
+      <button id="toMarks">Mark ↓</button>
+    </div>
+
+    <script>
+      /* ======================================================================
+   One physics world. Nothing is keyframed.
+   · cat  = soft body: a ring of particles pulled toward a rest outline
+            (shape matching). Poses only change the rest outline; squash,
+            wobble, overshoot and lean all come out of the physics.
+   · tabs = rigid verlet boxes. They tumble, slide, pile up flat.
+   · bite = a soft joint between the cat's mouth and one tab particle.
+            The pull goes both ways, so yanking a tab drags the cat.
+   · the page's own text, buttons and fields are the solid ground.
+   ====================================================================== */
+      const NS = 'http://www.w3.org/2000/svg'
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+      const lerp = (a, b, u) => a + (b - a) * u
+      const sm = (a, b, x) => {
+        const u = clamp((x - a) / (b - a), 0, 1)
+        return u * u * (3 - 2 * u)
+      }
+      const ease = (c, t, r, dt) => c + (t - c) * (1 - Math.exp(-r * dt))
+      const bez = (x1, y1, x2, y2) => (x) => {
+        if (x <= 0) return 0
+        if (x >= 1) return 1
+        let t = x
+        for (let i = 0; i < 8; i++) {
+          const f = 3 * x1 * t * (1 - t) ** 2 + 3 * x2 * t * t * (1 - t) + t ** 3 - x,
+            d = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t * t
+          if (Math.abs(d) < 1e-6) break
+          t = clamp(t - f / d, 0, 1)
+        }
+        return 3 * y1 * t * (1 - t) ** 2 + 3 * y2 * t * t * (1 - t) + t ** 3
+      }
+      const E = {
+        brand: bez(0.23, 1, 0.32, 1),
+        back: (u) => {
+          const c = 2.1
+          return 1 + (c + 1) * (u - 1) ** 3 + c * (u - 1) ** 2
+        },
+      }
+      const f2 = (n) => +n.toFixed(2)
+      let seed = 1
+      const rng = () => {
+        seed = (seed + 0x6d2b79f5) | 0
+        let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+      }
+      const R = (a, b) => a + (b - a) * rng()
+      const $ = (s) => document.querySelector(s)
+
+      /* ---------- outline helpers ---------- */
+      function fillet(V, closed) {
+        const n = V.length,
+          F = []
+        for (let i = 0; i < n; i++) {
+          const v = V[i]
+          const end = !closed && (i === 0 || i === n - 1)
+          if (end || !v.r) {
+            F.push({ v, a: v, b: v, r: 0 })
+            continue
+          }
+          const p = V[(i - 1 + n) % n],
+            q = V[(i + 1) % n],
+            l1 = Math.hypot(v.x - p.x, v.y - p.y) || 1e-6,
+            l2 = Math.hypot(q.x - v.x, q.y - v.y) || 1e-6
+          const rp = !closed && i - 1 === 0 ? 0 : p.r || 0,
+            rq = !closed && i + 1 === n - 1 ? 0 : q.r || 0
+          const d1 = Math.min(v.r, (l1 * v.r) / (v.r + rp)),
+            d2 = Math.min(v.r, (l2 * v.r) / (v.r + rq))
+          F.push({
+            v,
+            r: v.r,
+            a: { x: v.x + ((p.x - v.x) / l1) * d1, y: v.y + ((p.y - v.y) / l1) * d1 },
+            b: { x: v.x + ((q.x - v.x) / l2) * d2, y: v.y + ((q.y - v.y) / l2) * d2 },
+          })
+        }
+        return F
+      }
+      function polyD(V, closed) {
+        let d = ''
+        fillet(V, closed).forEach((f, i) => {
+          d += (i ? 'L' : 'M') + f2(f.a.x) + ' ' + f2(f.a.y)
+          if (f.r) d += 'Q' + f2(f.v.x) + ' ' + f2(f.v.y) + ' ' + f2(f.b.x) + ' ' + f2(f.b.y)
+        })
+        return d + (closed ? 'Z' : '')
+      }
+      function densePts(V) {
+        const F = fillet(V, true),
+          P = []
+        const seg = (a, b) => {
+          for (let j = 1; j <= 8; j++) P.push([lerp(a.x, b.x, j / 8), lerp(a.y, b.y, j / 8)])
+        }
+        F.forEach((f, i) => {
+          if (i === 0) P.push([f.a.x, f.a.y])
+          else seg(F[i - 1].b, f.a)
+          if (f.r)
+            for (let j = 1; j <= 8; j++) {
+              const u = j / 8,
+                m = 1 - u
+              P.push([
+                m * m * f.a.x + 2 * m * u * f.v.x + u * u * f.b.x,
+                m * m * f.a.y + 2 * m * u * f.v.y + u * u * f.b.y,
+              ])
+            }
+        })
+        seg(F[F.length - 1].b, F[0].a)
+        return P
+      }
+      function resample(P, N) {
+        const L = [0]
+        for (let i = 1; i <= P.length; i++) {
+          const a = P[i - 1],
+            b = P[i % P.length]
+          L.push(L[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]))
+        }
+        const tot = L[L.length - 1],
+          out = []
+        let j = 0
+        for (let k = 0; k < N; k++) {
+          const d = (k / N) * tot
+          while (L[j + 1] < d) j++
+          const u = (d - L[j]) / (L[j + 1] - L[j] || 1),
+            a = P[j],
+            b = P[(j + 1) % P.length]
+          out.push([lerp(a[0], b[0], u), lerp(a[1], b[1], u)])
+        }
+        return out
+      }
+      const closedCurve = (P) => {
+        const n = P.length
+        let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`
+        for (let i = 0; i < n; i++) {
+          const p0 = P[(i - 1 + n) % n],
+            p1 = P[i],
+            p2 = P[(i + 1) % n],
+            p3 = P[(i + 2) % n]
+          d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
+        }
+        return d + 'Z'
+      }
+      const openCurve = (P) => {
+        const n = P.length
+        let d = `M${P[0][0].toFixed(1)} ${P[0][1].toFixed(1)}`
+        for (let i = 0; i < n - 1; i++) {
+          const p0 = P[Math.max(0, i - 1)],
+            p1 = P[i],
+            p2 = P[i + 1],
+            p3 = P[Math.min(n - 1, i + 2)]
+          d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
+        }
+        return d
+      }
+
+      /* ---------- mark geometry (also the cat's resting body) ---------- */
+      const TAB_V = [
+        { x: 8, y: 56, r: 0 },
+        { x: 16, y: 56, r: 8 },
+        { x: 18, y: 19, r: 9 },
+        { x: 27, y: 19, r: 0 },
+        { x: 37, y: 19, r: 0 },
+        { x: 46, y: 19, r: 9 },
+        { x: 48, y: 56, r: 8 },
+        { x: 56, y: 56, r: 0 },
+      ]
+      const CAT_V = [
+        { x: 8, y: 56, r: 0 },
+        { x: 16, y: 56, r: 8 },
+        { x: 17.5, y: 7, r: 3.5 },
+        { x: 27, y: 19, r: 4 },
+        { x: 37, y: 19, r: 4 },
+        { x: 46.5, y: 7, r: 3.5 },
+        { x: 48, y: 56, r: 8 },
+        { x: 56, y: 56, r: 0 },
+      ]
+      const markVerts = (m, tw = 0) =>
+        TAB_V.map((a, i) => {
+          const b = CAT_V[i]
+          let x = lerp(a.x, b.x, m),
+            y = lerp(a.y, b.y, m)
+          if (i === 5) {
+            x += tw * 2.5
+            y += tw * 2
+          }
+          return { x, y, r: Math.max(0, lerp(a.r, b.r, clamp(m, 0, 1))) }
+        })
+
+      /* ======================================================================
+   HERO — one cat, five tabs, one tidy pile. Deliberately small.
+   · tabs are rigid cards: they fly, tumble and come to rest on the floor or
+     on the card below. A card hanging off an edge slides off; it never
+     balances on a corner.
+   · the cat is a drawn character (body, head, ears, legs, tail). It never
+     collides with cards, so nothing can jam it.
+   · it picks each loose card up by its near end, carries it to the pile and
+     rears up on its hind legs to set it on top. Then it sleeps. No loop.
+   · grab any card. Grab the one in its mouth and it holds on: holding still
+     does nothing, pulling drags it, pulling harder makes it let go. Then it
+     chases the card in your hand until it bites it back.
+   ====================================================================== */
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+      const G = 2400,
+        TW = 140,
+        TH = 26,
+        NT = 5,
+        DT = 1 / 120,
+        INSET = 8
+      const SITES = [
+        ['L', 'linear.app'],
+        ['R', 'react.dev'],
+        ['O', 'overreacted.io'],
+        ['T', 'tkdodo.eu'],
+        ['V', 'vercel.com'],
+        ['R', 'rauno.me'],
+        ['G', 'github.com'],
+        ['A', 'arc.net'],
+      ]
+      const svg = $('#scene'),
+        frame = $('#frame')
+      let W = 0,
+        H = 0,
+        floorY = 0,
+        wL = 0,
+        wR = 0,
+        nest = { cx: 0 },
+        tabs = [],
+        cat = null,
+        drag = null,
+        clock = 0,
+        speed = 1,
+        fx = []
+      const ptr = { x: -1e3, y: -1e3, vx: 0, vy: 0, ax: 0, ay: 0, pvx: 0, pvy: 0, ts: 0 }
+      const rot = (x, y, a) => {
+        const c = Math.cos(a),
+          s = Math.sin(a)
+        return [x * c - y * s, x * s + y * c]
+      }
+      const el = (tag, attrs = {}, parent) => {
+        const e = document.createElementNS(NS, tag)
+        for (const k in attrs) e.setAttribute(k, attrs[k])
+        if (parent) parent.appendChild(e)
+        return e
+      }
+
+      function measure() {
+        const fr = frame.getBoundingClientRect(),
+          hr = $('#hero').getBoundingClientRect(),
+          sr = $('#sheet').getBoundingClientRect()
+        W = fr.width
+        H = fr.height
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`)
+        floorY = H - 14
+        wL = hr.left - fr.left + 70
+        wR = sr.left - fr.left + 260
+        nest.cx = sr.left - fr.left - TW / 2 - 26
+        const tr =
+          Math.max(
+            $('#para').getBoundingClientRect().right,
+            $('#l2').getBoundingClientRect().right,
+          ) - fr.left
+        nest.spawn = [tr + TW / 2 + 10, wR - TW / 2]
+      }
+
+      /* ---------- cards ---------- */
+      function endPt(t, e) {
+        const [ox, oy] = rot(e * (TW / 2 - INSET), 0, t.a)
+        return [t.x + ox, t.y + oy]
+      }
+      const halfH = (t) => (Math.abs(Math.sin(t.a)) * TW) / 2 + (Math.abs(Math.cos(t.a)) * TH) / 2
+      const piled = (t) => t.st === 'rest' && Math.abs(t.x - nest.cx) < TW * 0.6
+      const loose = () => tabs.filter((t) => t.st === 'rest' && !piled(t))
+      function pileTop() {
+        let y = floorY
+        for (const t of tabs)
+          if (t.st === 'rest' && Math.abs(t.x - nest.cx) < TW * 0.6) y = Math.min(y, t.y - halfH(t))
+        return y
+      }
+      // what is under card t: the highest card it really sits on, or the floor.
+      // a card that overlaps by less than 42% is an edge to slide off, not a shelf.
+      function support(t) {
+        let y = floorY,
+          edge = null,
+          et = 1e9
+        for (const o of tabs) {
+          if (o === t || o.st !== 'rest') continue
+          const ov = TW - Math.abs(o.x - t.x)
+          if (ov <= 0) continue
+          const top = o.y - halfH(o)
+          if (top < t.y - 2) continue
+          if (ov < TW * 0.42) {
+            if (top < et) {
+              et = top
+              edge = o
+            }
+          } else if (top < y) y = top
+        }
+        return edge && et < y - 1 ? { y: et, edge } : { y, edge: null }
+      }
+      const atWall = (t) => t.x <= wL + TW / 2 + 0.5 || t.x >= wR - TW / 2 - 0.5
+      function stepTab(t, dt) {
+        if (t.st === 'free') {
+          t.vy += G * dt
+          t.va += -Math.sin(t.a) * 7 * dt
+          t.va *= Math.exp(-0.8 * dt)
+          t.x += t.vx * dt
+          t.y += t.vy * dt
+          t.a += t.va * dt
+          if (t.x < wL + TW / 2) {
+            t.x = wL + TW / 2
+            t.vx = Math.abs(t.vx) * 0.35
+          }
+          if (t.x > wR - TW / 2) {
+            t.x = wR - TW / 2
+            t.vx = -Math.abs(t.vx) * 0.35
+          }
+          const hh = halfH(t),
+            s = support(t)
+          if (t.vy >= 0 && t.y + hh >= s.y) {
+            t.y = s.y - hh
+            if (s.edge && !atWall(t)) {
+              const d = Math.sign(t.x - s.edge.x) || 1
+              t.vx = d * Math.max(170, Math.abs(t.vx))
+              t.vy = 0
+              t.va = d * 2.5
+            } else if (t.vy > 420 || Math.cos(t.a) < 0.2) {
+              t.vy = -Math.max(t.vy * 0.24, 260)
+              t.vx *= 0.55
+              t.va = t.va * 0.4 + R(-2.5, 2.5)
+            } else {
+              t.st = 'rest'
+              t.vx = t.vy = t.va = 0
+              t.restA = Math.round(t.a / (2 * Math.PI)) * 2 * Math.PI + R(-0.02, 0.02)
+            }
+          }
+        } else if (t.st === 'rest') {
+          const s = support(t)
+          if (s.edge && !atWall(t)) {
+            t.st = 'free'
+            t.vx = (Math.sign(t.x - s.edge.x) || 1) * 170
+          } else if (s.y > t.y + halfH(t) + 1) t.st = 'free'
+          else {
+            t.a = ease(t.a, t.restA, 16, dt)
+            t.y = s.y - halfH(t)
+          }
+        } else if (t.st === 'held') {
+          // hangs from the grab point like a real card: gravity and your hand's acceleration swing it
+          const [rx, ry] = rot(-t.gx, -t.gy, t.a),
+            Fx = -ptr.ax,
+            Fy = G - ptr.ay,
+            I = rx * rx + ry * ry + (TW * TW + TH * TH) / 12
+          t.va += ((rx * Fy - ry * Fx) / I) * dt
+          t.va *= Math.exp(-3 * dt)
+          t.a += t.va * dt
+          const [qx, qy] = rot(-t.gx, -t.gy, t.a)
+          t.x = ptr.x + qx
+          t.y = ptr.y + qy
+          t.vx = ptr.vx
+          t.vy = ptr.vy
+        } else if (t.st === 'mouth') {
+          const c = cat,
+            M = mouth()
+          if (c.st === 'tug' && drag && drag.t === t) {
+            // a stiff card between the jaw and your hand
+            const al = Math.atan2(t.gy, t.gx - t.e * (TW / 2 - INSET)),
+              aw = Math.atan2(ptr.y - M[1], ptr.x - M[0])
+            t.a = aw - al
+            t.va = 0
+          } else {
+            if (Math.round(-t.e * Math.cos(t.base)) !== c.f) t.base += Math.PI // it turned round: the card swings to the front
+            const tgt = t.base + c.f * 0.12
+            t.va += (-(t.a - tgt) * 140 - t.va * 11 - c.ax * 0.0016 * c.f) * dt
+            t.a += t.va * dt
+          }
+          const [ox, oy] = rot(t.e * (TW / 2 - INSET), 0, t.a)
+          t.x = M[0] - ox
+          t.y = M[1] - oy
+        }
+      }
+
+      /* ---------- the cat: geometry (facing right, feet at 0,0) ---------- */
+      const HIP = [-30, -24],
+        REAR = 1.15,
+        LIFT = 34
+      function mouthLocal(r, dip) {
+        let hx = 44 + 6 * dip,
+          hy = -58 + 26 * dip
+        if (r) {
+          const [ox, oy] = rot(hx - HIP[0], hy - HIP[1], -REAR * r)
+          hx = HIP[0] + ox
+          hy = HIP[1] + oy - LIFT * r
+        }
+        return [hx + 14, hy + 8]
+      }
+      function reach(ty) {
+        // how far to rear up and raise the head so the mouth sits at local height ty
+        if (ty >= -50) return { r: 0, dip: clamp((ty + 50) / 26, 0, 1) }
+        for (let k = 1; k <= 40; k++) {
+          const r = k / 40,
+            dip = -0.8 * r
+          if (mouthLocal(r, dip)[1] <= ty) return { r, dip }
+        }
+        return { r: 1, dip: -0.8 }
+      }
+      function bp(lx, ly) {
+        const c = cat
+        lx *= c.sx
+        ly *= c.sy
+        if (c.r > 0.001) {
+          const hx = HIP[0] * c.sx,
+            hy = HIP[1] * c.sy,
+            [ox, oy] = rot(lx - hx, ly - hy, -REAR * c.r)
+          lx = hx + ox
+          ly = hy + oy - LIFT * c.r
+        }
+        const [X, Y] = rot(c.fs * lx, ly, c.tilt)
+        return [c.x + X, c.y + Y]
+      }
+      const curl = (a, b) => [lerp(a[0], b[0], cat.k), lerp(a[1], b[1], cat.k)]
+      const headC = () => bp(...curl([44 + 6 * cat.dip, -58 + 26 * cat.dip], [30, -19]))
+      function mouth() {
+        const h = headC()
+        return [h[0] + cat.fs * 14, h[1] + 8]
+      }
+
+      function makeCat() {
+        return {
+          x: wR + 120,
+          y: floorY,
+          vx: 0,
+          vy: 0,
+          ax: 0,
+          f: -1,
+          fs: -1,
+          fsv: 0,
+          ground: true,
+          st: 'wait',
+          tm: 0.6,
+          gait: 0,
+          sx: 1,
+          sy: 1,
+          svx: 0,
+          svy: 0,
+          r: 0,
+          rT: 0,
+          dip: 0,
+          dipT: 0,
+          tilt: 0,
+          k: 0,
+          air: 0,
+          carry: null,
+          target: null,
+          goal: null,
+          spd: 260,
+          lockFace: false,
+          blink: 0,
+          nextBlink: 2,
+          look: [0, 0],
+          anger: 0,
+          cool: 0,
+          jumpCool: 0,
+          strain: 0,
+          vxs: 0,
+          jit: 0,
+          zT: 0,
+        }
+      }
+
+      function go(st, tm = 0) {
+        const c = cat
+        c.st = st
+        c.tm = tm
+        if (st === 'think' || st === 'wait') {
+          c.lockFace = false
+          c.goal = null
+          c.rT = 0
+          c.dipT = 0
+        }
+        if (st === 'toPile') {
+          c.lockFace = true
+          c.f = Math.sign(nest.cx - c.x) || c.f
+          c.jit = R(-5, 5)
+          c.rT = 0
+          c.dipT = 0
+        }
+        if (st === 'backoff') {
+          c.lockFace = true
+          c.goal = c.x - c.f * 55
+          c.spd = 130
+        }
+      }
+      function pickPlan(t) {
+        const f = Math.sign(nest.cx - t.x) || 1,
+          e = -f * (Math.sign(Math.cos(t.a)) || 1),
+          E = endPt(t, e),
+          rd = reach(E[1] - floorY),
+          ml = mouthLocal(rd.r, rd.dip)
+        return { f, e, E, ...rd, x: E[0] - f * ml[0] }
+      }
+      function placePlan() {
+        const c = cat,
+          f = c.f,
+          cx = nest.cx + c.jit,
+          top = pileTop()
+        if (top >= floorY - 1)
+          return { single: true, x2: cx - f * (TW / 2 - INSET) - f * mouthLocal(0, 0)[0] }
+        const need = reach(top - 6 - 21 - floorY)
+        return {
+          single: false,
+          need,
+          x1: cx - (f * TW) / 2 - f * 14 - f * (TW - INSET) - f * mouthLocal(0, 0)[0],
+          x2: cx - f * (TW / 2 - INSET) - f * mouthLocal(need.r, need.dip)[0],
+        }
+      }
+      function nearEnd(t) {
+        const M = mouth()
+        let best = null
+        for (const e of [-1, 1]) {
+          const p = endPt(t, e),
+            d = Math.hypot(p[0] - M[0], p[1] - M[1])
+          if (!best || d < best.d) best = { p, e, d }
+        }
+        return best
+      }
+      const arrived = () => Math.abs(cat.goal - cat.x) < 4 && Math.abs(cat.vx) < 30
+      function jump(vy, vx) {
+        const c = cat
+        c.ground = false
+        c.vy = vy
+        c.vx = vx
+        c.svy += 0.9
+        c.svx -= 0.5
+      }
+      function bite(t, e) {
+        const c = cat
+        t.st = 'mouth'
+        t.e = e
+        t.base = Math.round(t.a / Math.PI) * Math.PI
+        t.va = 0
+        c.carry = t
+        c.cool = 0.4
+        c.target = null
+        burst(mouth(), 5, 10)
+        if (drag && drag.t === t) {
+          if (c.ground) go('tug')
+          else {
+            drag = null
+            document.documentElement.classList.remove('grabbing')
+            go('air')
+          }
+        } // caught mid-leap: its weight yanks it out of your hand
+        else go('lift', 0.25)
+      }
+      function release() {
+        const c = cat,
+          t = c.carry
+        if (!t) return
+        t.st = 'free'
+        t.vx = 0
+        t.vy = 0
+        t.va = 0
+        c.carry = null
+      }
+      function decide() {
+        const c = cat
+        if (drag && drag.t.st === 'held' && !c.carry) return go('chase')
+        if (c.carry) return go('toPile')
+        const L = loose()
+        if (L.length) {
+          let best = null,
+            bd = 1e9
+          for (const t of L) {
+            const d = Math.abs(pickPlan(t).x - c.x)
+            if (d < bd) {
+              bd = d
+              best = t
+            }
+          }
+          c.target = best
+          return go('toTab')
+        }
+        if (tabs.some((t) => t.st === 'free')) return go('wait', 0.3)
+        go('goSleep')
+      }
+
+      function brain(dt) {
+        const c = cat
+        const held = drag && drag.t.st === 'held' ? drag.t : null
+        if (held && !c.carry && !['chase', 'air'].includes(c.st)) {
+          const [hx, hy] = [held.x, held.y]
+          if (c.st !== 'sleep' || Math.hypot(hx - c.x, hy - c.y) < 320) go('chase')
+        }
+        switch (c.st) {
+          case 'think':
+            decide()
+            break
+          case 'wait':
+            if (c.tm < 0) go('think')
+            break
+          case 'toTab': {
+            const t = c.target
+            if (!t || t.st !== 'rest' || piled(t)) {
+              go('think')
+              break
+            }
+            const p = pickPlan(t)
+            c.goal = p.x
+            c.spd = 280
+            c.lockFace = Math.abs(p.x - c.x) < 20
+            if (c.lockFace) c.f = p.f
+            if (arrived()) {
+              c.f = p.f
+              c.lockFace = true
+              c.plan = p
+              go('pick', 0.32)
+            }
+            break
+          }
+          case 'pick': {
+            const t = c.target,
+              p = c.plan
+            c.rT = p.r
+            c.dipT = p.dip
+            c.goal = null
+            if (!t || t.st !== 'rest') {
+              go('think')
+              break
+            }
+            if (c.tm < 0) {
+              const M = mouth(),
+                E = endPt(t, p.e)
+              if (Math.hypot(M[0] - E[0], M[1] - E[1]) < 40) bite(t, p.e)
+              else go('think')
+            }
+            break
+          }
+          case 'lift':
+            c.rT = 0
+            c.dipT = 0
+            if (c.tm < 0) go('think')
+            break
+          case 'toPile': {
+            const p = placePlan()
+            c.spd = 240
+            if (!c.phase) {
+              c.goal = p.single ? p.x2 : p.x1
+              if (arrived()) {
+                if (p.single) {
+                  c.phase = 'down'
+                  c.tm = 0.3
+                } else {
+                  c.phase = 'rear'
+                  c.tm = 0.45
+                }
+              }
+            } else if (c.phase === 'rear') {
+              c.goal = null
+              c.rT = p.need.r
+              c.dipT = p.need.dip
+              if (c.tm < 0) c.phase = 'step'
+            } else if (c.phase === 'step') {
+              c.rT = p.need.r
+              c.dipT = p.need.dip
+              c.goal = p.x2
+              c.spd = 170
+              if (arrived()) {
+                c.phase = null
+                release()
+                go('backoff', 0.75)
+              }
+            } else if (c.phase === 'down') {
+              c.goal = null
+              c.dipT = 1
+              if (c.tm < 0) {
+                c.phase = null
+                release()
+                go('backoff', 0.6)
+              }
+            }
+            break
+          }
+          case 'backoff':
+            if (c.tm < 0.45) {
+              c.rT = 0
+              c.dipT = 0
+            }
+            if (c.tm < 0) go('think')
+            break
+          case 'chase': {
+            const t = held
+            if (!t) {
+              go('think')
+              break
+            }
+            c.lockFace = true
+            c.anger = Math.max(c.anger, 0.5)
+            const N = nearEnd(t),
+              E = N.p,
+              ty = E[1] - floorY
+            if (Math.abs(E[0] - c.x) > 40) c.f = Math.sign(E[0] - c.x) || c.f
+            let rd = ty >= -134 ? reach(ty) : { r: 0.35, dip: -0.3 }
+            c.rT = rd.r
+            c.dipT = rd.dip
+            c.goal = E[0] - c.f * mouthLocal(rd.r, rd.dip)[0]
+            c.spd = 440
+            if (
+              ty < -134 &&
+              c.ground &&
+              Math.abs(c.goal - c.x) < 50 &&
+              c.jumpCool <= 0 &&
+              ty > -440
+            ) {
+              const rise = Math.max(70, -50 - ty + 14)
+              jump(-Math.sqrt(2 * G * rise), (c.goal - c.x) * 2.5)
+              c.jumpCool = 0.9
+            }
+            const M = mouth()
+            if (c.cool <= 0 && Math.hypot(M[0] - E[0], M[1] - E[1]) < 22) bite(t, N.e)
+            break
+          }
+          case 'tug': {
+            const t = c.carry
+            if (!t || !drag || drag.t !== t) {
+              c.strain = 0
+              go('think')
+              break
+            }
+            const M = mouth(),
+              L = Math.hypot(t.gx - t.e * (TW / 2 - INSET), t.gy),
+              dx = ptr.x - M[0],
+              dy = ptr.y - M[1],
+              over = Math.hypot(dx, dy) - L - 26
+            c.lockFace = true
+            c.goal = null
+            c.rT = 0
+            c.dipT = 0.15
+            c.tilt = ease(c.tilt, -(Math.sign(dx) || 1) * 0.17 * (over > 0 ? 1 : 0.35), 8, dt)
+            if (c.ground)
+              c.vx =
+                over > 0 ? (Math.sign(dx) || 1) * Math.min(over * 2, 120) : ease(c.vx, 0, 10, dt)
+            c.strain = clamp(c.strain + (dt * Math.max(0, over)) / 70 - dt * 0.35, 0, 1.05)
+            if (c.strain >= 1) {
+              t.st = 'held'
+              t.va = 0
+              c.carry = null
+              c.strain = 0
+              c.cool = 0.7
+              c.anger = 1
+              c.vx = -(Math.sign(dx) || 1) * 220
+              c.svx += 0.6
+              c.svy -= 0.5
+              burst(M, 8, 22)
+              go('chase')
+            }
+            break
+          }
+          case 'air':
+            if (c.ground) go('think')
+            break
+          case 'goSleep': {
+            const spot = nest.cx - TW / 2 - 74
+            c.goal = spot
+            c.spd = 200
+            if (arrived()) {
+              c.lockFace = true
+              c.f = 1
+              go('sleep')
+            }
+            break
+          }
+          case 'sleep':
+            c.goal = null
+            if (loose().length && c.tm < -1) go('think')
+            break
+        }
+      }
+
+      function stepCat(dt) {
+        const c = cat
+        c.tm -= dt
+        c.cool -= dt
+        c.jumpCool -= dt
+        c.anger = Math.max(0, c.anger - dt * 0.3)
+        brain(dt)
+        if (c.ground) {
+          if (c.st !== 'tug') {
+            const want = c.goal == null ? 0 : clamp((c.goal - c.x) * 6, -c.spd, c.spd)
+            c.vx = ease(c.vx, want, c.goal == null ? 12 : 9, dt)
+          }
+        } else c.vy += G * dt
+        const pvx = c.vx
+        c.x += c.vx * dt
+        c.y += c.vy * dt
+        if (!c.ground && c.y >= floorY) {
+          c.y = floorY
+          c.ground = true
+          const v = Math.min(c.vy, 1500)
+          c.svy -= v * 0.0032
+          c.svx += v * 0.0024
+          c.vy = 0
+          c.vx *= 0.35
+        }
+        if (!c.lockFace && c.ground && Math.abs(c.vx) > 30) c.f = Math.sign(c.vx)
+        c.ax = ease(c.ax, (c.vx - (c.pvx ?? c.vx)) / dt, 10, dt)
+        c.pvx = c.vx
+        c.vxs = ease(c.vxs, c.vx, 6, dt)
+        c.gait +=
+          (((c.ground ? Math.abs(c.vx) + (c.st === 'tug' ? c.strain * 260 : 0) : 0) * dt) / 58) *
+          Math.PI *
+          2
+        // springs: turning, squash, rearing, head, curling up
+        c.fsv += ((c.f - c.fs) * 320 - c.fsv * 30) * dt
+        c.fs = clamp(c.fs + c.fsv * dt, -1, 1)
+        const crouch = c.st === 'pick' || c.phase === 'down' ? 1 : 0,
+          tsx = 1 + 0.08 * crouch,
+          tsy = 1 - 0.1 * crouch
+        c.svx += ((tsx - c.sx) * 260 - c.svx * 15) * dt
+        c.svy += ((tsy - c.sy) * 260 - c.svy * 15) * dt
+        c.sx = clamp(c.sx + c.svx * dt, 0.7, 1.4)
+        c.sy = clamp(c.sy + c.svy * dt, 0.65, 1.45)
+        c.r = ease(c.r, c.ground ? c.rT : Math.min(c.rT, 0.5), 7, dt)
+        c.dip = ease(c.dip, c.dipT, 9, dt)
+        if (c.st !== 'tug') c.tilt = ease(c.tilt, 0, 8, dt)
+        c.air = ease(c.air, c.ground ? 0 : 1, 14, dt)
+        c.k = ease(c.k, c.st === 'sleep' ? 1 : 0, c.st === 'sleep' ? 2.2 : 9, dt)
+        c.nextBlink -= dt
+        if (c.nextBlink < 0) {
+          c.blink = 1
+          c.nextBlink = R(2, 5)
+        }
+        c.blink = Math.max(0, c.blink - dt * 7)
+        if (c.st === 'sleep' && c.k > 0.8 && clock - c.zT > 1.6) {
+          c.zT = clock
+          const h = headC()
+          fx.push({ k: 'z', t: clock, x: h[0] + 8, y: h[1] - 14 })
+        }
+      }
+
+      function step(dt) {
+        clock += dt
+        ptr.ax = ease(ptr.ax, clamp((ptr.vx - ptr.pvx) / dt, -2e4, 2e4), 12, dt)
+        ptr.ay = ease(ptr.ay, clamp((ptr.vy - ptr.pvy) / dt, -2e4, 2e4), 12, dt)
+        ptr.pvx = ptr.vx
+        ptr.pvy = ptr.vy
+        if (performance.now() - ptr.ts > 60) {
+          ptr.vx *= Math.exp(-14 * dt)
+          ptr.vy *= Math.exp(-14 * dt)
+        }
+        stepCat(dt)
+        // cards resting on others must be updated bottom-up
+        const order = tabs.slice().sort((a, b) => b.y - a.y)
+        for (const t of order) stepTab(t, dt)
+        for (let i = 0; i < tabs.length; i++)
+          for (let j = i + 1; j < tabs.length; j++) {
+            const A = tabs[i],
+              B = tabs[j]
+            if (A.st !== 'rest' || B.st !== 'rest' || Math.abs(A.y - B.y) > TH * 0.8) continue
+            const dx = B.x - A.x,
+              ov = TW + 6 - Math.abs(dx)
+            if (ov <= 0) continue
+            const s = Math.sign(dx) || 1,
+              pa = piled(A),
+              pb = piled(B)
+            if (pa && pb) continue
+            let ka = pa ? 0 : pb ? 1 : 0.5,
+              kb = 1 - ka
+            const m = Math.min(ov, 600 * dt)
+            A.x = clamp(A.x - s * m * ka, wL + TW / 2, wR - TW / 2)
+            B.x = clamp(B.x + s * m * kb, wL + TW / 2, wR - TW / 2)
+          }
+        fx = fx.filter((f) => clock - f.t < (f.k === 'z' ? 1.8 : 0.4))
+      }
+
+      /* ---------- drawing ---------- */
+      let L = {}
+      function buildScene() {
+        svg.innerHTML = ''
+        L.rest = el('g', {}, svg)
+        L.far = el('g', {}, svg)
+        L.body = el('g', {}, svg)
+        L.mouthTab = el('g', {}, svg)
+        L.head = el('g', {}, svg)
+        L.held = el('g', {}, svg)
+        L.fx = el('g', {}, svg)
+        const ink = 'var(--ink)'
+        L.farLegs = el(
+          'path',
+          { fill: 'none', stroke: ink, 'stroke-width': 8.5, 'stroke-linecap': 'round' },
+          L.far,
+        )
+        L.tail = el(
+          'path',
+          {
+            fill: 'none',
+            stroke: ink,
+            'stroke-width': 7,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+          },
+          L.far,
+        )
+        L.torso = el('path', { fill: ink }, L.body)
+        L.nearLegs = el(
+          'path',
+          { fill: 'none', stroke: ink, 'stroke-width': 8.5, 'stroke-linecap': 'round' },
+          L.body,
+        )
+        L.skull = el('ellipse', { fill: ink }, L.head)
+        L.ears = el(
+          'path',
+          { fill: ink, stroke: ink, 'stroke-width': 3, 'stroke-linejoin': 'round' },
+          L.head,
+        )
+        L.eyes = el(
+          'path',
+          {
+            fill: 'var(--canvas)',
+            stroke: 'var(--canvas)',
+            'stroke-width': 1.6,
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+          },
+          L.head,
+        )
+        L.strain = el(
+          'path',
+          { fill: 'none', stroke: ink, 'stroke-width': 1.6, 'stroke-linecap': 'round' },
+          L.fx,
+        )
+        L.fxs = el('g', {}, L.fx)
+        for (const t of tabs) {
+          const g = el('g', {})
+          t.el = g
+          g.innerHTML =
+            `<rect x="${-TW / 2}" y="${-TH / 2 + 1.5}" width="${TW}" height="${TH}" rx="8" fill="#000" opacity=".07"/>` +
+            `<rect x="${-TW / 2}" y="${-TH / 2}" width="${TW}" height="${TH}" rx="8" fill="var(--sheet)" stroke="var(--tabline)"/>` +
+            `<circle cx="${-TW / 2 + 15}" cy="0" r="7" fill="var(--ink)"/><text x="${-TW / 2 + 15}" y="3" text-anchor="middle" font-size="8.5" font-weight="700" fill="var(--on-ink)">${t.l}</text>` +
+            `<text x="${-TW / 2 + 29}" y="4" font-size="12" font-weight="500" fill="var(--ink)">${t.title}</text>` +
+            `<path d="M${TW / 2 - 18} -3.5l7 7m0 -7l-7 7" stroke="var(--ink-3)" stroke-width="1.3" stroke-linecap="round"/>`
+          L.rest.appendChild(g)
+        }
+      }
+      const P = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)
+      function capsule(a, b, r, n = 9) {
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]),
+          out = []
+        for (let i = 0; i <= n; i++) {
+          const t = ang - Math.PI / 2 + (Math.PI * i) / n
+          out.push([b[0] + Math.cos(t) * r, b[1] + Math.sin(t) * r])
+        }
+        for (let i = 0; i <= n; i++) {
+          const t = ang + Math.PI / 2 + (Math.PI * i) / n
+          out.push([a[0] + Math.cos(t) * r, a[1] + Math.sin(t) * r])
+        }
+        return out
+      }
+      function legs(near) {
+        const c = cat,
+          m = Math.min(1, Math.abs(c.vx) / 120) * (c.ground ? 1 : 0),
+          D = []
+        const L4 = [
+          { h: [-26, -24], p: 0, front: 0 },
+          { h: [-34, -24], p: Math.PI, front: 0 },
+          { h: [24, -26], p: Math.PI, front: 1 },
+          { h: [16, -26], p: 0, front: 1 },
+        ]
+        for (const [i, g] of L4.entries()) {
+          if ((i % 2 === 0) !== near) continue
+          const hip = bp(...curl(g.h, [g.h[0] * 0.8, -10])),
+            s = Math.sin(c.gait + g.p),
+            lift = Math.max(0, Math.cos(c.gait + g.p)) * 8 * m
+          let foot = [c.x + c.fs * (g.h[0] + s * 13 * m), c.y - lift]
+          if (g.front) {
+            const paw = bp(g.h[0] + 10, g.h[1] + 16)
+            foot = [lerp(foot[0], paw[0], c.r), lerp(foot[1], paw[1], c.r)]
+          }
+          const tuck = bp(g.h[0] + (g.front ? 12 : -12), g.h[1] + 18)
+          foot = [lerp(foot[0], tuck[0], c.air), lerp(foot[1], tuck[1], c.air)]
+          foot = [lerp(foot[0], hip[0], c.k), lerp(foot[1], hip[1], c.k)]
+          D.push(`M${P(hip)}L${P(foot)}`)
+        }
+        return D.join('')
+      }
+      function tailPath() {
+        const c = cat,
+          root = bp(...curl([-44, -44], [-40, -14])),
+          fsx = c.fs,
+          n = 10
+        const amp = (c.st === 'chase' || c.st === 'tug' ? 0.5 : 0.16) + c.anger * 0.2,
+          lag = -clamp((c.vxs * c.f) / 420, 0, 1) * 0.75
+        let p = root,
+          a0 = -Math.PI / 2 - 0.75,
+          a1 = Math.PI * 0.95,
+          pts = [p]
+        for (let i = 1; i <= n; i++) {
+          const u = i / n
+          const awake = a0 + i * 0.13 + lag * u + Math.sin(clock * 2.4 - i * 0.5) * amp * u,
+            asleep = a1 - i * 0.17
+          const a = lerp(awake, asleep, c.k)
+          p = [p[0] + Math.cos(a) * 7 * fsx, Math.min(c.y - 4, p[1] + Math.sin(a) * 7)]
+          pts.push(p)
+        }
+        return openCurve(pts)
+      }
+      function eyesPath() {
+        const c = cat,
+          h = headC(),
+          fs = c.fs
+        const squeeze =
+          (c.st === 'tug' && c.strain > 0.3) || (c.st === 'chase' && c.anger > 0.9 && c.cool > 0)
+        let d = ''
+        const look = c.look
+        for (const [ox, oy] of [
+          [4, -3],
+          [12, -4],
+        ]) {
+          const x = h[0] + fs * (ox + look[0]),
+            y = h[1] + oy + look[1]
+          if (c.k > 0.6)
+            d += `M${(x - 2.6).toFixed(1)} ${y.toFixed(1)}Q${x.toFixed(1)} ${(y + 2.6).toFixed(1)} ${(x + 2.6).toFixed(1)} ${y.toFixed(1)}`
+          else if (squeeze) {
+            const s = ox === 4 ? 1 : -1
+            d += `M${(x - 2.5 * s * fs).toFixed(1)} ${(y - 2.5).toFixed(1)}L${(x + 2 * s * fs).toFixed(1)} ${y.toFixed(1)}L${(x - 2.5 * s * fs).toFixed(1)} ${(y + 2.5).toFixed(1)}`
+          } else {
+            const ry = 3.1 * (1 - c.blink * 0.9),
+              rx = 2.3 * Math.max(0.4, Math.abs(fs))
+            d += `M${(x - rx).toFixed(1)} ${y.toFixed(1)}a${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${(2 * rx).toFixed(1)} 0a${rx.toFixed(1)} ${ry.toFixed(1)} 0 1 0 ${(-2 * rx).toFixed(1)} 0Z`
+          }
+        }
+        return d
+      }
+      function draw() {
+        const c = cat
+        for (const t of tabs) {
+          const layer = t.st === 'mouth' ? L.mouthTab : t.st === 'held' ? L.held : L.rest
+          if (t.el.parentNode !== layer) layer.appendChild(t.el)
+          t.el.setAttribute(
+            'transform',
+            `translate(${t.x.toFixed(1)} ${t.y.toFixed(1)}) rotate(${((t.a * 180) / Math.PI).toFixed(2)})`,
+          )
+        }
+        // where it looks
+        let tgt = drag ? [drag.t.x, drag.t.y] : c.target ? [c.target.x, c.target.y] : null
+        const h = headC()
+        let lk = [0, 0]
+        if (tgt && c.k < 0.5) {
+          const dx = tgt[0] - h[0],
+            dy = tgt[1] - h[1],
+            l = Math.hypot(dx, dy) || 1
+          lk = [(dx / l) * 2 * Math.sign(c.fs), (dy / l) * 2]
+        }
+        c.look = [lerp(c.look[0], lk[0], 0.15), lerp(c.look[1], lk[1], 0.15)]
+        L.torso.setAttribute(
+          'd',
+          'M' +
+            capsule(
+              bp(...curl([-28, -37], [-30, -18])),
+              bp(...curl([26, -39], [22, -19])),
+              (18 * (c.sx + c.sy)) / 2,
+            )
+              .map(P)
+              .join('L') +
+            'Z',
+        )
+        L.farLegs.setAttribute('d', legs(false))
+        L.nearLegs.setAttribute('d', legs(true))
+        L.tail.setAttribute('d', tailPath())
+        const hr = (17 * (c.sx + c.sy)) / 2
+        L.skull.setAttribute('cx', h[0].toFixed(1))
+        L.skull.setAttribute('cy', h[1].toFixed(1))
+        L.skull.setAttribute('rx', (hr * Math.max(0.6, Math.abs(c.fs))).toFixed(1))
+        L.skull.setAttribute('ry', hr.toFixed(1))
+        const flat = c.anger * 0.35 + c.k * 0.2
+        const ear = (pts) =>
+          'M' +
+          pts
+            .map(([ox, oy], i) =>
+              P([
+                h[0] + c.fs * (ox - (i === 2 ? flat * 8 : 0)),
+                h[1] + oy * (i === 2 ? 1 - flat : 1),
+              ]),
+            )
+            .join('L') +
+          'Z'
+        L.ears.setAttribute(
+          'd',
+          ear([
+            [-13, -8],
+            [-3, -15],
+            [-10, -30],
+          ]) +
+            ear([
+              [1, -16],
+              [12, -9],
+              [10, -29],
+            ]),
+        )
+        L.eyes.setAttribute('d', eyesPath())
+        // tension marks at the jaw while you pull
+        if (c.st === 'tug' && c.strain > 0.05) {
+          const M = mouth(),
+            s = c.strain
+          let d = ''
+          for (let i = 0; i < 3; i++) {
+            const a = -Math.PI / 2 + (i - 1) * 0.7 + R(-0.1, 0.1),
+              r0 = 16 + s * 4,
+              r1 = r0 + 5 + s * 7
+            d += `M${P([M[0] + Math.cos(a) * r0, M[1] + Math.sin(a) * r0])}L${P([M[0] + Math.cos(a) * r1, M[1] + Math.sin(a) * r1])}`
+          }
+          L.strain.setAttribute('d', d)
+          L.strain.setAttribute('opacity', Math.min(1, s * 1.5).toFixed(2))
+        } else L.strain.setAttribute('d', '')
+        L.fxs.innerHTML = fx
+          .map((f) => {
+            const u = clock - f.t
+            if (f.k === 'z')
+              return `<text x="${(f.x + u * 10).toFixed(1)}" y="${(f.y - u * 22).toFixed(1)}" font-size="${11 + u * 4}" font-weight="600" fill="var(--ink)" opacity="${(1 - u / 1.8).toFixed(2)}">z</text>`
+            const p = u / 0.4
+            return f.rays
+              .map(
+                (a) =>
+                  `<path d="M${P([f.x + Math.cos(a) * (f.r + p * 12), f.y + Math.sin(a) * (f.r + p * 12)])}L${P([f.x + Math.cos(a) * (f.r + 6 + p * 16), f.y + Math.sin(a) * (f.r + 6 + p * 16)])}" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" opacity="${(1 - p).toFixed(2)}"/>`,
+              )
+              .join('')
+          })
+          .join('')
+      }
+      function burst(p, n, r) {
+        fx.push({
+          k: 'pop',
+          t: clock,
+          x: p[0],
+          y: p[1],
+          r,
+          rays: Array.from({ length: n }, (_, i) => (i / n) * Math.PI * 2 + R(-0.2, 0.2)),
+        })
+      }
+
+      /* ---------- run ---------- */
+      function reset(s) {
+        seed = s ?? (Date.now() % 1e6) | 0
+        measure()
+        clock = 0
+        fx = []
+        drag = null
+        const pool = SITES.slice()
+        tabs = []
+        for (let i = 0; i < NT; i++) {
+          const [l, title] = pool.splice(Math.floor(rng() * pool.length), 1)[0]
+          tabs.push({
+            i,
+            l,
+            title,
+            x: R(...nest.spawn),
+            y: -60 - i * 90,
+            a: R(-Math.PI, Math.PI),
+            vx: R(-180, 180),
+            vy: R(0, 200),
+            va: R(-6, 6),
+            st: 'free',
+            e: 1,
+            base: 0,
+            gx: 0,
+            gy: 0,
+            restA: 0,
+          })
+        }
+        cat = makeCat()
+        buildScene()
+        if (reduce.matches) settle()
+        draw()
+      }
+      function settle() {
+        // reduced motion: the tidy end state, no movement
+        tabs.forEach((t, i) =>
+          Object.assign(t, {
+            st: 'rest',
+            x: nest.cx + R(-4, 4),
+            y: floorY - TH / 2 - i * TH,
+            a: 0,
+            restA: 0,
+            vx: 0,
+            vy: 0,
+            va: 0,
+          }),
+        )
+        Object.assign(cat, { x: nest.cx - TW / 2 - 74, f: 1, fs: 1, st: 'sleep', k: 1 })
+      }
+      let last = 0,
+        acc = 0
+      function loop(now) {
+        const dt = Math.min(0.05, (now - (last || now)) / 1000)
+        last = now
+        if (!reduce.matches) {
+          acc += dt * speed
+          while (acc >= DT) {
+            step(DT)
+            acc -= DT
+          }
+          draw()
+        }
+        requestAnimationFrame(loop)
+      }
+
+      /* ---------- input: grab, pull, throw ---------- */
+      const local = (e) => {
+        const fr = frame.getBoundingClientRect()
+        return [e.clientX - fr.left, e.clientY - fr.top]
+      }
+      function hitTab(x, y) {
+        const order = [...tabs].sort(
+          (a, b) =>
+            (b.st === 'held') - (a.st === 'held') ||
+            (b.st === 'mouth') - (a.st === 'mouth') ||
+            a.y - b.y,
+        )
+        for (const t of order) {
+          const [lx, ly] = rot(x - t.x, y - t.y, -t.a)
+          if (Math.abs(lx) < TW / 2 + 6 && Math.abs(ly) < TH / 2 + 6)
+            return { t, lx: clamp(lx, -TW / 2, TW / 2), ly: clamp(ly, -TH / 2, TH / 2) }
+        }
+        return null
+      }
+      frame.addEventListener('pointerdown', (e) => {
+        if (reduce.matches || e.button !== 0 || e.target.closest('button,input,a,label,.studio'))
+          return
+        const [x, y] = local(e),
+          h = hitTab(x, y)
+        if (!h) return
+        e.preventDefault()
+        Object.assign(ptr, {
+          x,
+          y,
+          vx: 0,
+          vy: 0,
+          pvx: 0,
+          pvy: 0,
+          ax: 0,
+          ay: 0,
+          ts: performance.now(),
+        })
+        const t = h.t
+        t.gx = h.lx
+        t.gy = h.ly
+        drag = { t }
+        frame.setPointerCapture(e.pointerId)
+        document.documentElement.classList.add('grabbing')
+        if (t.st === 'mouth') go('tug')
+        else {
+          t.st = 'held'
+          t.va = 0
+        }
+      })
+      frame.addEventListener('pointermove', (e) => {
+        const [x, y] = local(e),
+          now = performance.now(),
+          dtm = Math.max(1, now - ptr.ts) / 1000
+        if (drag) {
+          ptr.vx = lerp(ptr.vx, (x - ptr.x) / dtm, 0.5)
+          ptr.vy = lerp(ptr.vy, (y - ptr.y) / dtm, 0.5)
+        }
+        ptr.x = x
+        ptr.y = y
+        ptr.ts = now
+        if (!drag)
+          document.documentElement.classList.toggle(
+            'grab',
+            !reduce.matches && !!hitTab(x, y) && !e.target.closest('button,input,a,.studio'),
+          )
+      })
+      const up = () => {
+        if (!drag) return
+        const t = drag.t
+        drag = null
+        document.documentElement.classList.remove('grabbing')
+        if (t.st === 'held') {
+          t.st = 'free'
+          t.vx = clamp(ptr.vx, -1800, 1800)
+          t.vy = clamp(ptr.vy, -1800, 1800)
+        }
+      }
+      frame.addEventListener('pointerup', up)
+      frame.addEventListener('pointercancel', up)
+      $('#form').onsubmit = (e) => e.preventDefault()
+
+      $('#replay').onclick = () => {
+        reset()
+        playMark(brandMark)
+      }
+      $('#slow').onclick = (e) => {
+        speed = speed === 1 ? 0.3 : 1
+        e.currentTarget.setAttribute('aria-pressed', speed !== 1)
+      }
+      $('#theme').onclick = () => {
+        const d = document.documentElement
+        d.dataset.theme = d.dataset.theme === 'dark' ? '' : 'dark'
+      }
+      $('#toMarks').onclick = () =>
+        $('#marks').scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth' })
+      addEventListener('keydown', (e) => {
+        if (e.target.closest('input')) return
+        if (e.key === 'r') reset()
+      })
+      addEventListener('resize', () => {
+        measure()
+        if (reduce.matches) {
+          settle()
+          draw()
+        }
+      })
+
+      /* ======================================================================
+   THE MARK (kept as approved)
+   ====================================================================== */
+      const markEyes = (e, blink = 0) => [
+        { x: lerp(24, 26, e), y: 38, w: 6.6, h: 6.6 * (1 - blink * 0.82) },
+        {
+          x: lerp(35.5, 38, e),
+          y: 38,
+          w: lerp(15, 6.6, e),
+          h: lerp(4.2, 6.6, e) * (1 - blink * 0.82),
+        },
+      ]
+      let maskId = 0
+      function markSVG(svgEl, m = 1, e = 1, blink = 0, tw = 0, { tile = false } = {}) {
+        const id = 'mk' + (svgEl.dataset.mid ??= ++maskId)
+        const eyes = markEyes(e, blink)
+          .map(
+            (r) =>
+              `<rect x="${f2(r.x - r.w / 2)}" y="${f2(r.y - r.h / 2)}" width="${f2(r.w)}" height="${f2(r.h)}" rx="${f2(Math.min(r.w, r.h) / 2)}" fill="#000"/>`,
+          )
+          .join('')
+        const d = polyD(markVerts(m, tw), true)
+        if (tile) {
+          svgEl.innerHTML = `<rect width="64" height="64" rx="15" fill="var(--ink)"/><mask id="${id}"><rect width="64" height="64" fill="#fff"/>${eyes}</mask><g transform="translate(8 6) scale(.75)"><path d="${d}" fill="var(--sheet)" mask="url(#${id})"/></g>`
+          return
+        }
+        svgEl.innerHTML = `<mask id="${id}"><rect width="64" height="64" fill="#fff"/>${eyes}</mask><path d="${d}" fill="currentColor" mask="url(#${id})"/>`
+      }
+      const staticMarkString = () => {
+        const eyes = markEyes(1)
+          .map(
+            (r) =>
+              `<rect x="${f2(r.x - r.w / 2)}" y="${f2(r.y - r.h / 2)}" width="${r.w}" height="${r.h}" rx="${r.w / 2}"/>`,
+          )
+          .join('')
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><mask id="e"><rect width="64" height="64" fill="#fff"/><g fill="#000">${eyes}</g></mask><path d="${polyD(markVerts(1), true)}" fill="#111" mask="url(#e)"/></svg>`
+      }
+      function markAt(u) {
+        const ears = E.back(clamp((u - 0.25) / 0.55, 0, 1)),
+          eyes = E.brand(clamp((u - 0.35) / 0.5, 0, 1))
+        const blink = Math.max(0, 1 - Math.abs(u - 1.4) / 0.09),
+          tw = sm(1.95, 2.02, u) * (1 - sm(2.1, 2.3, u))
+        return [ears, eyes, blink, tw]
+      }
+      const playing = new Map()
+      function playMark(svgEl) {
+        if (reduce.matches) {
+          markSVG(svgEl, 1, 1)
+          return
+        }
+        playing.set(svgEl, performance.now())
+      }
+      ;(function markLoop(now) {
+        for (const [s, st] of playing) {
+          const u = (now - st) / 1000
+          markSVG(s, ...markAt(u))
+          if (u > 2.6) playing.delete(s)
+        }
+        requestAnimationFrame(markLoop)
+      })(performance.now())
+      const brandMark = $('#brandMark'),
+        bigMark = $('#bigMark')
+      markSVG(brandMark, 0, 0)
+      markSVG(bigMark, 0, 0)
+      playMark(brandMark)
+      $('#bigWrap').onclick = () => playMark(bigMark)
+      new IntersectionObserver((es) => es.forEach((x) => x.isIntersecting && playMark(bigMark)), {
+        threshold: 0.6,
+      }).observe(bigMark)
+      markSVG($('#lockMark'), 1, 1)
+      for (const px of [64, 32, 24, 16]) {
+        const f = document.createElement('figure')
+        f.innerHTML = `<svg viewBox="0 0 64 64" width="${px}" height="${px}"></svg>${px}`
+        $('#sizes').appendChild(f)
+        markSVG(f.firstChild, 1, 1)
+      }
+      for (const px of [64, 32, 16]) {
+        const f = document.createElement('figure')
+        f.innerHTML = `<svg viewBox="0 0 64 64" width="${px}" height="${px}"></svg>app ${px}`
+        $('#icons').appendChild(f)
+        markSVG(f.firstChild, 1, 1, 0, 0, { tile: true })
+      }
+      $('#strip').innerHTML =
+        `<div class="tab on"><svg viewBox="0 0 64 64" width="16" height="16" id="fav16"></svg>Linkly — Saves</div><div class="tab">overreacted.io</div><div class="tab">tkdodo.eu</div>`
+      markSVG($('#fav16'), 1, 1)
+      $('#favicon').href = 'data:image/svg+xml,' + encodeURIComponent(staticMarkString())
+      $('#copySvg').onclick = async (e) => {
+        await navigator.clipboard.writeText(staticMarkString())
+        e.target.textContent = 'Copied'
+        setTimeout(() => (e.target.textContent = 'Copy SVG'), 1200)
+      }
+      $('#outlineMark').innerHTML =
+        `<path d="${polyD(markVerts(1), true)}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>` +
+        markEyes(1)
+          .map((r) => `<circle cx="${r.x}" cy="${r.y}" r="3.1" fill="currentColor"/>`)
+          .join('')
+
+      document.fonts.ready.then(() => {
+        reset()
+        requestAnimationFrame(loop)
+      })
+    </script>
+  </body>
+</html>

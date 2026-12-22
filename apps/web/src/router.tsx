@@ -1,6 +1,7 @@
 import { createRouter } from '@tanstack/react-router'
 import { queryClient } from './api/query-client'
 import { routeTree } from './routeTree.gen'
+import { removeBootShell } from './shell/boot-shell'
 
 export const router = createRouter({
   routeTree,
@@ -11,6 +12,8 @@ export const router = createRouter({
   defaultPendingMinMs: 0,
   scrollRestoration: true,
 })
+
+router.subscribe('onRendered', removeBootShell)
 
 declare module '@tanstack/react-router' {
   interface Register {

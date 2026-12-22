@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { discoverFeed, parseFeed, parseSitemap, visibleText } from './feed'
+import { discoverFeed, parseFeed, parseSitemap, visibleText, pagePreview } from './feed'
 
 describe('parseFeed', () => {
   it('reads RSS items', () => {
@@ -42,6 +42,37 @@ describe('visibleText', () => {
   it('drops scripts, nav and markup', () => {
     expect(visibleText('<nav>menu</nav><p>Hello <b>world</b></p><script>x()</script>')).toBe(
       'Hello world',
+    )
+  })
+})
+
+const BASE = 'https://a.com/blog/post'
+
+describe('pagePreview', () => {
+  it('reads the description and image, keeping quotes and resolving the address', () => {
+    const html = `<meta name="description" content="Plain">
+      <meta content="Let's go > there" property="og:description"/>
+      <meta property='og:image' content='/og.png?a=1&amp;b=2'>`
+    expect(pagePreview(html, BASE)).toEqual({
+      description: "Let's go > there",
+      image: 'https://a.com/og.png?a=1&b=2',
+    })
+  })
+
+  it("prefers the page's own video to an image shared by the whole site", () => {
+    const html = `<meta property="og:image" content="https://a.com/site.gif">
+      <script type="application/ld+json">{broken</script>
+      <script type="application/ld+json">{"@graph":[{"@type":"WebPage"},{"@type":"VideoObject",
+        "thumbnailUrl":["https://v.com/1.png"],"contentUrl":"https://v.com/1.mp4"}]}</script>`
+    expect(pagePreview(html, BASE)).toEqual({
+      image: 'https://v.com/1.png',
+      video: 'https://v.com/1.mp4',
+    })
+  })
+
+  it('leaves out what is missing and images that are not web addresses', () => {
+    expect(pagePreview('<meta property="og:image" content="javascript:alert(1)">', BASE)).toEqual(
+      {},
     )
   })
 })

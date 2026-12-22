@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { paintSelection } from '@/components/drag-select'
 import { useHotkeys } from './hotkeys'
 
 type ListActions<T> = {
@@ -10,9 +11,17 @@ type ListActions<T> = {
   onWatch?: (item: T) => void
 }
 
+export type ListKeys = {
+  activeId: string | null
+  setActiveId: (id: string | null) => void
+  /** Scrolls a row into view. Set by whoever draws the rows. */
+  reveal: React.RefObject<((id: string) => void) | null>
+}
+
 export function useListKeys<T extends { _id: string }>(items: T[], actions: ListActions<T>) {
   const [activeId, setActiveId] = React.useState<string | null>(null)
   const [selected, setSelected] = React.useState<ReadonlySet<string>>(() => new Set())
+  const reveal = React.useRef<((id: string) => void) | null>(null)
   const index = items.findIndex((item) => item._id === activeId)
   const active = index >= 0 ? items[index] : undefined
   const targets =
@@ -23,7 +32,7 @@ export function useListKeys<T extends { _id: string }>(items: T[], actions: List
     const next = items[Math.max(0, Math.min(items.length - 1, (index < 0 ? -1 : index) + delta))]
     if (!next) return
     setActiveId(next._id)
-    document.getElementById(`row-${next._id}`)?.scrollIntoView({ block: 'nearest' })
+    reveal.current?.(next._id)
   }
 
   function toggle(id: string) {
@@ -34,6 +43,14 @@ export function useListKeys<T extends { _id: string }>(items: T[], actions: List
       return next
     })
   }
+
+  const paint = (id: string) =>
+    paintSelection(
+      id,
+      items.map((item) => item._id),
+      selected,
+      setSelected,
+    )
 
   const clear = () => setSelected(new Set())
 
@@ -61,5 +78,5 @@ export function useListKeys<T extends { _id: string }>(items: T[], actions: List
     },
   })
 
-  return { activeId, setActiveId, selected, toggle, clear, targets }
+  return { activeId, setActiveId, reveal, selected, toggle, paint, clear, targets }
 }

@@ -1,0 +1,1338 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linkly: Dog-ear</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --tab: #fff;
+        --tabink: #111;
+        --x: #8a8a8a;
+        --cat: #111;
+        --fold: #4a4a4a;
+        --eye: #efefef;
+        --pupil: #111;
+        --bar: #dcdcdc;
+        --hole: var(--canvas);
+        color-scheme: light;
+        --canvas: #efefef;
+        --sheet: #fff;
+        --ink: #111;
+        --ink2: #525252;
+        --ink3: #666;
+        --on-ink: #fff;
+        --ring: #00000012;
+        --field: #f2f2f2;
+        --press: #dedede;
+        --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+        --body: 'Inter', system-ui, sans-serif;
+      }
+      [data-theme='dark'] {
+        --tab: #ececec;
+        --bar: #ffffff00;
+        --tabink: #111;
+        --x: #777;
+        --cat: #4a4a4a;
+        --fold: #8a8a8a;
+        --eye: #f4f4f4;
+        --pupil: #0a0a0a;
+        color-scheme: dark;
+        --canvas: #0a0a0a;
+        --sheet: #171717;
+        --ink: #f2f2f2;
+        --ink2: #a1a1a1;
+        --ink3: #8a8a8a;
+        --on-ink: #111;
+        --ring: #ffffff1c;
+        --field: #1e1e1e;
+        --press: #333;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+        font: 400 14px/1.45 var(--body);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        border: 0;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      .frame {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        height: calc(100dvh - 76px);
+        min-height: 660px;
+        padding: 8px;
+        overflow: hidden;
+        touch-action: pan-y;
+      }
+      .hero {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 32px;
+        user-select: none;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 20px/1 var(--display);
+        letter-spacing: -0.02em;
+        width: max-content;
+      }
+      .brand svg {
+        width: 30px;
+        height: 30px;
+      }
+      h1 {
+        font: 600 56px/1.02 var(--display);
+        letter-spacing: -0.035em;
+        width: max-content;
+      }
+      h1 span {
+        display: block;
+        width: max-content;
+      }
+      .card p {
+        margin-top: 14px;
+        color: var(--ink2);
+        font-size: 15px;
+        line-height: 1.5;
+        max-width: 25rem;
+      }
+      .sheet {
+        display: grid;
+        place-items: center;
+        background: var(--sheet);
+        border-radius: 28px;
+        box-shadow: 0 0 0 1px var(--ring);
+      }
+      form {
+        width: min(360px, 80%);
+        display: grid;
+        gap: 12px;
+      }
+      h2 {
+        font: 600 28px/1.1 var(--display);
+        letter-spacing: -0.025em;
+      }
+      form p {
+        color: var(--ink2);
+        margin-bottom: 12px;
+      }
+      .btn,
+      .field {
+        height: 44px;
+        border-radius: 22px;
+        padding: 0 18px;
+        width: 100%;
+      }
+      .btn {
+        background: var(--field);
+        font-weight: 500;
+        cursor: pointer;
+        transition: transform 0.16s var(--ease);
+      }
+      .btn:active {
+        transform: scale(0.97);
+      }
+      .btn.main {
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      .field {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--press);
+      }
+      .hero {
+        position: relative;
+        padding: 0 8px 0 0;
+      }
+      .hero canvas {
+        position: absolute;
+        inset: -8px 0 0 -8px;
+        width: calc(100% + 8px);
+        height: calc(100% + 8px);
+        pointer-events: none;
+      }
+      .brand {
+        padding: 24px;
+      }
+      .card {
+        background: var(--sheet);
+        border-radius: 28px;
+        padding: 44px 32px 32px;
+      }
+      :root {
+        --mb: #111;
+        --mf: #8c8c8c;
+        --me: #efefef;
+        --mp: #111;
+      }
+      [data-theme='dark'],
+      .icon {
+        --mb: #5c5c5c;
+        --mf: #b4b4b4;
+        --me: #f6f6f6;
+        --mp: #0a0a0a;
+      }
+      .icon.inv {
+        --mb: #111;
+        --mf: #8c8c8c;
+        --me: #fff;
+        --mp: #111;
+      }
+      [data-theme='dark'] .icon {
+        --mb: #111;
+        --mf: #8c8c8c;
+        --me: #f2f2f2;
+        --mp: #111;
+      }
+      [data-theme='dark'] .icon.inv {
+        --mb: #5c5c5c;
+        --mf: #b4b4b4;
+        --me: #f6f6f6;
+        --mp: #0a0a0a;
+      }
+      [data-mark] {
+        display: block;
+        line-height: 0;
+      }
+
+      nav {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        height: 76px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--canvas);
+      }
+      nav button {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        height: 48px;
+        padding: 0 16px 0 12px;
+        border-radius: 24px;
+        background: none;
+        font-weight: 500;
+        color: var(--ink2);
+        cursor: pointer;
+        transition:
+          background-color 0.16s,
+          transform 0.16s var(--ease);
+      }
+      nav button:hover {
+        color: var(--ink);
+      }
+      nav button:active {
+        transform: scale(0.97);
+      }
+      nav button[aria-pressed='true'] {
+        background: var(--sheet);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px var(--ring);
+      }
+      nav svg {
+        width: 24px;
+        height: 24px;
+      }
+      nav output {
+        margin-left: auto;
+        color: var(--ink3);
+        padding-right: 8px;
+        white-space: nowrap;
+      }
+
+      .logo {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 0 48px;
+        padding: 88px 40px 120px;
+        align-items: center;
+      }
+      .logo .big {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 28px;
+      }
+      .logo .big > svg {
+        width: min(400px, 34vw);
+        height: min(400px, 34vw);
+        overflow: visible;
+      }
+      .logo h2 {
+        text-wrap: balance;
+        font-size: 40px;
+        letter-spacing: -0.03em;
+        margin-bottom: 12px;
+      }
+      .logo p {
+        color: var(--ink2);
+        font-size: 15px;
+        line-height: 1.55;
+        max-width: 30rem;
+      }
+      .uses {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 28px;
+        margin-top: 40px;
+      }
+      .uses svg {
+        display: block;
+      }
+      .icon {
+        border-radius: 24%;
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      .icon.inv {
+        background: var(--sheet);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px var(--ring);
+      }
+      .word {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font: 600 52px/1 var(--display);
+        letter-spacing: -0.035em;
+        margin-top: 44px;
+      }
+      .word svg {
+        width: 54px;
+        height: 54px;
+      }
+      @media (max-width: 900px) {
+        .frame {
+          grid-template-columns: 1fr;
+        }
+        .sheet {
+          display: none;
+        }
+        h1 {
+          font-size: 44px;
+        }
+        .logo {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          overflow-x: auto;
+        }
+        nav output {
+          display: none;
+        }
+      }
+      nav button {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <section class="hero">
+        <div class="brand"><span data-mark="30"></span>Linkly</div>
+        <div class="card">
+          <h1><span>Fewer tabs.</span><span>Nothing missed.</span></h1>
+          <p>
+            Save what you'd keep open. Follow the people you read. Linkly checks them and tells you
+            what's new.
+          </p>
+        </div>
+        <canvas id="c" aria-hidden="true"></canvas>
+      </section>
+      <section class="sheet">
+        <form onsubmit="return false">
+          <h2>Sign in</h2>
+          <p>Pick up where your tabs left off.</p>
+          <button type="button" class="btn">Continue with Google</button
+          ><button type="button" class="btn">Continue with GitHub</button>
+          <input
+            class="field"
+            type="email"
+            placeholder="you@domain.com"
+            aria-label="Email"
+          /><button class="btn main">Continue with email</button>
+        </form>
+      </section>
+    </div>
+    <nav><output></output><button id="replay">Replay</button><button id="theme">Dark</button></nav>
+    <section class="logo">
+      <div class="big" id="big"></div>
+      <div>
+        <h2>Fold the corner. Come back later.</h2>
+        <p>
+          A cat with one ear turned down, the way you turn down the corner of a page to find it
+          again. Saving something for later, in one shape.
+        </p>
+        <div class="word"><span data-mark="54"></span>Linkly</div>
+        <div class="uses">
+          <span class="icon" style="width: 96px; height: 96px"><span data-mark="62"></span></span
+          ><span class="icon inv" style="width: 96px; height: 96px"
+            ><span data-mark="62"></span></span
+          ><span class="icon" style="width: 48px; height: 48px"><span data-mark="31"></span></span
+          ><span data-mark="32"></span><span data-mark="24"></span><span data-mark="16"></span>
+        </div>
+      </div>
+    </section>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        TAU = Math.PI * 2,
+        lerp = (a, b, t) => a + (b - a) * t,
+        clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+      const ramp = (a, b, t) => clamp((t - a) / (b - a)),
+        ease = (a, b, t) => {
+          t = ramp(a, b, t)
+          return t * t * (3 - 2 * t)
+        },
+        out = (a, b, t) => 1 - (1 - ramp(a, b, t)) ** 3
+      const ring = (t, f = 22, d = 7) => (t < 0 ? 0 : Math.exp(-t * d) * Math.sin(t * f)),
+        during = (a, b, t, s = 0.12) => ease(a, a + s, t) * (1 - ease(b - s, b, t))
+      const cv = $('#c'),
+        g = cv.getContext('2d'),
+        reduce = matchMedia('(prefers-reduced-motion: reduce)')
+      let CAT,
+        FOLD,
+        EYE,
+        PUPIL,
+        TABINK,
+        XC,
+        CARD,
+        BAR,
+        S,
+        GX,
+        GY,
+        L,
+        R,
+        Q,
+        rad,
+        dpr,
+        ptr = { x: 0, y: 0, t: -1e9 },
+        gaze = [0, 0]
+
+      /* ---------- one skin ----------
+   The cat is a set of soft volumes melted into a single outline, so an ear, a paw
+   or a swallowed tab always pulls the skin around it. Nothing is ever pasted on. */
+      const cone = (ax, ay, bx, by, ra, rb, k) => ({ ax, ay, bx, by, ra, rb, k }),
+        oval = (x, y, rx, ry, a, k) => ({ x, y, rx, ry, c: Math.cos(a), s: Math.sin(a), k }),
+        slab = (x, y, w, h, a, r, k) => ({ x, y, w, h, c: Math.cos(a), s: Math.sin(a), r, k })
+      const ear = (bx, by, tx, ty, hw, a, rad, k) => ({
+        t: [
+          [bx - Math.cos(a) * hw, by - Math.sin(a) * hw],
+          [tx, ty],
+          [bx + Math.cos(a) * hw, by + Math.sin(a) * hw],
+        ],
+        rad,
+        k,
+      })
+      function tri(t, x, y) {
+        let d = 1e9,
+          s = 1
+        const o =
+          Math.sign(
+            (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]),
+          ) || 1
+        for (let i = 0; i < 3; i++) {
+          const a = t[i],
+            b = t[(i + 1) % 3],
+            ex = b[0] - a[0],
+            ey = b[1] - a[1],
+            vx = x - a[0],
+            vy = y - a[1],
+            u = clamp((vx * ex + vy * ey) / (ex * ex + ey * ey || 1))
+          d = Math.min(d, Math.hypot(vx - ex * u, vy - ey * u))
+          if (o * (ex * vy - ey * vx) < 0) s = 0
+        }
+        return s ? -d : d
+      }
+      function dist(p, x, y) {
+        if (p.t) return tri(p.t, x, y) - p.rad
+        if (p.ra !== undefined) {
+          const vx = p.bx - p.ax,
+            vy = p.by - p.ay,
+            u = clamp(((x - p.ax) * vx + (y - p.ay) * vy) / (vx * vx + vy * vy || 1))
+          return Math.hypot(x - p.ax - vx * u, y - p.ay - vy * u) - lerp(p.ra, p.rb, u)
+        }
+        const dx = x - p.x,
+          dy = y - p.y,
+          u = dx * p.c + dy * p.s,
+          v = dy * p.c - dx * p.s
+        if (p.w) {
+          const a = Math.abs(u) - p.w + p.r,
+            b = Math.abs(v) - p.h + p.r
+          return Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - p.r
+        }
+        const k0 = Math.hypot(u / p.rx, v / p.ry),
+          k1 = Math.hypot(u / p.rx / p.rx, v / p.ry / p.ry)
+        return k1 < 1e-6 ? -Math.min(p.rx, p.ry) : (k0 * (k0 - 1)) / k1
+      }
+      const melt = (a, b, k) => {
+        const h = Math.max(k - Math.abs(a - b), 0) / k
+        return Math.min(a, b) - (h * h * k) / 4
+      }
+      // groups: [{parts, cut}]. cut = a flat edge the group cannot go below
+      const field = (G, x, y) => {
+        let d = 1e3
+        for (const g of G) {
+          let e = 1e3
+          for (const p of g.parts) e = melt(e, dist(p, x, y), p.k)
+          if (g.cut !== undefined) e = Math.max(e, y - g.cut)
+          d = g.k ? melt(d, e, g.k) : Math.min(d, e)
+        }
+        return G.floor !== undefined ? Math.max(d, y - G.floor) : d
+      }
+      const EDGE = [
+        [],
+        [3, 0],
+        [0, 1],
+        [3, 1],
+        [1, 2],
+        [3, 0, 1, 2],
+        [0, 2],
+        [3, 2],
+        [2, 3],
+        [2, 0],
+        [0, 1, 2, 3],
+        [2, 1],
+        [1, 3],
+        [1, 0],
+        [0, 3],
+        [],
+      ]
+      function outline(G, h) {
+        let x0 = 1e9,
+          y0 = 1e9,
+          x1 = -1e9,
+          y1 = -1e9
+        for (const g of G)
+          for (const p of g.parts) {
+            const r = p.t
+                ? p.rad
+                : p.ra !== undefined
+                  ? Math.max(p.ra, p.rb)
+                  : Math.max(p.rx || 0, p.ry || 0, (p.w || 0) + (p.h || 0)),
+              X = p.t ? p.t.map((v) => v[0]) : p.ra !== undefined ? [p.ax, p.bx] : [p.x],
+              Y = p.t ? p.t.map((v) => v[1]) : p.ra !== undefined ? [p.ay, p.by] : [p.y]
+            for (const v of X) {
+              x0 = Math.min(x0, v - r)
+              x1 = Math.max(x1, v + r)
+            }
+            for (const v of Y) {
+              y0 = Math.min(y0, v - r)
+              y1 = Math.max(y1, Math.min(v + r, g.cut ?? 1e9))
+            }
+          }
+        x0 -= 10
+        y0 -= 10
+        x1 += 10
+        y1 += 10
+        if (y1 <= y0) return []
+        const nx = Math.ceil((x1 - x0) / h) + 1,
+          ny = Math.ceil((y1 - y0) / h) + 1,
+          F = new Float32Array(nx * ny)
+        for (let j = 0; j < ny; j++)
+          for (let i = 0; i < nx; i++) F[j * nx + i] = field(G, x0 + i * h, y0 + j * h)
+        const next = new Map(),
+          key = (i, j, e) =>
+            e === 0
+              ? (j * nx + i) * 2
+              : e === 1
+                ? (j * nx + i + 1) * 2 + 1
+                : e === 2
+                  ? ((j + 1) * nx + i) * 2
+                  : (j * nx + i) * 2 + 1
+        for (let j = 0; j < ny - 1; j++)
+          for (let i = 0; i < nx - 1; i++) {
+            const o = j * nx + i,
+              m =
+                (F[o] < 0) |
+                ((F[o + 1] < 0) << 1) |
+                ((F[o + nx + 1] < 0) << 2) |
+                ((F[o + nx] < 0) << 3),
+              E = EDGE[m]
+            for (let q = 0; q < E.length; q += 2) next.set(key(i, j, E[q]), key(i, j, E[q + 1]))
+          }
+        const at = (k) => {
+            const o = k >> 1,
+              i = o % nx,
+              j = (o / nx) | 0,
+              v = k & 1,
+              b = o + (v ? nx : 1),
+              t = F[o] / (F[o] - F[b])
+            return [x0 + (i + (v ? 0 : t)) * h, y0 + (j + (v ? t : 0)) * h]
+          },
+          loops = []
+        while (next.size) {
+          const [s] = next.keys(),
+            L = []
+          let k = s
+          while (next.has(k)) {
+            L.push(at(k))
+            const n = next.get(k)
+            next.delete(k)
+            k = n
+          }
+          if (L.length > 5) loops.push(L)
+        }
+        return loops
+      }
+      const trace = (L, to) => {
+        const n = L.length,
+          m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        to.M(m(L[n - 1], L[0]))
+        for (let i = 0; i < n; i++) to.Q(L[i], m(L[i], L[(i + 1) % n]))
+        to.Z()
+      }
+      const skin = (G) => {
+        g.beginPath()
+        for (const L of outline(G, 3.4))
+          trace(L, {
+            M: (p) => g.moveTo(...p),
+            Q: (a, b) => g.quadraticCurveTo(...a, ...b),
+            Z: () => g.closePath(),
+          })
+        g.fillStyle = CAT
+        g.fill()
+      }
+      const skinPath = (G, h) => {
+        let s = ''
+        const f = (v) => v.toFixed(2)
+        for (const L of outline(G, h))
+          trace(L, {
+            M: (p) => (s += `M${f(p[0])} ${f(p[1])}`),
+            Q: (a, b) => (s += `Q${f(a[0])} ${f(a[1])} ${f(b[0])} ${f(b[1])}`),
+            Z: () => (s += 'Z'),
+          })
+        return s
+      }
+
+      /* ---------- timing ----------
+   Every pose is a pure function of time. Muscles ease, falling things accelerate,
+   and heavier parts read the same track a few frames later. Nothing wobbles. */
+      const kf = (t, k) => {
+        if (t <= k[0][0]) return k[0][1]
+        for (let i = 1; i < k.length; i++)
+          if (t < k[i][0]) {
+            const u = ramp(k[i - 1][0], k[i][0], t),
+              e = k[i][2]
+            return lerp(
+              k[i - 1][1],
+              k[i][1],
+              e === 'in' ? u * u : e === 'out' ? 1 - (1 - u) ** 3 : u * u * (3 - 2 * u),
+            )
+          }
+        return k[k.length - 1][1]
+      }
+      const TW = 148,
+        TH = 42,
+        H0 = 14,
+        H1 = 22,
+        SITES = ['Read later', 'Pricing', 'Release notes', 'Docs', 'Portfolio refs']
+      function plan() {
+        const stop = H1 + 82 + TW / 2,
+          x0 = L - TW / 2 - 30,
+          x1 = -128 - TW / 2 + 40,
+          q = { stop, x0, x1, t0: 1.5 }
+        q.s1 = q.t0 + (x1 - x0) / 150
+        q.hear = q.t0 + 0.1
+        q.see = q.t0 + 0.62
+        q.duck = q.see + 0.6
+        q.gone = q.duck + 0.62
+        q.m = Math.max(q.s1 + 0.3, q.gone + 0.15)
+        q.pass = q.m + (stop - x1) / 185
+        q.peek = q.pass + 0.1
+        q.crouch = q.peek + 0.85
+        q.wind = q.crouch + 1.05
+        q.hit = q.wind + 0.36
+        q.pull = q.hit + 0.3
+        q.under = q.pull + 0.36
+        q.back = q.under + 0.95
+        q.done = q.back + 1.1
+        q.T = q.done + 1.9
+        return q
+      }
+      const tabX = (t) =>
+        kf(t, [
+          [Q.t0, Q.x0],
+          [Q.s1, Q.x1],
+          [Q.m, Q.x1],
+          [Q.pass, Q.stop - 16],
+          [Q.hit, Q.stop],
+        ])
+
+      let A = 0 // idle breathing runs on a clock that never restarts, so the loop has no seam
+      function pose(t) {
+        const q = Q,
+          hunt = t > q.gone + 0.05 && t < q.under + 0.3,
+          f = hunt ? 1 : -1,
+          idle = 1 - ease(q.see - 0.1, q.see, t) + ease(q.done, q.done + 0.4, t)
+        const HY = [
+          [q.see, -60],
+          [q.see + 0.16, -71, 'out'],
+          [q.duck, -71],
+          [q.duck + 0.2, -46],
+          [q.gone, 62, 'in'],
+          [q.peek, 62],
+          [q.peek + 0.5, -15, 'out'],
+          [q.crouch, -15],
+          [q.crouch + 0.35, -31],
+          [q.wind, -31],
+          [q.wind + 0.2, -26],
+          [q.hit, -50, 'out'],
+          [q.pull, -46],
+          [q.under + 0.06, 70, 'in'],
+          [q.back, 70],
+          [q.back + 0.62, -63, 'out'],
+          [q.back + 1, -60],
+        ]
+        const HX = [
+            [q.see, 0],
+            [q.see + 0.16, -5, 'out'],
+            [q.duck, -5],
+            [q.gone, 4],
+          ],
+          hu = [
+            [q.crouch, 0],
+            [q.wind, 0],
+            [q.wind + 0.2, -9],
+            [q.hit, 17, 'out'],
+            [q.pull, 18],
+            [q.under, 8],
+          ]
+        const hx = (t) => (hunt ? H1 + kf(t, hu) : H0 + (t < q.gone ? kf(t, HX) : 0)),
+          wig = during(q.crouch + 0.3, q.wind + 0.05, t, 0.2) * Math.sin((t - q.crouch) * 21)
+        const breath = Math.sin(A * 1.9),
+          x = hx(t) + idle * (Math.sin(A * 0.8) * 1.5 + gaze[0] * 4),
+          y = kf(t, HY) + idle * (breath * 0.8 + gaze[1] * 2)
+        const up = [
+            [q.duck + 0.1, 1],
+            [q.gone + 0.06, 0, 'in'],
+            [q.crouch, 0],
+            [q.crouch + 0.4, 0.8],
+            [q.pull + 0.05, 0.8],
+            [q.under + 0.1, 0, 'in'],
+            [q.back + 0.08, 0],
+            [q.back + 0.75, 1, 'out'],
+          ],
+          bu = kf(t, up)
+        return {
+          t,
+          f,
+          hunt,
+          idle,
+          x,
+          y,
+          wig,
+          breath,
+          bu,
+          sx: lerp(x, hx(t - 0.07), 0.7) - f * 12,
+          sy: kf(t - 0.05, HY) * 0.55 + 30 + (1 - bu) * 40,
+          qx: (hunt ? H1 : H0) - f * 78 + wig * 4.5 + (hunt ? (hx(t - 0.05) - H1) * 0.45 : 0),
+          qy: lerp(66, hunt ? 2 : -6, bu) - breath * 0.6,
+        }
+      }
+
+      // two bones of fixed length: a leg can bend but never stretch
+      function leg(ax, ay, px, py, lift = 0) {
+        const r = 1
+        const A = 50,
+          Bn = 50,
+          d = Math.hypot(px - ax, py - ay) || 1,
+          m = Math.min(d, A + Bn - 1),
+          ux = (px - ax) / d,
+          uy = (py - ay) / d
+        px = ax + ux * m
+        py = ay + uy * m
+        const h = Math.sqrt(Math.max(0, A * A - (m * m) / 4)) * -lift,
+          s = ux >= 0 ? 1 : -1,
+          ex = ax + (ux * m) / 2 - uy * h * s * 0.999,
+          ey = ay + (uy * m) / 2 + ux * h * s * 0.999
+        return {
+          p: [px, py],
+          parts: [
+            cone(ax, ay, ex, ey, 19 * r, 14 * r, 4),
+            cone(ex, ey, px, py, 14 * r, 11.5 * r, 4),
+          ],
+        }
+      }
+
+      const HEAD = (x, y, a, flat, turn) => {
+        const c = Math.cos(a),
+          s = Math.sin(a),
+          P = (u, v) => [x + u * c - v * s, y + v * c + u * s],
+          o = (u, v, rx, ry, k) => oval(...P(u, v), rx, ry, a, k),
+          e = (s, tx, ty) => {
+            const b = P(s * 25 - turn * 1.5, -19)
+            return ear(...b, ...P(tx - turn * 2, ty), 16, a + s * 0.42, 3.2, 5)
+          }
+        return [
+          o(0, -3, 44, 36, 3),
+          o(-20 + turn * 2, 11, 27, 22, 14),
+          o(20 + turn * 2, 11, 27, 22, 14),
+          e(-1, -34 - flat[0] * 17, -61 + flat[0] * 25),
+          e(1, 37 + flat[1] * 13, -45 + flat[1] * 13),
+        ]
+      }
+      // the folded ear: a page corner turned down
+      const FLAP = [
+        [15, -38],
+        [43, -46],
+        [37, -17],
+      ]
+      function flap(x, y, a, flat, turn) {
+        g.save()
+        g.translate(x, y)
+        g.rotate(a)
+        const m = flat
+        g.translate(-turn * 2, 0)
+        const P = [
+          [FLAP[0][0] + m * 3, FLAP[0][1] + m * 9],
+          [FLAP[1][0] + m * 12, FLAP[1][1] + m * 13],
+          [FLAP[2][0] + m * 8, FLAP[2][1] + m * 3],
+        ]
+        g.beginPath()
+        g.moveTo((P[0][0] + P[2][0]) / 2, (P[0][1] + P[2][1]) / 2)
+        for (let i = 0; i < 3; i++) {
+          const p = P[i],
+            n = P[(i + 1) % 3]
+          g.arcTo(p[0], p[1], n[0], n[1], 4)
+        }
+        g.closePath()
+        g.fillStyle = FOLD
+        g.fill()
+        g.restore()
+      }
+      function eyeShape(x, y, r, up, lo, tilt) {
+        g.translate(x, y)
+        g.rotate(tilt)
+        g.beginPath()
+        g.moveTo(-r, 0)
+        g.bezierCurveTo(-r * 0.8, -1.3 * r * up, r * 0.8, -1.3 * r * up, r, 0)
+        g.bezierCurveTo(r * 0.8, 1.3 * r * lo, -r * 0.8, 1.3 * r * lo, -r, 0)
+        g.closePath()
+      }
+
+      function draw(t, round) {
+        A = t + round * Q.T
+        const q = Q,
+          p = pose(t),
+          above = () => {
+            g.beginPath()
+            g.rect(L - 90, -900, R - L + 180, 900)
+            g.clip()
+          }
+        const caught = t >= q.hit,
+          k = ramp(q.pull, q.under, t) ** 2,
+          tx = caught ? q.stop - 62 * k : tabX(t),
+          ty = k * 112,
+          trot = -0.42 * k - 0.02 * out(q.hit, q.hit + 0.05, t)
+        // head: eyes go first, the head follows
+        const alert = (t > q.see && t < q.gone) || p.hunt,
+          to = (t) => {
+            const X = caught ? tx - 40 : tabX(t),
+              dx = X - p.x,
+              dy = -24 - p.y,
+              d = Math.hypot(dx, dy) || 1
+            return [dx / d, clamp(dy / d, -0.6, 0.6)]
+          },
+          w = alert ? (p.hunt ? 1 : ease(q.see, q.see + 0.09, t)) : 0,
+          wh = alert ? (p.hunt ? 1 : ease(q.see + 0.06, q.see + 0.24, t)) : 0,
+          aim = to(t),
+          look = [0, 1].map((i) => lerp(gaze[i], aim[i], w)),
+          turn = lerp(gaze[0], aim[0], wh) * 1,
+          nod = lerp(gaze[1], aim[1], wh)
+        const strike = ease(q.wind + 0.2, q.hit, t) * (1 - ease(q.pull, q.under, t)),
+          a = turn * 0.05 + strike * 0.09 + Math.sin(A * 0.6) * 0.015 * p.idle
+        const low =
+            ease(q.duck, q.duck + 0.2, t) * (1 - ease(q.gone, q.gone + 0.1, t)) +
+            (p.hunt ? 1 - 0.55 * ease(q.peek + 0.45, q.peek + 0.8, t) : 0),
+          fl = clamp(Math.max(low, during(q.wind, q.under, t, 0.12)))
+        const h1 = ease(q.hear, q.hear + 0.12, t) * (1 - ease(q.see + 0.05, q.see + 0.25, t)),
+          flick =
+            during(0.7, 0.86, t, 0.06) +
+            during(0.92, 1.06, t, 0.06) +
+            during(q.done + 0.7, q.done + 0.86, t, 0.06),
+          flat = [clamp(fl + h1 * 0.22), clamp(fl + flick * 0.45 + h1 * 0.3)]
+        // tail: slides out along its own curve and is drawn back in the same way, tip last
+        const out1 = kf(t, [
+            [q.duck, 1],
+            [q.gone - 0.06, 0],
+            [q.crouch + 0.1, 0],
+            [q.crouch + 0.5, 0.62],
+            [q.pull, 0.62],
+            [q.under + 0.05, 0, 'in'],
+            [q.back + 0.25, 0],
+            [q.back + 1.15, 1, 'out'],
+          ]),
+          N = 26,
+          LEN = 150,
+          bx = p.qx - p.f * 34,
+          pts = []
+        {
+          let x = bx,
+            y = 26,
+            h = -Math.PI / 2
+          const sl = LEN * out1,
+            ds = LEN / N,
+            tw = p.hunt ? Math.sin(t * 7) * 0.5 : 0
+          pts.push([x, y + 40])
+          for (let i = 0; i <= sl / ds; i++) {
+            const s = (i * ds) / LEN
+            pts.push([x, y])
+            const cur =
+              -p.f * (0.75 * Math.sin(s * 5.2 - 0.2) - 0.35 * s) +
+              Math.sin(A * 1.5 - s * 3.2) * 0.42 * s +
+              tw * s * s
+            h = -Math.PI / 2 + cur
+            x += Math.cos(h) * ds
+            y += Math.sin(h) * ds
+          }
+        }
+        // front legs
+        const pawL = kf(t, [
+            [q.duck, 7],
+            [q.duck + 0.2, -15],
+            [q.duck + 0.42, 60, 'in'],
+            [q.back + 0.3, 60],
+            [q.back + 0.62, -17, 'out'],
+            [q.back + 0.78, 7, 'in'],
+          ]),
+          over = t < q.duck + 0.2 || t > q.back + 0.62,
+          rest = p.hunt ? H1 : H0
+        const legs = [],
+          shY = p.sy + 4
+        let front = null
+        if (!p.hunt)
+          for (const s of [-1, 1]) {
+            const px = rest + 9 + s * 19,
+              py = pawL + (s > 0 ? 3 : 0)
+            legs.push({
+              p: [px, py],
+              parts: [cone(p.sx + s * 17, Math.min(shY, py - 6), px, py, 14, 11, 1)],
+            })
+          }
+        else {
+          const lp = kf(t, [
+            [q.crouch, 40],
+            [q.crouch + 0.4, -10],
+            [q.pull, -10],
+            [q.under, 80, 'in'],
+          ])
+          legs.push(leg(p.sx - 10, shY, rest + 16, lp))
+          const gx = q.stop - TW / 2 + 30,
+            gy = -TH - 7,
+            px =
+              kf(t, [
+                [q.crouch, rest + 38],
+                [q.wind, rest + 38],
+                [q.wind + 0.24, gx - 14, 'out'],
+                [q.hit, gx, 'in'],
+              ]) -
+              62 * k +
+              (t > q.hit ? -3 * out(q.hit, q.hit + 0.1, t) : 0),
+            py =
+              t < q.hit
+                ? kf(t, [
+                    [q.crouch, 40],
+                    [q.crouch + 0.4, -10],
+                    [q.wind, -10],
+                    [q.wind + 0.24, gy - 44, 'out'],
+                    [q.hit, gy, 'in'],
+                  ])
+                : gy + ty + k * 8
+          front = leg(
+            p.sx + 16 + 18 * ease(q.wind, q.wind + 0.2, t),
+            shY - 4,
+            px,
+            py,
+            ease(q.wind, q.wind + 0.2, t) * 0.9,
+          )
+          if (t < q.wind) legs.push(front)
+        }
+        const paw = (l, tilt = 0) =>
+            oval(l.p[0] + 3 * p.f * (p.hunt ? 1 : 0), l.p[1], p.hunt ? 15.5 : 14, 11.5, tilt, 3),
+          body = [
+            oval(p.qx, p.qy, 50, 44 + p.breath * 0.7, 0, 16),
+            cone(p.qx, p.qy + 4, p.sx, p.sy + 10, 36, 36, 22),
+            oval(p.sx, p.sy + 12, 44, 40 + p.breath * 0.5, 0, 18),
+            cone(p.sx, p.sy + 6, p.x, p.y + 8, 30, 30, 14),
+          ]
+        g.save()
+        above()
+        g.lineCap = g.lineJoin = 'round'
+        g.strokeStyle = CAT
+        g.lineWidth = 14.5
+        g.beginPath()
+        pts.forEach((v, i) => (i ? g.lineTo(...v) : g.moveTo(...v)))
+        if (out1 > 0.02) g.stroke()
+        g.restore()
+        const G = [{ parts: [...body, ...HEAD(p.x, p.y, a, flat, turn)], cut: 0 }]
+        if (front && t >= q.wind)
+          G.push({ parts: [...front.parts, paw(front, 0.12)], cut: 0, k: 6 })
+        for (const l of legs)
+          G.push({ parts: [...l.parts, paw(l)], cut: over ? 40 : 0, k: over ? 2 : 6 })
+        G.floor = over ? 40 : 0
+        // legs that hang over the edge may cross it, the body may not
+        skin(G)
+        g.save()
+        above()
+        flap(p.x, p.y, a, flat[1], turn)
+        g.translate(p.x, p.y)
+        g.rotate(a)
+        const fx = turn * 10,
+          fy = nod * 4,
+          bl = during(0.35, 0.5, t, 0.06),
+          slow = during(q.back + 0.75, q.done + 0.75, t, 0.32),
+          wide = p.hunt ? 1 : ease(q.see, q.see + 0.12, t) * (t < q.gone ? 1 : 0),
+          up = lerp(lerp(0.86, 1.02, wide) * (1 - 0.34 * low), 0, Math.max(bl, slow)),
+          lo = lerp(0.84, 0.5, Math.max(bl, slow)),
+          pu = lerp(0.3, p.hunt ? 1 : 0.8, wide)
+        for (const s of [-1, 1]) {
+          const x = s * 18.5 + fx,
+            r = 11.5 * (1 - 0.07 * s * turn * -1 * 1)
+          g.save()
+          eyeShape(x, -1 + fy, r, up, lo, s * -0.13)
+          if (up < 0.12) {
+            g.beginPath()
+            g.moveTo(-r * 0.9, 0)
+            g.quadraticCurveTo(0, r * 0.85, r * 0.9, 0)
+            g.lineWidth = 2.8
+            g.lineCap = 'round'
+            g.strokeStyle = EYE
+            g.stroke()
+            g.restore()
+            continue
+          }
+          g.fillStyle = EYE
+          g.fill()
+          g.clip()
+          g.beginPath()
+          g.ellipse(
+            look[0] * 4.5,
+            look[1] * 3 - 0.3,
+            r * lerp(0.2, 0.62, pu),
+            r * lerp(0.86, 0.7, pu),
+            s * 0.13,
+            0,
+            TAU,
+          )
+          g.fillStyle = PUPIL
+          g.fill()
+          g.beginPath()
+          g.arc(look[0] * 4.5 - 2.4, look[1] * 3 - 3.4, 1.7, 0, TAU)
+          g.fillStyle = EYE
+          g.fill()
+          g.restore()
+        }
+        g.beginPath()
+        g.moveTo(fx * 1.25 - 4, 12 + fy)
+        g.quadraticCurveTo(fx * 1.25, 10.5 + fy, fx * 1.25 + 4, 12 + fy)
+        g.quadraticCurveTo(fx * 1.25 + 2, 16 + fy, fx * 1.25, 16.5 + fy)
+        g.quadraticCurveTo(fx * 1.25 - 2, 16 + fy, fx * 1.25 - 4, 12 + fy)
+        g.fillStyle = FOLD
+        g.fill()
+        g.restore()
+        if (t > q.t0 - 0.1 && t < q.under) {
+          g.save()
+          if (caught) above()
+          drawTab(
+            tx,
+            ty - 6 * (1 - ease(q.x0 + 20, q.x0 + 130, tx)),
+            trot,
+            SITES[round % SITES.length],
+          )
+          g.restore()
+        }
+        if (front && t >= q.wind + 0.24 && t < q.under + 0.05) {
+          g.save()
+          above()
+          const e = front.parts[1],
+            m = (v) => lerp(e['a' + v], e['b' + v], 0.45)
+          skin([
+            { parts: [cone(m('x'), m('y'), e.bx, e.by, 12.9, 11.5, 4), paw(front, 0.12)], cut: 0 },
+          ])
+          g.restore()
+        }
+        // the hand that was dragging it
+        const cg = 1 - ease(q.under + 1.1, q.under + 1.4, t)
+        if (t > q.t0 - 0.1 && cg > 0) {
+          const slip = kf(t, [
+              [q.hit, 0],
+              [q.hit + 0.22, 30, 'out'],
+              [q.under + 0.25, 30],
+              [q.under + 0.6, 2],
+              [q.under + 0.95, 2],
+              [q.under + 1.4, 60],
+            ]),
+            cy = kf(t, [
+              [q.under + 0.25, 0],
+              [q.under + 0.6, 9],
+              [q.under + 0.95, 9],
+              [q.under + 1.4, -60],
+            ])
+          g.globalAlpha = cg
+          pointer((caught ? q.stop : tabX(t)) + 30 + slip, -20 + cy)
+          g.globalAlpha = 1
+        }
+      }
+
+      const box = (x, y, w, h, r) => {
+        g.beginPath()
+        g.roundRect(x, y, w, h, r)
+      }
+      // a browser tab: favicon, title, close
+      function drawTab(x, y, rot, title) {
+        g.save()
+        g.translate(x - TW / 2 + 24, y - TH / 2)
+        g.rotate(rot)
+        g.translate(-24, TH / 2)
+        g.shadowColor = 'rgba(0,0,0,.14)'
+        g.shadowBlur = 12 * S * dpr
+        g.shadowOffsetY = 3 * S * dpr
+        box(0, -TH, TW, TH, 12)
+        g.fillStyle = CARD
+        g.fill()
+        g.shadowColor = 'transparent'
+        g.lineWidth = 1
+        g.strokeStyle = BAR
+        g.stroke()
+        const i = SITES.indexOf(title)
+        g.fillStyle = TABINK
+        box(13, -TH / 2 - 8, 16, 16, [8, 4.5, 4.5, 8, 4.5][i])
+        g.fill()
+        g.fillStyle = CARD
+        ;[
+          () => {
+            g.beginPath()
+            g.arc(21, -TH / 2, 3, 0, TAU)
+            g.fill()
+          },
+          () => {
+            box(17, -TH / 2 - 1.2, 8, 2.4, 1)
+            g.fill()
+          },
+          () => {
+            g.beginPath()
+            g.moveTo(21, -TH / 2 - 4)
+            g.lineTo(25, -TH / 2 + 3)
+            g.lineTo(17, -TH / 2 + 3)
+            g.fill()
+          },
+          () => {
+            box(21, -TH / 2 - 8, 8, 16, 0)
+            g.fill()
+            g.beginPath()
+            g.arc(21, -TH / 2, 7.5, 0, TAU)
+            g.lineWidth = 1.2
+            g.strokeStyle = TABINK
+            g.stroke()
+          },
+          () => {
+            box(17, -TH / 2 - 4, 3.2, 8, 1)
+            g.fill()
+            box(21.8, -TH / 2 - 4, 3.2, 8, 1)
+            g.fill()
+          },
+        ][i]()
+        g.fillStyle = TABINK
+        g.font = '500 13px Inter,system-ui,sans-serif'
+        g.textBaseline = 'middle'
+        g.fillText(title, 37, -TH / 2 + 0.5, TW - 66)
+        g.strokeStyle = XC
+        g.lineWidth = 1.5
+        g.lineCap = 'round'
+        g.beginPath()
+        for (const s of [-1, 1]) {
+          g.moveTo(TW - 21, -TH / 2 - 3.5 * s)
+          g.lineTo(TW - 14, -TH / 2 + 3.5 * s)
+        }
+        g.stroke()
+        g.restore()
+      }
+      function pointer(x, y) {
+        g.save()
+        g.translate(x, y)
+        g.scale(1.25, 1.25)
+        g.beginPath()
+        for (const v of [
+          [0, 0],
+          [0, 16.5],
+          [4, 12.8],
+          [6.7, 19],
+          [9.6, 17.7],
+          [7, 11.7],
+          [12.3, 11.5],
+        ])
+          g.lineTo(...v)
+        g.closePath()
+        g.lineJoin = 'round'
+        g.lineWidth = 2.6
+        g.strokeStyle = '#fff'
+        g.shadowColor = 'rgba(0,0,0,.3)'
+        g.shadowBlur = 4 * S * dpr
+        g.stroke()
+        g.shadowColor = 'transparent'
+        g.fillStyle = '#111'
+        g.fill()
+        g.restore()
+      }
+
+      /* ---------- mark: the same head ---------- */
+      let uid = 0
+      function mark(t = 0, h = 0.8) {
+        const c = t % 6,
+          l = lerp(-1, 1, ease(2.2, 2.42, c) - ease(5.2, 5.42, c)),
+          b = t ? during(1.1, 1.28, c, 0.07) + during(3.8, 3.98, c, 0.07) : 0,
+          f = t ? during(2.6, 2.78, c, 0.07) * 0.4 : 0,
+          k = 0.62,
+          X = 31,
+          Y = 39.5,
+          s = (v) => v.toFixed(2)
+        const sc = (p) => {
+          const q = { ...p }
+          for (const n of ['ax', 'bx', 'x']) if (q[n] !== undefined) q[n] = X + q[n] * k
+          for (const n of ['ay', 'by', 'y']) if (q[n] !== undefined) q[n] = Y + q[n] * k
+          for (const n of ['ra', 'rb', 'rx', 'ry', 'rad', 'k']) if (q[n] !== undefined) q[n] *= k
+          if (q.t) q.t = q.t.map((v) => [X + v[0] * k, Y + v[1] * k])
+          return q
+        }
+        const F = [
+            [13, -37],
+            [43, -46],
+            [36, -13],
+          ].map((v) => [X + v[0] * k, Y + (v[1] + f * 14) * k]),
+          tri = `M${F.map((v) => v.map(s).join(' ')).join('L')}Z`
+        const eye = (e) => {
+          const r = 7.6,
+            x = X + e * 11.5 + l * 1.5,
+            y = Y + 0.5,
+            u = 1.3 * r * (1 - b),
+            d = 1.3 * r * (1 - b * 0.6),
+            id = 'm' + uid++
+          return `<clipPath id="${id}"><path d="M${s(x - r)} ${y}C${s(x - r * 0.8)} ${s(y - u)} ${s(x + r * 0.8)} ${s(y - u)} ${s(x + r)} ${y}C${s(x + r * 0.8)} ${s(y + d)} ${s(x - r * 0.8)} ${s(y + d)} ${s(x - r)} ${y}Z"/></clipPath><g clip-path="url(#${id})"><path fill="var(--me)" d="M0 0H64V64H0Z"/><circle cx="${s(x + l * 2.4)}" cy="${y}" r="4.800" fill="var(--mp)"/></g>`
+        }
+        return `<path fill="var(--mb)" d="${skinPath([{ parts: HEAD(0, 0, 0, [0, 0.22], 0).map(sc) }], h)}"/><path d="${tri}" fill="var(--mf)" stroke="var(--mf)" stroke-width="2.500" stroke-linejoin="round"/>${eye(-1)}${eye(1)}`
+      }
+      const svg = (px, t) =>
+        `<svg width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true">${mark(t, px > 200 ? 0.6 : 0.8)}</svg>`
+
+      /* ---------- page ---------- */
+      let T = 0,
+        round = 0,
+        last = 0,
+        rate = 1,
+        seen = true
+      function layout() {
+        const h = cv.getBoundingClientRect(),
+          c = $('.card').getBoundingClientRect()
+        dpr = Math.min(2, devicePixelRatio || 1)
+        cv.width = Math.round(h.width * dpr)
+        cv.height = Math.round(h.height * dpr)
+        S = clamp(Math.min(c.width / 600, (c.top - h.top - 88) / 215), 0.5, 1.4)
+        GX = c.left - h.left + c.width / 2
+        GY = c.top - h.top
+        L = -c.width / 2 / S
+        R = -L
+        rad = 28 / S
+        const s = getComputedStyle(document.documentElement),
+          v = (n) => s.getPropertyValue(n).trim()
+        CAT = v('--cat')
+        FOLD = v('--fold')
+        EYE = v('--eye')
+        PUPIL = v('--pupil')
+        TABINK = v('--tabink')
+        XC = v('--x')
+        CARD = v('--tab')
+        BAR = v('--bar')
+        Q = plan()
+        paint()
+      }
+      function paint() {
+        const k = dpr * S
+        g.setTransform(1, 0, 0, 1, 0, 0)
+        g.clearRect(0, 0, cv.width, cv.height)
+        g.setTransform(k, 0, 0, k, GX * dpr, GY * dpr)
+        draw(reduce.matches ? q0() : T, round)
+      }
+      const q0 = () => Q.see + 0.45
+      document.querySelectorAll('[data-mark]').forEach((e) => (e.innerHTML = svg(e.dataset.mark)))
+      $('#big').innerHTML = svg(400)
+      $('#replay').onclick = () => {
+        T = 0
+        round = 0
+      }
+      $('#theme').onclick = (e) => {
+        const k = document.documentElement.dataset.theme !== 'dark'
+        document.documentElement.dataset.theme = k ? 'dark' : ''
+        e.target.textContent = k ? 'Light' : 'Dark'
+        layout()
+      }
+      addEventListener(
+        'pointermove',
+        (e) => {
+          const r = cv.getBoundingClientRect()
+          ptr = {
+            x: (e.clientX - r.left - GX) / S,
+            y: (e.clientY - r.top - GY) / S,
+            t: performance.now(),
+          }
+        },
+        { passive: true },
+      )
+      new ResizeObserver(layout).observe($('.hero'))
+      new IntersectionObserver(([e]) => (seen = e.isIntersecting)).observe(cv)
+      layout()
+      document.fonts.ready.then(layout)
+      reduce.onchange = paint
+      requestAnimationFrame(function f(n) {
+        const dt = Math.min(0.05, (n - last) / 1000)
+        last = n
+        if (rate && !reduce.matches) {
+          T += dt * rate
+          if (T >= Q.T) {
+            T -= Q.T
+            round++
+          }
+          const near = n - ptr.t < 2500,
+            dx = ptr.x - H0,
+            dy = ptr.y + 46,
+            d = Math.max(90, Math.hypot(dx, dy)),
+            a = 1 - Math.exp(-dt * 9)
+          gaze[0] += ((near ? dx / d : 0) - gaze[0]) * a
+          gaze[1] += ((near ? dy / d : 0) - gaze[1]) * a
+          if (seen) paint()
+          if (scrollY > 40) $('#big svg').innerHTML = mark(n / 1000, 0.6)
+        }
+        requestAnimationFrame(f)
+      })
+    </script>
+  </body>
+</html>

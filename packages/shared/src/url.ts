@@ -41,3 +41,21 @@ export function extractUrls(text: string): string[] {
   }
   return [...urls]
 }
+
+/** Reads a title off an address: /shots/comet-splash-logo → "Comet splash logo". */
+export function titleOfUrl(url: string): string {
+  const { hostname, pathname } = new URL(url)
+  const slug = pathname.split('/').filter(Boolean).at(-1)
+  if (!slug) return hostname.replace(/^www\./, '')
+  let words = slug
+  try {
+    words = decodeURIComponent(slug)
+  } catch {
+    // Not percent-encoded after all: take it as it is.
+  }
+  words = words
+    .replace(/\.(html?|php|aspx?)$/i, '')
+    .replace(/[-_+]+/g, ' ')
+    .trim()
+  return words ? words[0]!.toUpperCase() + words.slice(1) : slug
+}

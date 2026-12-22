@@ -144,6 +144,8 @@ export const record = internalMutation({
         kind: source.kind === 'page' ? 'changed' : 'new',
         published_at: entry.publishedAt,
         discovered_at: now,
+        // Without dates, a millisecond apart keeps them in the site's own order.
+        at: source.kind === 'page' ? now : (entry.publishedAt ?? now - fresh),
         read_at: firstRun && fresh > FIRST_RUN_NEW ? now : undefined,
       })
     }
