@@ -16,7 +16,8 @@ import { SNOOZE_OPTIONS } from '@/lib/snooze'
 type ItemMenuProps<T> = {
   controller: ReturnType<typeof createMenuController<T>>
   saveLabel?: string
-  onSave: (item: T, collectionId: Id<'collections'> | undefined) => void
+  /** Without it, the menu only snoozes. */
+  onSave?: (item: T, collectionId: Id<'collections'> | undefined) => void
   onSnooze: (item: T, until: number) => void
   onRemove?: (item: T) => void
 }
@@ -34,8 +35,8 @@ export function ItemMenu<T>({
     const item = controller.getPayload()
     if (item === undefined) return
     const [kind, arg] = value.split(':')
-    if (kind === 'later') onSave(item, undefined)
-    if (kind === 'collection') onSave(item, arg as Id<'collections'>)
+    if (kind === 'later') onSave?.(item, undefined)
+    if (kind === 'collection') onSave?.(item, arg as Id<'collections'>)
     if (kind === 'snooze') {
       const option = SNOOZE_OPTIONS.find((o) => o.key === arg)
       if (option) onSnooze(item, option.until())
@@ -54,16 +55,20 @@ export function ItemMenu<T>({
             </MenuItem>
           ))}
         </MenuGroup>
-        <MenuSeparator />
-        <MenuGroup>
-          <MenuGroupLabel>Move to</MenuGroupLabel>
-          <MenuItem value="later">{saveLabel}</MenuItem>
-          {collections.data?.slice(0, 6).map((collection) => (
-            <MenuItem key={collection._id} value={`collection:${collection._id}`}>
-              <span className="truncate">{collection.name}</span>
-            </MenuItem>
-          ))}
-        </MenuGroup>
+        {onSave ? (
+          <>
+            <MenuSeparator />
+            <MenuGroup>
+              <MenuGroupLabel>Move to</MenuGroupLabel>
+              <MenuItem value="later">{saveLabel}</MenuItem>
+              {collections.data?.slice(0, 6).map((collection) => (
+                <MenuItem key={collection._id} value={`collection:${collection._id}`}>
+                  <span className="truncate">{collection.name}</span>
+                </MenuItem>
+              ))}
+            </MenuGroup>
+          </>
+        ) : null}
       </MenuContent>
     </Menu>
   )

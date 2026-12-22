@@ -496,6 +496,34 @@
     @apply bg-background text-foreground text-copy-14 antialiased font-sans;
   }
 
+  /* It is all controls and rows, so dragging or ⌘A shouldn't paint the page. Fields still select. */
+  body,
+  .linkly-root {
+    @apply select-none;
+  }
+  input,
+  textarea,
+  [contenteditable='true'] {
+    @apply select-text;
+  }
+
+  /* The product speaks in lowercase. What people type and key names stay as they are. */
+  body,
+  .linkly-root,
+  ::placeholder {
+    text-transform: lowercase;
+  }
+  button,
+  select {
+    text-transform: inherit;
+  }
+  input,
+  textarea,
+  kbd,
+  [data-slot$='shortcut'] {
+    text-transform: none;
+  }
+
   ::selection {
     background: var(--selection);
     color: var(--selection-foreground);

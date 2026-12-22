@@ -11,13 +11,18 @@ export const USER_AGENT = 'LinklyBot/1.0 (+https://linkly.app)'
 type Kind = Infer<typeof sourceKind>
 export type Watch = { kind: Kind; watchUrl: string }
 
-export async function fetchPage(url: string): Promise<{ url: string; body: string } | null> {
+export async function fetchPage(
+  url: string,
+  signal?: AbortSignal,
+): Promise<{ url: string; body: string } | null> {
   const response = await fetch(url, {
     headers: { 'user-agent': USER_AGENT },
     redirect: 'follow',
+    signal,
   }).catch(() => null)
   if (!response?.ok) return null
-  return { url: normalizeUrl(response.url || url), body: await response.text() }
+  const body = await response.text().catch(() => null)
+  return body === null ? null : { url: normalizeUrl(response.url || url), body }
 }
 
 /** What Linkly can watch at `url`, best signal first: feed, then sitemap, then the page. */

@@ -13,19 +13,10 @@ import {
   DeleteCollectionDialog,
   type DeleteTarget,
 } from '@/collections'
+import { StiltsMark } from '@/stilts'
 import { AccountMenu } from './account-menu'
-import { LinklyMark } from './linkly-mark'
+import { NAV, navItemClass } from './nav'
 import { useShell } from './shell-context'
-
-const NAV = [
-  { to: '/', label: 'Updates', keys: 'G U' },
-  { to: '/later', label: 'Read later', keys: 'G L' },
-  { to: '/collections', label: 'Collections', keys: 'G C' },
-  { to: '/sources', label: 'Sources', keys: 'G S' },
-] as const
-
-const itemClass =
-  'flex h-8 items-center gap-2.5 rounded-[10px] px-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-card/50 data-[status=active]:raised data-[status=active]:font-medium data-[status=active]:text-foreground'
 
 export function AppSidebar() {
   const shell = useShell()
@@ -44,9 +35,8 @@ export function AppSidebar() {
   return (
     <aside className="sticky top-0 hidden h-[calc(100dvh-16px)] w-60 shrink-0 flex-col gap-7 p-3 pt-4 md:flex">
       <div className="flex items-center justify-between px-1.5 pt-1">
-        <Link to="/" className="flex items-center gap-2 rounded-lg">
-          <LinklyMark />
-          <span className="font-display text-[15px] font-semibold tracking-tight">Linkly</span>
+        <Link to="/" className="rounded-lg" aria-label="Linkly home">
+          <StiltsMark roams unread={unread.data} className="size-9" />
         </Link>
         <Hint label="Search and jump" keys="mod+k">
           <button
@@ -65,7 +55,8 @@ export function AppSidebar() {
             key={item.to}
             to={item.to}
             activeOptions={{ exact: item.to === '/' }}
-            className={itemClass}
+            data-unread={badge[item.to] || undefined}
+            className={navItemClass}
           >
             {item.label}
             <UnreadBadge count={badge[item.to]} />
@@ -83,7 +74,7 @@ export function AppSidebar() {
               <Link
                 to="/collections/$collectionId"
                 params={{ collectionId: collection._id }}
-                className={itemClass}
+                className={navItemClass}
               >
                 <CollectionName
                   id={collection._id}

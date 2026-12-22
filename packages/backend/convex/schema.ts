@@ -48,10 +48,14 @@ export default defineSchema({
     kind: postKind,
     published_at: v.optional(v.number()),
     discovered_at: v.number(),
+    /** When it counts as from: published, or for a changed page, noticed. Orders the feed. */
+    at: v.optional(v.number()),
     read_at: v.optional(v.number()),
     snoozed_until: v.optional(v.number()),
   })
-    .index('by_user_discovered', ['user_id', 'discovered_at'])
+    .index('by_user_at', ['user_id', 'at'])
+    .index('by_user_kind_at', ['user_id', 'kind', 'at'])
+    .index('by_user_read', ['user_id', 'read_at'])
     .index('by_user_url', ['user_id', 'url'])
     .index('by_source_guid', ['source_id', 'guid']),
 
@@ -76,5 +80,26 @@ export default defineSchema({
   })
     .index('by_user', ['user_id', 'created_at'])
     .index('by_user_url', ['user_id', 'url'])
-    .index('by_collection', ['collection_id', 'created_at']),
+    .index('by_collection', ['collection_id', 'created_at'])
+    /** Read later is the links in no collection. */
+    .index('by_user_collection', ['user_id', 'collection_id', 'created_at'])
+    .index('by_user_collection_read', ['user_id', 'collection_id', 'read_at']),
+
+  /** What pages say about themselves, for preview cards. The same for everyone, so kept by address. */
+  previews: defineTable({
+    url: v.string(),
+    description: v.optional(v.string()),
+    image: v.optional(v.string()),
+    video: v.optional(v.string()),
+    fetched_at: v.number(),
+  }).index('by_url', ['url']),
+
+  /** What each person did lately, and how to take it back. See lib/undo. */
+  undos: defineTable({
+    user_id: v.id('users'),
+    label: v.string(),
+    /** JSON. Missing when it can't be taken back. */
+    steps: v.optional(v.string()),
+    created_at: v.number(),
+  }).index('by_user', ['user_id', 'created_at']),
 })

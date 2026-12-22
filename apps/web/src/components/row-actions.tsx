@@ -8,7 +8,7 @@ import {
   TooltipTrigger,
 } from '@linkly/ui/web/tooltip'
 
-type Hint = { label: string; keys: string }
+type Hint = { label: string; keys?: string }
 
 const HintContext = React.createContext<ReturnType<typeof createTooltipController<Hint>> | null>(
   null,
@@ -24,7 +24,7 @@ export function RowHints({ children }: { children: React.ReactNode }) {
           {(state) => (
             <>
               {state.payload?.label}
-              {state.payload ? <TooltipShortcut shortcut={state.payload.keys} /> : null}
+              {state.payload?.keys ? <TooltipShortcut shortcut={state.payload.keys} /> : null}
             </>
           )}
         </TooltipContent>
@@ -36,7 +36,7 @@ export function RowHints({ children }: { children: React.ReactNode }) {
 type RowActionProps = {
   icon: IconSvgElement
   label: string
-  keys: string
+  keys?: string
   onClick: (event: React.MouseEvent<HTMLButtonElement>) => void
 } & Omit<React.ComponentProps<'button'>, 'onClick'>
 

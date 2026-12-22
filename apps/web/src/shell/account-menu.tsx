@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { cn } from '@linkly/ui/cn'
 import { useClerk, useUser } from '@clerk/react'
 import {
   createMenuController,
@@ -10,16 +11,22 @@ import {
   MenuShortcut,
   MenuTrigger,
 } from '@linkly/ui/web/menu'
+import { convexQuery } from '@convex-dev/react-query'
+import { api } from '@linkly/backend/api'
+import { useQuery } from '@tanstack/react-query'
 import { toggleTheme } from '@/lib/theme'
+import { tabItemClass } from './nav'
 import { useShell } from './shell-context'
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
-  const { user } = useUser()
+  const { user, isLoaded } = useUser()
+  // Known before Clerk has loaded.
+  const { data: me } = useQuery(convexQuery(api.users.me, {}))
   const { signOut } = useClerk()
   const shell = useShell()
   const [menu] = React.useState(() => createMenuController())
-  const email = user?.primaryEmailAddress?.emailAddress ?? ''
-  const name = user?.fullName || email.split('@')[0] || 'You'
+  const email = user?.primaryEmailAddress?.emailAddress ?? me?.email ?? ''
+  const name = user?.fullName || me?.name || email.split('@')[0] || 'You'
 
   function onAction(value: string) {
     if (value === 'theme') toggleTheme()
@@ -34,25 +41,32 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
         aria-label="Account"
         className={
           compact
-            ? 'grid size-10 place-items-center rounded-full'
+            ? tabItemClass
             : 'hover:bg-card flex w-full min-w-0 items-center gap-2.5 rounded-full p-1 pr-3 transition-colors'
         }
       >
         {user?.hasImage ? (
-          <img src={user.imageUrl} alt="" className="size-7 rounded-full grayscale" />
+          <img
+            src={user.imageUrl}
+            alt=""
+            className={cn('rounded-full grayscale', compact ? 'size-6' : 'size-7')}
+          />
+        ) : !isLoaded ? (
+          <span className={cn('bg-secondary rounded-full', compact ? 'size-6' : 'size-7')} />
         ) : (
-          <span className="bg-foreground text-background grid size-7 place-items-center rounded-full text-xs font-semibold">
+          <span
+            className={cn(
+              'bg-foreground text-background grid place-items-center rounded-full font-semibold',
+              compact ? 'size-6 text-[11px]' : 'size-7 text-xs',
+            )}
+          >
             {name[0]?.toUpperCase()}
           </span>
         )}
         {compact ? null : <span className="truncate text-sm font-medium">{name}</span>}
       </MenuTrigger>
       <Menu controller={menu} onAction={onAction}>
-        <MenuContent
-          align={compact ? 'end' : 'start'}
-          side={compact ? 'bottom' : 'top'}
-          className="w-60"
-        >
+        <MenuContent align={compact ? 'end' : 'start'} side="top" className="w-60">
           <MenuGroup>
             <div className="px-2.5 pt-1.5 pb-2">
               <p className="text-foreground truncate text-sm font-medium">{name}</p>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { nextCheckAt } from './cadence'
-import { extractUrls, normalizeUrl } from './url'
+import { extractUrls, normalizeUrl, titleOfUrl } from './url'
 
 describe('normalizeUrl', () => {
   it('adds https, drops www, hash, tracking params and trailing slash', () => {
@@ -25,6 +25,15 @@ describe('extractUrls', () => {
 
   it('returns nothing for plain prose', () => {
     expect(extractUrls('just some notes, nothing to save')).toEqual([])
+  })
+})
+
+describe('titleOfUrl', () => {
+  it('reads the last part of the path, or the host when there is none', () => {
+    expect(titleOfUrl('https://60fps.design/shots/comet-splash-logo')).toBe('Comet splash logo')
+    expect(titleOfUrl('https://a.com/caf%C3%A9_notes.html')).toBe('Café notes')
+    expect(titleOfUrl('https://www.a.com/100%-off')).toBe('100% off')
+    expect(titleOfUrl('https://www.a.com/')).toBe('a.com')
   })
 })
 

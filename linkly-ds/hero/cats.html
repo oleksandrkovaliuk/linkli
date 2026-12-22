@@ -1,0 +1,1454 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linkly – The cats</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          15px 'Inter',
+          -apple-system,
+          BlinkMacSystemFont,
+          'Helvetica Neue',
+          Arial,
+          sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 980px;
+        margin: auto;
+      }
+      article {
+        --ink: #191916;
+        --paper: #fdfcf8;
+        --shade: #deddd6;
+        --quiet: #696861;
+        --spot: #e44c2c;
+        --wash: #efeee8;
+        background: var(--paper);
+        color: var(--ink);
+        padding: clamp(16px, 4vw, 36px);
+        border-radius: var(--radius, 20px);
+        transition:
+          background 0.22s ease,
+          color 0.22s ease;
+      }
+      article[data-dark] {
+        --ink: #f7f5ea;
+        --paper: #191a19;
+        --shade: #484946;
+        --quiet: #b7b6ac;
+        --spot: #ff7555;
+        --wash: #323330;
+      }
+      header,
+      footer,
+      nav,
+      button,
+      .tools,
+      #brand {
+        display: flex;
+        align-items: center;
+      }
+      header,
+      footer {
+        justify-content: space-between;
+      }
+      button {
+        color: inherit;
+        cursor: pointer;
+        background: none;
+        font: inherit;
+        border: 0;
+        border-radius: 12px;
+        padding: 0;
+        justify-content: center;
+        min-height: 44px;
+        min-width: 44px;
+        transition:
+          background 0.16s ease,
+          transform 0.15s ease;
+      }
+      button:active {
+        transform: scale(0.96);
+      }
+      button:focus-visible,
+      #stage:focus-visible {
+        outline: 2px solid currentColor;
+        outline-offset: 3px;
+      }
+      #brand {
+        gap: 8px;
+        font-size: 26px;
+        letter-spacing: -1.45px;
+        font-weight: 680;
+        line-height: 1;
+      }
+      #brand svg {
+        width: 42px;
+        height: 42px;
+        overflow: visible;
+      }
+      svg {
+        display: block;
+      }
+      .tools button {
+        border-radius: 50%;
+      }
+      .tools svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #stage {
+        display: block;
+        width: 100%;
+        aspect-ratio: 800/366;
+        margin: 12px 0 22px;
+        overflow: hidden;
+        user-select: none;
+        outline-offset: 4px;
+        -webkit-user-select: none;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: none;
+      }
+      #stage:focus:not(:focus-visible) {
+        outline: none;
+      }
+      #stage [data-target] {
+        touch-action: none;
+        cursor: grab;
+      }
+      #stage [data-target='tap'],
+      #stage [data-cat] {
+        cursor: pointer;
+      }
+      #stage.dragging,
+      #stage.dragging * {
+        cursor: grabbing !important;
+      }
+      h1 {
+        font-size: clamp(23px, 3.8vw, 33px);
+        font-weight: 600;
+        letter-spacing: -0.05em;
+        line-height: 1.13;
+        margin: 0;
+      }
+      p {
+        margin: 7px 0 0;
+        color: var(--quiet);
+        font-size: clamp(13px, 1.9vw, 16px);
+        letter-spacing: -0.018em;
+        line-height: 1.45;
+      }
+      nav {
+        gap: 4px;
+        margin-right: -3px;
+      }
+      nav button {
+        width: 52px;
+        height: 52px;
+        position: relative;
+      }
+      nav svg {
+        width: 37px;
+        height: 37px;
+        overflow: visible;
+      }
+      nav [aria-pressed='true'] {
+        background: var(--wash);
+      }
+      nav [aria-pressed='true']::after {
+        content: '';
+        position: absolute;
+        bottom: 2px;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: var(--spot);
+      }
+      @media (hover: hover) and (pointer: fine) {
+        button:hover {
+          background: var(--wash);
+        }
+        #brand:hover {
+          background: transparent;
+        }
+      }
+      @media (max-width: 640px) {
+        #stage {
+          aspect-ratio: 705/398;
+          margin: 18px 0 8px;
+        }
+        footer {
+          flex-direction: column;
+          gap: 21px;
+          text-align: center;
+        }
+        nav {
+          gap: 14px;
+        }
+        #brand {
+          font-size: 23px;
+        }
+        #brand svg {
+          width: 36px;
+          height: 36px;
+        }
+        .tools {
+          margin-right: -8px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <noscript>
+        <style>
+          article {
+            display: none;
+          }
+        </style>
+        <video controls playsinline style="width: 100%" src="cats.mp4">
+          <a href="cats.mp4">Watch all four scenes</a>
+        </video>
+      </noscript>
+      <article>
+        <header>
+          <button id="brand" aria-label="Animate the Linkly mark">
+            <svg viewBox="0 0 48 48" aria-hidden="true"></svg>Linkly
+          </button>
+          <div class="tools">
+            <button id="pause" aria-label="Pause" title="Pause">
+              <svg viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="3" /></svg>
+            </button>
+            <button id="again" aria-label="Play again" title="Play again">
+              <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.2 6.4M4 4v6h6" /></svg>
+            </button>
+            <button id="theme" aria-label="Switch theme" title="Switch theme">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="8.5" />
+                <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" />
+              </svg>
+            </button>
+          </div>
+        </header>
+        <svg
+          id="stage"
+          viewBox="0 0 800 366"
+          role="button"
+          tabindex="0"
+          aria-label="Pull the tab"
+          xmlns="http://www.w3.org/2000/svg"
+        ></svg>
+        <footer>
+          <div aria-live="polite">
+            <h1>The last tab</h1>
+            <p>Press and pull the tab until they let go.</p>
+          </div>
+          <nav aria-label="Scenes">
+            <button aria-label="The last tab" title="The last tab" aria-pressed="true"></button>
+            <button aria-label="The bookmark" title="The bookmark"></button>
+            <button aria-label="Air mail" title="Air mail"></button>
+            <button aria-label="Night shift" title="Night shift"></button>
+          </nav>
+        </footer>
+      </article>
+    </main>
+    <script>
+      ;(() => {
+        'use strict'
+        const $ = (s) => document.querySelector(s),
+          stage = $('#stage'),
+          sheet = $('article'),
+          buttons = [...document.querySelectorAll('nav button')]
+        const ink = 'var(--ink)',
+          paper = 'var(--paper)',
+          grey = 'var(--shade)',
+          red = 'var(--spot)',
+          none = 'none'
+        const { sin, cos, abs, min, max, PI, hypot } = Math
+        const clamp = (x, a = 0, b = 1) => max(a, min(x, b)),
+          mix = (a, b, t) => a + (b - a) * t
+        const smooth = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x))
+        const range = (t, start, end) => smooth((t - start) / (end - start))
+        const bump = (x, w) => (abs(x) >= w ? 0 : cos((x * PI * 0.5) / w) ** 2)
+        const jump = (t) => 4 * clamp(t) * (1 - clamp(t))
+        const num = (v) => Math.round(v * 100) / 100
+        const path = (d, f = none, w = 2.7, s = ink) =>
+          '<path d="' + d + '" fill="' + f + '" stroke="' + s + '" stroke-width="' + w + '"/>'
+        const fill = (d, f = ink) => path(d, f, 0, none)
+        const oval = (x, y, r, h = r, f = ink) =>
+          '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + h + '" fill="' + f + '"/>'
+        const wrap = (tr, html, attr = '') =>
+          '<g transform="' + tr + '" ' + attr + '>' + html + '</g>'
+        const at = (x, y, el, angle = 0, s = 1, sy = s, attr = '') =>
+          wrap(
+            'translate(' +
+              num(x) +
+              ' ' +
+              num(y) +
+              ') rotate(' +
+              num(angle) +
+              ') scale(' +
+              num(s) +
+              ' ' +
+              num(sy) +
+              ')',
+            el,
+            attr,
+          )
+        const alpha = (a, el) => (a <= 0 ? '' : '<g opacity="' + clamp(a) + '">' + el + '</g>')
+        const hot = (x, y, w, h) =>
+          '<rect x="' +
+          x +
+          '" y="' +
+          y +
+          '" width="' +
+          w +
+          '" height="' +
+          h +
+          '" fill="transparent"/>'
+        const line = (d, w = 2.7, f = ink) => path(d, none, w, f)
+        const ground = () =>
+          line(
+            'M-8 306 Q71 305 114 306 T275 306 L338 305.5 Q456 307 539 305.5 L670 306 Q726 305 808 306',
+            2.45,
+          )
+        function accent(x, y, k = 1, a = 0) {
+          return k <= 0 ? '' : at(x, y, line('M-9 -5l-10 -10M0 -10l-1 -15M9 -5l10 -12', 2.8), a, k)
+        }
+        function star(x, y, r = 8) {
+          return at(x, y, fill('M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-2 2 -9 0 Q-1 -2 0 -12'), 0, r / 10)
+        }
+        const reduce = matchMedia('(prefers-reduced-motion:reduce)'),
+          mobile = matchMedia('(max-width:640px)')
+        let scene = 0,
+          clock = 0,
+          paused = reduce.matches,
+          dark = false,
+          gesture = null,
+          look = null,
+          pet = null,
+          model,
+          elapsed = 0
+        const descriptions = [
+          ['The last tab', 'Press and pull the tab until they let go.', 'Tug the tab free'],
+          ['The bookmark', 'Swing the ribbon past their paws.', 'Swing the bookmark'],
+          ['Air mail', 'Tap the paper plane to send a new post.', 'Send the paper plane'],
+          ['Night shift', 'Pull the light cord. Count the eyes.', 'Switch the light'],
+        ]
+        // Small brand marks. Each drawing has its own moving parts.
+        function mark(i, t = 0) {
+          const pop = sin(PI * t),
+            blink = 1 - 0.92 * bump(t - 0.52, 0.11)
+          const eyes = (x, y) =>
+            at(x, y, oval(-5.4, 0, 2.1, 3.4 * blink, paper) + oval(5.4, 0, 2.1, 3.4 * blink, paper))
+          if (i === 0)
+            return at(
+              24,
+              25,
+              fill(
+                'M-18 -1 L-17 -16 Q-16 -20 -13 -18 L-5 -12 Q0 -13 6 -12 L15 -18 Q18 -19 18 -15 L18 0 Q21 17 1 17 Q-20 18 -18 -1Z',
+              ) +
+                eyes(1 + 2 * pop, 2) +
+                line('M-13 4l-9 -1m9 5 -8 2M13 4l9 -2M13 8l8 2', 2),
+              -10 * pop,
+              1 + pop * 0.03,
+              1 - pop * 0.04,
+            )
+          if (i === 1)
+            return at(
+              24,
+              23,
+              fill('M-14 -14 Q-14 -18 -10 -18 L10 -18 Q14 -18 14 -14 L14 19 L0 10 -14 19Z') +
+                eyes(0, -4),
+              17 * sin(2 * PI * t) * pop,
+            )
+          if (i === 2)
+            return at(
+              23 + 4 * pop,
+              24 - 6 * pop,
+              fill('M-20 -3 L20 -17 10 17 -1 8 -8 15 -8 4Z') + line('M-8 4L17 -14 -1 8', 2, paper),
+              -16 * pop,
+            )
+          return (
+            at(
+              24,
+              24,
+              fill('M11 -16 C-6 -12 -6 11 15 11 C5 26 -20 17 -19 0 Q-18 -19 1 -19Q6 -19 11 -16') +
+                at(0, 0, eyes(-10, 1), 90 * pop),
+              -14 * pop,
+            ) + star(34, 14, 7 + 2 * pop)
+          )
+        }
+        function paintLogo(node, i, t) {
+          node.innerHTML =
+            '<g stroke-linecap="round" stroke-linejoin="round">' + mark(i, t) + '</g>'
+        }
+        const activeMarks = new WeakMap()
+        function wiggle(node, i) {
+          if (reduce.matches) return
+          cancelAnimationFrame(activeMarks.get(node))
+          const begin = performance.now()
+          function frame(now) {
+            const t = clamp((now - begin) / 600)
+            paintLogo(node, i, t)
+            if (t < 1) activeMarks.set(node, requestAnimationFrame(frame))
+          }
+          activeMarks.set(node, requestAnimationFrame(frame))
+        }
+        // Individual facial silhouettes and coat markings, all drawn around the nose.
+        const faces = [
+          'M-49 -7 Q-51 -31 -47 -52 Q-46 -57 -41 -54 L-18 -37 Q-3 -41 17 -38 L42 -55 Q46 -57 46 -51 L49 -11 C56 18 42 36 4 37 C-30 39 -56 28 -49 -7Z',
+          'M-49 -12 Q-50 -40 -44 -55 Q-43 -59 -38 -55 L-16 -38 Q0 -42 17 -38 L38 -56 Q42 -60 44 -54 Q49 -40 48 -13 C63 16 49 37 2 38 C-39 40 -64 24 -49 -12Z',
+          'M-45 -8 Q-46 -28 -42 -51 Q-41 -56 -36 -52 L-14 -36 Q1 -40 16 -36 L37 -53 Q42 -55 42 -48 L45 -10 Q54 35 0 36 Q-54 36 -45 -8Z',
+          'M-50 -10 L-46 -55 Q-45 -58 -41 -55 L-18 -38 Q0 -42 16 -38 L39 -53 Q45 -56 45 -50 L49 -9 L55 1 L51 3 L57 13 Q39 38 0 38 Q-42 38 -57 14 L-51 8 L-57 4Z',
+        ]
+        function face(id, gx = 0, gy = 0, shut = false, feel = 0, meow = 0) {
+          const b = id === 0,
+            fur = b ? ink : paper,
+            detail = b ? paper : ink
+          const blink = !paused && (elapsed + 0.67 + id * 1.17) % (4.37 + id * 0.43) < 0.126
+          const closed = shut || blink
+          const dx = gx * 4,
+            dy = gy * 3
+          let art = path(faces[id], fur, 3.1)
+          if (id === 1)
+            art +=
+              fill(
+                'M-19 -37Q-15 -15 -10 -19L-8 -39L-3 -39Q0 -5 5 -39L12 -39Q12 -14 18 -21L21 -40Z M-51 -1 L-33 3 -51 7 M-51 10 L-34 12 -46 18 M50 -4 L34 0 51 3 M52 7 L34 10 50 14',
+              ) + line('M-41 -30l1 -12 8 8 M32 -33l7 -8 2 11', 2)
+          if (id === 2)
+            art += fill(
+              'M-44 -13L-42 -51Q-41 -56 -36 -52L-14 -36Q-19 -16 -44 -13 M25 -43L37 -53Q42 -55 42 -48L43 -32Q31 -31 25 -43',
+            )
+          if (id === 3)
+            art += fill(
+              'M-50 -10L-46 -55L-18 -38L-2 -39Q-2 -9 -24 9Q-41 19 -50 -10 M18 -38L43 -53L46 -22Q25 -15 18 -38',
+            )
+          if (id === 0) art += line('M-39 -30l-1 -11 8 7M33 -34l7 -6 -1 11', 1.8, paper)
+          for (const side of [-1, 1]) {
+            const xx = side * (id === 2 ? 17 : 19) + dx,
+              yy = -4 + dy
+            const inv = b || (id === 3 && side < 0)
+            if (closed)
+              art += at(
+                xx,
+                yy,
+                line(feel > 0.4 ? 'M-7 -1L0 3L7 -2' : 'M-7 0Q0 6 7 -1', 3, inv ? paper : ink),
+              )
+            else {
+              const eye = inv || id === 1 || id === 3
+              if (eye)
+                art +=
+                  oval(xx, yy, 10.3, 11.1, inv ? paper : ink) +
+                  (inv ? '' : oval(xx, yy, 8.2, 9, paper))
+              art += oval(
+                xx + (eye ? gx * 4 : 0),
+                yy + (eye ? gy * 3 : 0),
+                eye ? 4.7 : 4.2,
+                eye ? 6.7 : 5.7,
+                ink,
+              )
+            }
+            art += at(
+              side * 38,
+              9,
+              line('M0 -2L24 -6M0 4L22 7', 2.2) +
+                (b ? line('M-4 -1L10 -4 M-5 3L9 5', 1.7, paper) : ''),
+              0,
+              side,
+              1,
+            )
+          }
+          art += at(
+            dx * 1.3,
+            dy + 7,
+            fill('M-4 -1 Q0 -3 4 -1 Q3 2 0 4 Q-3 3 -4 -1', detail) +
+              (meow > 0.2
+                ? oval(0, 8, 4, meow * 7, detail)
+                : line('M0 3Q-3 10 -8 6M0 3Q3 10 8 6', 2, detail)),
+          )
+          return art
+        }
+        function paw(id, x, y, rot = 0, s = 1) {
+          return at(
+            x,
+            y,
+            path(
+              'M-15 -2C-15 -18 13 -18 15 -3 Q18 9 9 10Q-17 14 -15 -2Z',
+              id === 0 ? ink : paper,
+              2.8,
+            ) + line('M-5 3l0 7M4 3l1 7', 1.8, id === 0 ? paper : ink),
+            rot,
+            s,
+          )
+        }
+        function tube(d, id, w = 17) {
+          return (
+            line(d, w + 5) +
+            line(d, w, id === 0 ? ink : paper) +
+            (id === 1
+              ? '<path d="' +
+                d +
+                '" fill="none" stroke="' +
+                ink +
+                '" stroke-width="' +
+                w +
+                '" stroke-linecap="butt" stroke-dasharray="9 16"/>'
+              : '')
+          )
+        }
+        function gaze(x, y, aim) {
+          const a = look && elapsed - look.t < 2 ? look : aim
+          return [clamp((a.x - x) / 95, -1, 1), clamp((a.y - y) / 90, -1, 1)]
+        }
+        function scratch(i) {
+          return pet && pet.id === i ? bump(elapsed - pet.at - 0.17, 0.27) : 0
+        }
+        function actor(id, x, y, html, angle = 0, s = 1, sy = s) {
+          const k = scratch(id)
+          return (
+            at(
+              x,
+              y + k * 3,
+              html,
+              angle + k * 4,
+              s * (1 + 0.04 * k),
+              sy * (1 - 0.05 * k),
+              'data-cat="' + id + '"',
+            ) + (k > 0.2 ? accent(x, y - 65 * abs(sy), k * 0.65) : '')
+          )
+        }
+        function ticks(x, y, rot = 0) {
+          return at(x, y, line('M0 0l-4 5m10 -4 -4 5m10 -5 -4 5m10 -5 -3 4', 1.6), rot)
+        }
+
+        // The last tab. The same transform drives the hit area, bite points and the card.
+        function tab() {
+          return (
+            path(
+              'M-108 -25 Q-122 -25 -122 -10 L-122 12 Q-122 25 -109 25 L109 25 Q122 25 122 12 L122 -12 Q122 -25 108 -25Z',
+              paper,
+              3,
+            ) +
+            at(
+              -92,
+              0,
+              Array.from({ length: 6 }, (_, i) =>
+                at(0, 0, line('M-10 0H10', 3.3, red), i * 30),
+              ).join(''),
+            ) +
+            '<text x="-68" y="6.7" fill="' +
+            ink +
+            '" font-family="Arial,sans-serif" letter-spacing="-.5" font-weight="500" font-size="19">One more read</text>' +
+            line('M84 -6L96 6M96 -6L84 6', 2.4) +
+            hot(-126, -55, 252, 110)
+          )
+        }
+        function kitten(x, y, k) {
+          const [dx, dy] = gaze(x, y, { x: 400, y: 258 })
+          return actor(
+            2,
+            x,
+            y,
+            face(2, dx, dy, scratch(2) > 0.4, 0, k),
+            sin(elapsed * 1.6) * 4,
+            0.74,
+          )
+        }
+        function tugCat(side, bx, by, power, air, landing) {
+          const id = side === 1 ? 0 : 1,
+            fur = id === 0 ? ink : paper
+          const x = bx - 18 * side,
+            y = by - 35,
+            h = 306 - y - air
+          const [gx, gy] = gaze(x, y, { x: model.x, y: model.y - 25 })
+          const wag = sin(elapsed * 2.7 + id * 2.6) * 13
+          const back = -79 - 8 * power
+          const tail =
+            'M' +
+            (back - 5) +
+            ' ' +
+            (h - 22) +
+            ' C-155 ' +
+            (h - 6) +
+            ' -119 ' +
+            (h - 92 + wag) +
+            ' -160 ' +
+            (h - 88 + wag) +
+            ' Q-179 ' +
+            (h - 86 + wag) +
+            ' -166 ' +
+            (h - 69 + wag)
+          let cat = tube(tail, id, 13)
+          cat += path(
+            'M-25 -7 Q-72 -12 -94 ' +
+              (h - 53) +
+              ' Q-111 ' +
+              (h - 31) +
+              ' -103 ' +
+              (h - 10) +
+              ' Q-100 ' +
+              h +
+              ' -79 ' +
+              (h - 2) +
+              ' L0 ' +
+              (h - 4) +
+              ' Q27 ' +
+              (h - 15) +
+              ' 18 2Z',
+            fur,
+            3.2,
+          )
+          if (id === 1)
+            cat +=
+              fill(
+                'M-85 ' +
+                  (h - 62) +
+                  ' q13 25 24 18 l-13 -27 M-63 ' +
+                  (h - 75) +
+                  ' q7 23 19 21 l-8 -25',
+              ) + line('M-89 ' + (h - 28) + ' q35 -21 38 16', 2.5)
+          cat += paw(id, -78, h - 11) + paw(id, -14, h - 11) + paw(id, 18, h - 11)
+          if (id === 1) cat += line('M-4 44 L-5 ' + (h - 19) + ' M18 36 L21 ' + (h - 21), 2.6)
+          cat += at(
+            0,
+            0,
+            face(id, gx * side, gy, power > 0.6 || landing > 0.45 || scratch(id) > 0.5, power),
+            -power * 8 + landing * 8,
+            1 + landing * 0.05,
+            1 - landing * 0.08,
+          )
+          return actor(id, x, y, cat, 0, side, 1)
+        }
+        function drawTug() {
+          const a = model,
+            t = clock
+          const x = a.x,
+            y = a.y,
+            r = a.r
+          const angle = (r * PI) / 180,
+            biteX = cos(angle) * 119,
+            biteY = sin(angle) * 119
+          const u = a.free ? elapsed - a.broke : -1
+          const chase = a.free && !paused ? (elapsed - a.broke) % 1.22 : -1
+          const hop = jump((chase - 0.17) / 0.54),
+            land = bump(chase - 0.755, 0.13),
+            recoil = bump(u - 0.135, 0.145)
+          const pressure = a.free ? 0 : a.force
+          const k = bump(t - 1.6, 0.59) + bump(t - 3.25, 0.36),
+            babyY = 180 - 6 * range(t, 0.55, 1.22) - 12 * k - (a.free ? 0 : max(0, 218 - y))
+          const sky = a.free ? clamp((200 - y) * 0.3, 0, 47) : 0
+          let out = ground() + ticks(99, 312) + ticks(628, 311)
+          out += path(
+            'M372 ' +
+              (babyY + 12) +
+              ' Q346 244 354 296 Q397 311 446 296 Q450 239 427 ' +
+              (babyY + 12) +
+              'Z',
+            paper,
+            3,
+          )
+          out += line('M374 262l2 29 M422 262l-2 29', 2.2)
+          out += kitten(400, babyY, k) + paw(2, 381, 296, -6, 0.84) + paw(2, 417, 296, 6, 0.84)
+          for (const side of [1, -1]) {
+            const seek = hop * (side < 0 ? 0.85 : 1)
+            const freeX =
+              400 - side * (129 + 16 * recoil - 19 * seek) + clamp((x - 400) * seek, -55, 55)
+            const freeY = 223 - 12 * recoil - (34 + sky) * seek + land * 14
+            const back = a.free
+              ? gesture || paused
+                ? 0
+                : range(elapsed - a.release, 0.65, 1.1)
+              : 1
+            const bx = mix(freeX, x - side * biteX, back),
+              by = mix(freeY, y - side * biteY, back)
+            out += tugCat(side, bx, by, pressure, seek * (30 + sky), land)
+            if (pressure > 0.24) out += accent(bx - side * 35, by - 74, pressure, side * 14)
+            if (seek > 0.15) {
+              const forepawX = bx + side * (4 + 17 * seek),
+                forepawY = by + 39 - 59 * seek
+              out +=
+                tube(
+                  'M' +
+                    (bx - 25 * side) +
+                    ' ' +
+                    (by + 37) +
+                    ' Q' +
+                    (bx + 18 * side) +
+                    ' ' +
+                    (by + 39) +
+                    ' ' +
+                    forepawX +
+                    ' ' +
+                    forepawY,
+                  side === 1 ? 0 : 2,
+                  18,
+                ) + paw(side === 1 ? 0 : 1, forepawX, forepawY, -24 * side)
+            }
+          }
+          out += at(x, y, tab(), r, 1, 1, 'data-target="tab"')
+          if (!a.free) {
+            out += '<g pointer-events="none">'
+            for (const s of [-1, 1])
+              out += at(
+                x + s * (biteX - 9),
+                y + s * biteY - 23,
+                path('M-6 -4L-1 4Q1 7 3 3L6 -4', paper, 2.3),
+                r,
+              )
+            for (const s of [-1, 1])
+              out += paw(2, 400 + s * 21, y - 25 + (400 - x + s * 21) * sin(angle), s * 7, 0.67)
+            if (a.strain > 0) out += at(x, y + 13, line('M-71 0h' + a.strain * 142, 2.5, red), r)
+            out += '</g>'
+          }
+          if (u >= 0 && u < 0.32)
+            for (const s of [-1, 1]) out += accent(400 + s * 122, 204, 1 - u / 0.32, s * 75)
+          return out
+        }
+        function spring(a, key, dest, dt, freq = 16, damping = 0.81) {
+          const vel = 'v' + key
+          a[vel] =
+            (a[vel] || 0) +
+            ((dest - a[key]) * freq * freq - 2 * damping * freq * (a[vel] || 0)) * dt
+          a[key] += a[vel] * dt
+        }
+        function restTab(t) {
+          const b = bump(t - 1.32, 0.56) - bump(t - 2.38, 0.54) + bump(t - 3.27, 0.34) * 0.35
+          return { x: 400 + b * 23, y: 224 + b * 5, r: b * -4 }
+        }
+        function moveTab(g, dx, dy) {
+          const a = model,
+            boundX = mobile.matches ? 174 : 138
+          const distance = hypot(dx, dy),
+            resistance = a.free ? 1 : 1 / (1 + distance / 45)
+          a.force = clamp(distance / g.limit)
+          a.x = clamp(g.homeX + dx * resistance, boundX, 800 - boundX)
+          a.y = clamp(g.homeY + dy * resistance, a.free ? 45 : 175, a.free ? 273 : 249)
+          a.r = g.homeR * (1 - a.force) + clamp(dy / 11, -5, 5) * (1 - a.force)
+        }
+        function tugStep(dt) {
+          const a = model,
+            g = gesture
+          if (g) {
+            const dx = g.x - g.startX,
+              dy = g.y - g.startY
+            moveTab(g, dx, dy)
+            if (!a.free) {
+              a.strain = clamp(a.strain + (a.force >= 0.995 ? dt / 0.42 : -dt * 4))
+              if (a.strain >= 1) {
+                a.free = true
+                a.broke = elapsed
+                a.strain = 0
+                moveTab(g, dx, dy)
+              }
+            }
+            return
+          }
+          const u = elapsed - a.release
+          const dest = restTab(clock)
+          if (a.free && u < 0.55) {
+            a.vy += dt * 1290
+            a.y += a.vy * dt
+            a.x += a.vx * dt
+            a.r += a.vr * dt
+            if (a.y < 42 || a.y > 273) {
+              a.vy *= -0.34
+              a.y = clamp(a.y, 42, 273)
+            }
+            const b = mobile.matches ? 175 : 141
+            if (a.x < b || a.x > 800 - b) {
+              a.vx *= -0.44
+              a.x = clamp(a.x, b, 800 - b)
+            }
+          } else {
+            spring(a, 'x', dest.x, dt)
+            spring(a, 'y', dest.y, dt)
+            spring(a, 'r', dest.r, dt)
+            if (u >= 1.12) a.free = false
+          }
+        }
+        function throwTab(vx, vy) {
+          const a = model
+          a.strain = a.force = 0
+          if (a.free) {
+            a.vx = clamp(vx, -640, 640)
+            a.vy = clamp(vy, -720, 420)
+            a.vr = clamp(vx * 0.045, -24, 24)
+            a.release = elapsed
+          }
+        }
+
+        // Pendulum. While held the tip follows the grip, then gravity takes over.
+        function drawRibbon() {
+          const a = model,
+            t = elapsed
+          const x = a.x,
+            y = a.y
+          const angle = (Math.atan2(400 - x, y + 20) * 180) / PI
+          let out = line('M400 -20L' + x + ' ' + y, 3)
+          const cast = [
+            [113, 287, 2, 1.08],
+            [258, 253, 0, 1.32],
+            [404, 303, 1, 1.23],
+            [548, 267, 3, 1.26],
+            [683, 292, 2, 0.92],
+          ]
+          let front = ''
+          for (const [j, [cx, cy, id, size]] of cast.entries()) {
+            const delay = j * 0.1,
+              near = clamp(1 - abs(x - cx) / 160),
+              k = bump(t - a.hits[j] - 0.24, 0.25)
+            const up = 16 * near + 64 * k
+            const top = cy - up + 8 * bump(t - a.hits[j] - 0.54, 0.13)
+            const squint = scratch(j) > 0.25 || k > 0.9
+            const dir = clamp((x - cx) / 100, -1, 1)
+            const body = path('M-42 7 Q-64 75 -67 181 H67 Q62 48 43 2Z', id === 0 ? ink : paper, 3)
+            out += actor(
+              j,
+              cx,
+              top,
+              body + face(id, dir, -1, squint, k),
+              dir * (6 + delay) + sin(t * 1.1 + j) * 1.6,
+              size,
+            )
+            if (k > 0) {
+              const d = x > cx ? 1 : -1,
+                px = mix(cx + d * 40, cx + clamp(x - cx, -80, 80), k),
+                py = mix(top + 60, clamp(y + 28, top - 66, top + 18), k)
+              front +=
+                tube(
+                  'M' +
+                    (cx + d * 35) +
+                    ' ' +
+                    min(top + 65, 307) +
+                    ' Q' +
+                    (cx + d * 63) +
+                    ' ' +
+                    min(top + 40, 303) +
+                    ' ' +
+                    px +
+                    ' ' +
+                    min(py, 311),
+                  id,
+                  23,
+                ) + paw(id, px, min(py, 311), 12 * d, 1.16)
+            } else front += paw(id, cx - 31, 311, 2, 0.96) + paw(id, cx + 30, 310, -6, 0.96)
+          }
+          out += '<rect x="-4" y="306" width="810" height="180" fill="' + paper + '"/>' + ground()
+          out += at(
+            x,
+            y,
+            hot(-45, -43, 90, 94) +
+              path('M-19 -31Q-19 -36 -14 -36L15 -36Q19 -36 19 -31L19 37L0 21L-19 37Z', red, 2.7) +
+              oval(0, -24, 4, 4, paper) +
+              line('M0 -46v22', 2.8) +
+              at(0, -1, line('M-9 0H9M0 -9V9M-6 -6L6 6M6 -6L-6 6', 2.8, paper)),
+            angle,
+            1,
+            1,
+            'data-target="ribbon"',
+          )
+          return out + '<g pointer-events="none">' + front + '</g>'
+        }
+        function swingStep(dt) {
+          const a = model,
+            g = gesture
+          if (g) {
+            a.x = clamp(g.homeX + g.x - g.startX, 93, 707)
+            a.y = clamp(g.homeY + g.y - g.startY, 69, 267)
+          } else {
+            const dx = a.x - 400,
+              len = hypot(dx, a.y + 95),
+              nx = dx / len,
+              ny = (a.y + 95) / len
+            const stretch = (len - 229) * 128 + 18 * (a.vx * nx + a.vy * ny)
+            a.vx += (-stretch * nx - a.vx * 0.48) * dt
+            a.vy += (1210 - stretch * ny - a.vy * 0.5) * dt
+            a.x += a.vx * dt
+            a.y += a.vy * dt
+            if (a.y < 55) {
+              a.y = 55
+              a.vy = abs(a.vy) * 0.24
+            }
+            if (a.x < 83 || a.x > 717) {
+              a.vx *= -0.4
+              a.x = clamp(a.x, 83, 717)
+            }
+          }
+          const xs = [113, 258, 404, 548, 683]
+          for (let i = 0; i < 5; i++) {
+            if (
+              abs(a.x - xs[i]) < 70 &&
+              a.y > 106 &&
+              elapsed - a.last > 0.67 &&
+              elapsed - a.hits[i] > 2.5 &&
+              (g || elapsed < a.until)
+            ) {
+              a.hits[i] = a.last = elapsed
+              a.swat = i
+            }
+            if (a.swat === i && elapsed - a.last >= 0.21) {
+              if (!g && abs(a.x - xs[i]) < 127) {
+                a.vx = (a.x > 400 ? -1 : 1) * 430
+                a.vy = -190
+              }
+              a.swat = -1
+            }
+          }
+        }
+        // Airmail. The plane banks over a sleeping cat and disappears inside the box.
+        function plane() {
+          return (
+            path('M-52 -16L53 -18L-21 25L-24 5Z', paper, 3) +
+            path('M-24 5L53 -18L-12 11L-21 25Z', grey, 2.6) +
+            path('M-12 11L53 -18L-1 27Z', paper, 2.7) +
+            line('M-34 -8l12 6', 4, red) +
+            hot(-63, -48, 126, 96)
+          )
+        }
+        function boxCat(x, y, peek, headTilt) {
+          const k = 1 - peek,
+            h = -123 + 79 * k
+          let s = path('M-80 -79L-46 -111L64 -111L85 -79Z', grey, 3)
+          s += actor(2, 0, h, face(2, -0.33, -0.55, scratch(2) > 0.35), headTilt, 0.94)
+          s +=
+            path('M-78 -85L78 -84L75 0L-76 0Z', paper, 3) +
+            path('M-77 -85L-110 -58L-27 -57L-4 -82L17 -57L102 -60L78 -85Z', grey, 2.8)
+          s +=
+            at(
+              -16,
+              -32,
+              path('M-17 -12H17V12H-17Z', paper, 2.4) + line('M-16 -11L0 1L16 -11', 2.4),
+              -7,
+              0.85,
+            ) + line('M13 -36h36M13 -29h25M13 -22h18', 2)
+          if (peek > 0.6) s += paw(2, -43, -84, -14, 0.85) + paw(2, 41, -84, 15, 0.85)
+          return at(x, y, s)
+        }
+        function sleeping(x, y, z, id, lift = 0) {
+          const fur = id === 0 ? ink : paper
+          const curl = sin(elapsed * 1.5 + id) * 5
+          let el = path(
+            'M-86 -1 Q-105 -54 -53 -83 Q-11 -105 40 -72 C80 -51 81 -17 65 -1Z',
+            fur,
+            3.2,
+          )
+          if (id === 1) el += fill('M-21 -92q12 43 21 3M5 -88q8 33 16 6M25 -80q4 29 14 7')
+          el += tube('M-51 -25 C-113 -10 -73 ' + (-122 + curl) + ' -119 ' + (-67 + curl), id, 15)
+          el += paw(id, 10, -10, -3, 1.1) + paw(id, 70, -10, 4, 1.1)
+          el += at(
+            45,
+            -38 - lift * 25,
+            face(id, 0.3, -1, lift < 0.18 || scratch(id) > 0.3, 0, bump(lift - 0.5, 0.49)),
+            10 - lift * 22,
+            0.91,
+          )
+          return actor(id, x, y, el, 0, z)
+        }
+        function postPosition(t) {
+          const f = clamp((t - 0.72) / 1.56),
+            end = range(t, 2.28, 2.54)
+          const prep = bump(t - 0.52, 0.2)
+          const x = 184 - 20 * prep + 435 * f + 7 * end,
+            y = 196 + 12 * prep - 143 * jump(f) - 22 * f + 65 * end
+          return { x, y, r: -6 - 13 * prep + (-30 + 72 * f) * range(f, 0, 0.15) + 46 * end }
+        }
+        function drawMail() {
+          const t = clock,
+            launch = bump(t - 0.81, 0.29),
+            land = bump(t - 2.56, 0.16)
+          const returning = model.sentBack !== undefined,
+            back = returning ? clamp((elapsed - model.sentBack) / 1.34) : 0
+          const peek = 1 - range(t, 1.44, 2.03) + range(t, 2.68, 3.18),
+            wake = range(t, 1.23, 1.48) - range(t, 2.07, 2.54)
+          const pos = postPosition(t),
+            pre = bump(t - 0.53, 0.25)
+          if (returning) {
+            pos.x = mix(624, 184, smooth(back))
+            pos.y = mix(133, 196, smooth(back)) - 85 * jump(back)
+            pos.r = 9 + 345 * smooth(back)
+          }
+          let out = ground() + ticks(502, 312) + ticks(191, 314)
+          const gy = clamp((pos.y - 155) / 100, -1, 1)
+          const body = path('M-46 0Q-85 20 -65 126L18 126Q41 110 37 31L24 0Z', ink, 3)
+          const head = at(
+            -10,
+            1 + 8 * pre - 9 * launch,
+            face(0, 1, gy, pre > 0.7 || scratch(0) > 0.4),
+            -6 + 11 * pre,
+          )
+          const arm = at(
+            10,
+            76,
+            tube('M0 0Q32 17 51 -30', 0, 17) + paw(0, 51, -30, 18, 0.84),
+            pre * 9 - launch * 36,
+          )
+          out += actor(
+            0,
+            150,
+            178,
+            tube('M-42 117Q-105 138 -97 76 Q-94 56 -83 68', 0, 15) +
+              body +
+              head +
+              arm +
+              paw(0, 0, 117) +
+              paw(0, 30, 117),
+          )
+          out += sleeping(363, 305, 1, 1, wake)
+          if (wake > 0.6) out += accent(420, 181, wake * 0.7, 15)
+          if (t > 0.72 && t < 2.8) {
+            let trail = ''
+            for (let i = 0; i <= 31; i++) {
+              const a = 0.74 + i * 0.047
+              if (a < t - 0.04 && a > t - 0.97) {
+                const { x, y } = postPosition(a)
+                trail += oval(x, y, 1.7)
+              }
+            }
+            out += alpha(1 - range(t, 2.3, 2.8), trail)
+          }
+          out += at(
+            622,
+            305,
+            boxCat(0, 0, peek, 8 * sin(t * 2)),
+            0,
+            1 + land * 0.05,
+            1 - land * 0.07,
+          )
+          if (returning) out += at(pos.x, pos.y, plane(), pos.r, mix(0.83, 1, back))
+          else if (t >= 2.49)
+            out += alpha(range(t, 2.82, 3.18), at(624, 215 - 82 * peek, plane(), 9, 0.83))
+          if (t < 2.49)
+            out += alpha(
+              1 - range(t, 2.36, 2.49),
+              at(pos.x, pos.y, plane(), pos.r, 1, 1, 'data-target="tap"'),
+            )
+          if (!returning && t > 2.6)
+            out += at(627, 149, hot(-78, -70, 156, 125), 0, 1, 1, 'data-target="tap"')
+          return out + accent(609, 159, 0.8 * land)
+        }
+
+        // Night shift. Switch the reading light and an extra audience appears.
+        function books(x, y, n) {
+          let s = ''
+          for (let j = 0; j < n; j++) {
+            s += at(
+              (j % 2) * 11,
+              j * -22,
+              path(
+                'M-91 -20Q-103 -20 -103 -10 Q-103 0 -90 0H98Q89 -9 98 -20Z',
+                j === 1 ? ink : paper,
+                2.7,
+              ) +
+                line('M-84 -18V-2 M-77 -18V-2M70 -18V-2 M77 -18V-2', 2, j === 1 ? paper : ink) +
+                line('M-51 -10H15 M23 -10H40', 2, j === 1 ? paper : ink),
+              j % 2 ? 0.65 : -0.45,
+            )
+          }
+          return at(x, y, s)
+        }
+        function nightEyes(x, y, id) {
+          const t = elapsed - model.toggle - id * 0.103
+          if (t < 0) return ''
+          const b = 1 - 0.96 * max(scratch(id), bump(((t + id * 0.53) % 3.73) - 0.6, 0.09))
+          const [gx, gy] = gaze(x, y, {
+            x: 410 + sin(elapsed * 1.35) * 223,
+            y: 170 + cos(elapsed * 1.6) * 50,
+          })
+          let eyes = ''
+          for (const side of [-1, 1])
+            eyes +=
+              oval(side * 15, 0, 9, 10 * b, ink) +
+              oval(side * 15 + 4 * gx, 3 * gy * b, 4, 6 * b, paper)
+          return at(
+            x,
+            y,
+            eyes,
+            id % 2 ? 7 : -5,
+            id > 2 ? 0.75 : 1,
+            undefined,
+            'data-cat="' + id + '"',
+          )
+        }
+        function drawNight() {
+          const a = model
+          const toggle = bump(elapsed - a.toggle - 0.15, 0.23)
+          const y = 141 + a.pull
+          let out = ground() + ticks(303, 310)
+          if (a.lit) {
+            out += books(212, 305, 2) + books(592, 305, 3)
+            out += sleeping(204, 258, 0.98, 0, toggle) + sleeping(572, 236, 0.93, 1, toggle)
+            out +=
+              actor(2, 394, 263, face(2, -0.12, -1, toggle > 0.36 || scratch(2) > 0.4), -6, 0.97) +
+              paw(2, 368, 295) +
+              paw(2, 424, 295)
+            for (const [x, yy, phase] of [
+              [169, 116, 0],
+              [599, 87, 1.3],
+            ]) {
+              const k = ((elapsed + phase) % 2.45) / 2.45
+              out += alpha(
+                sin(k * PI),
+                at(x + 10 * k, yy - 34 * k, line('M-6 -5H6L-6 7H8', 2.45), 14 * k, 1 + k * 0.34),
+              )
+            }
+          } else {
+            ;[
+              [247, 220],
+              [615, 194],
+              [392, 263],
+              [122, 267],
+              [535, 264],
+              [369, 109],
+              [696, 124],
+              [213, 110],
+              [462, 201],
+            ].forEach(([x, yy], i) => {
+              out += nightEyes(x, yy, i)
+            })
+          }
+          out += at(
+            397,
+            1,
+            line('M0 -22V41', 3) +
+              path('M-14 40Q-14 25 0 25Q14 25 14 40Z', ink) +
+              oval(0, 81, 18, 18, a.lit ? red : grey) +
+              path('M-22 39L-61 83L60 83L22 39Z', ink, 3.2) +
+              line('M-27 56l-13 15', 2.5, paper),
+            0.9 * sin(elapsed * 2) + toggle * 3,
+          )
+          out +=
+            '<g data-target="cord">' +
+            line('M441 80V' + y, 2.6) +
+            oval(441, y, 10, 12, red) +
+            hot(393, 95, 96, max(85, y - 55)) +
+            '</g>'
+          if (a.lit) out += line('M375 99l-7 12 M397 106v12 M417 99l6 12', 2.7, red)
+          return out
+        }
+        function lights() {
+          model.lit = !model.lit
+          model.toggle = elapsed
+          if (reduce.matches) model.toggle -= 2
+          setPaper()
+        }
+        function setPaper() {
+          sheet.toggleAttribute('data-dark', scene === 3 ? !model.lit : dark)
+          $('#theme').setAttribute('aria-pressed', String(sheet.hasAttribute('data-dark')))
+        }
+        const drawings = [drawTug, drawRibbon, drawMail, drawNight]
+        function render() {
+          stage.innerHTML =
+            '<g stroke-linecap="round" stroke-linejoin="round">' + drawings[scene]() + '</g>'
+        }
+        const brand = $('#brand svg')
+        let raf = 0,
+          last = 0,
+          painted = 0,
+          inView = true
+        function pauseMode(on) {
+          paused = on
+          $('#pause').setAttribute('title', paused ? 'Play' : 'Pause')
+          $('#pause').setAttribute('aria-label', paused ? 'Play' : 'Pause')
+          $('#pause svg').innerHTML = paused
+            ? fill('M6 4L20 12L6 20Z')
+            : '<path d="M8 5V19M16 5V19" stroke-width="3"/>'
+          request()
+        }
+        function select(i, play = false) {
+          scene = i
+          gesture = null
+          pet = null
+          look = null
+          elapsed = 0
+          clock = 0
+          last = 0
+          stage.classList.remove('dragging')
+          model = [
+            {
+              x: 400,
+              y: 224,
+              r: 0,
+              vx: 0,
+              vy: 0,
+              vr: 0,
+              force: 0,
+              strain: 0,
+              free: false,
+              broke: -8,
+              release: 0,
+            },
+            {
+              x: 400,
+              y: 135,
+              vx: play || !reduce.matches ? 390 : 0,
+              vy: 0,
+              swat: -1,
+              last: -2,
+              hits: [-5, -5, -5, -5, -5],
+              until: 5.8,
+            },
+            {},
+            { pull: 0, vpull: 0, lit: true, toggle: -3 },
+          ][i]
+          $('h1').textContent = descriptions[i][0]
+          $('p').textContent = descriptions[i][1]
+          stage.setAttribute('aria-label', descriptions[i][2])
+          buttons.forEach((b, j) => b.setAttribute('aria-pressed', i === j ? 'true' : 'false'))
+          cancelAnimationFrame(activeMarks.get(brand))
+          paintLogo(brand, i, 0)
+          setPaper()
+          pauseMode(reduce.matches && !play)
+          render()
+        }
+        function step(dt) {
+          if (!paused) {
+            clock += dt
+            elapsed += dt
+          }
+          if (scene === 0) tugStep(dt)
+          if (scene === 1) swingStep(dt)
+          if (scene === 2 && model.sentBack !== undefined && elapsed - model.sentBack >= 1.34) {
+            delete model.sentBack
+            clock = 0
+          }
+          if (scene === 3 && !gesture) spring(model, 'pull', 0, dt, 22, 0.66)
+        }
+        function request() {
+          if (inView && !document.hidden && !raf && !paused) raf = requestAnimationFrame(loop)
+        }
+        function loop(now) {
+          raf = 0
+          if (paused || !inView || document.hidden) return
+          const dt = last ? clamp((now - last) / 1000, 0, 0.065) : 0
+          last = now
+          const steps = Math.max(1, Math.ceil(dt * 120))
+          for (let k = 0; k < steps; k++) step(dt / steps)
+          if (now - painted >= 1000 / (gesture ? 60 : 30) - 1 || !painted) {
+            render()
+            painted = now
+          }
+          request()
+        }
+        function activate() {
+          if (paused && !reduce.matches) pauseMode(false)
+          if (scene === 0) {
+            if (reduce.matches && paused) {
+              model.free = !model.free
+              model.y = model.free ? 96 : 224
+              model.broke = -4
+              model.strain = model.force = 0
+            } else {
+              model.free = true
+              model.broke = elapsed
+              model.y = 213
+              throwTab(148, -602)
+            }
+          } else if (scene === 1) {
+            if (reduce.matches && paused) model.x = model.x > 399 ? 242 : 558
+            else {
+              model.vx = model.x > 400 ? -482 : 482
+              model.vy = -70
+              model.until = elapsed + 4.5
+            }
+          } else if (scene === 2) {
+            if (reduce.matches && paused) clock = clock < 2.6 ? 3.5 : 0
+            else if (clock >= 2.55) {
+              model.sentBack ??= elapsed
+            } else if (clock > 0.72) return
+            else clock = 0.29
+          } else lights()
+          render()
+        }
+        function coords(e) {
+          const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+            stage.getScreenCTM().inverse(),
+          )
+          return { x: pt.x, y: pt.y }
+        }
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0 || gesture) return
+          const hit = e.target.closest('[data-target]'),
+            cat = e.target.closest('[data-cat]')
+          if (!hit) {
+            if (cat) {
+              pet = { id: Number(cat.dataset.cat), at: elapsed }
+              if (scene === 1) {
+                model.hits[pet.id] = elapsed
+                model.last = elapsed
+                model.swat = pet.id
+              }
+              render()
+            }
+            return
+          }
+          const { x, y } = coords(e)
+          const unit = stage.getBoundingClientRect().width / stage.viewBox.baseVal.width
+          const a = model
+          if (paused && !reduce.matches) pauseMode(false)
+          gesture = {
+            pointer: e.pointerId,
+            x,
+            y,
+            startX: x,
+            startY: y,
+            homeX: a.x,
+            homeY: a.y,
+            homeR: a.r,
+            homePull: a.pull,
+            at: e.timeStamp,
+            vx: 0,
+            vy: 0,
+            limit: clamp(72 / unit, 76, 108),
+            distance: 0,
+          }
+          stage.setPointerCapture(e.pointerId)
+          stage.classList.add('dragging')
+          if (scene === 0) {
+            a.vx = a.vy = a.vr = 0
+            clock = 4
+          }
+          if (scene === 1) a.vx = a.vy = 0
+        })
+        stage.addEventListener('pointermove', (e) => {
+          const { x, y } = coords(e)
+          const g = gesture
+          if (!g) {
+            if (e.pointerType === 'mouse' && !paused) {
+              look = { x, y, t: elapsed }
+              if (scene === 1) look = null
+            }
+            return
+          }
+          if (g.pointer !== e.pointerId) return
+          const dt = max(0.006, (e.timeStamp - g.at) / 1000)
+          g.vx = mix(g.vx, (x - g.x) / dt, 0.68)
+          g.vy = mix(g.vy, (y - g.y) / dt, 0.68)
+          g.x = x
+          g.y = y
+          g.at = e.timeStamp
+          const dx = x - g.startX,
+            dy = y - g.startY
+          g.distance = max(g.distance, hypot(dx, dy))
+          if (scene === 0) {
+            moveTab(g, dx, dy)
+            if (paused && model.force >= 1) {
+              model.free = true
+              model.broke = -4
+              moveTab(g, dx, dy)
+            }
+          }
+          if (scene === 1) swingStep(0)
+          if (scene === 3) model.pull = clamp(g.homePull + dy, -5, 57)
+          if (paused) render()
+        })
+        function finish(e, cancel = false) {
+          const g = gesture
+          if (!g || (e.pointerId != null && g.pointer !== e.pointerId)) return
+          gesture = null
+          stage.classList.remove('dragging')
+          const fast = !cancel && e.timeStamp - g.at < 95
+          const vx = fast ? g.vx : 0,
+            vy = fast ? g.vy : 0
+          const tap = g.distance < 9 && !cancel
+          if (scene === 0) {
+            throwTab(vx, vy)
+            if (paused) {
+              model.x = 400
+              model.r = 0
+              model.y = model.free ? 96 : 224
+            }
+          } else if (scene === 1) {
+            model.vx = clamp(vx, -670, 670)
+            model.vy = clamp(vy, -420, 420)
+            model.until = elapsed + 4.3
+            if (tap) activate()
+          } else if (scene === 2 && tap) activate()
+          else if (scene === 3) {
+            if (!cancel && (tap || model.pull > 23 || vy > 470)) lights()
+            model.vpull = clamp(vy, -440, 430)
+            if (paused) model.pull = 0
+          }
+          render()
+        }
+        stage.addEventListener('pointerup', (e) => finish(e))
+        for (const ev of ['pointercancel', 'lostpointercapture'])
+          stage.addEventListener(ev, (e) => finish(e, true))
+        stage.addEventListener('pointerleave', () => {
+          look = null
+        })
+        window.addEventListener('blur', (e) => finish(e, true))
+        stage.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            if (!e.repeat && !gesture) activate()
+          }
+        })
+        buttons.forEach((b, i) => {
+          b.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true"></svg>'
+          const svg = b.firstChild
+          paintLogo(svg, i, 0)
+          b.onpointerenter = (e) => {
+            if (e.pointerType === 'mouse') wiggle(svg, i)
+          }
+          b.onclick = () => {
+            select(i)
+            wiggle(brand, i)
+          }
+        })
+        $('#brand').onpointerenter = (e) => {
+          if (e.pointerType === 'mouse') wiggle(brand, scene)
+        }
+        $('#brand').onclick = () => wiggle(brand, scene)
+        $('#theme').onclick = () => {
+          if (scene === 3) lights()
+          else {
+            dark = !dark
+            setPaper()
+          }
+          render()
+        }
+        $('#again').onclick = () => select(scene, true)
+        $('#pause').onclick = () => {
+          last = 0
+          pauseMode(!paused)
+          render()
+        }
+        function size() {
+          stage.setAttribute('viewBox', mobile.matches ? '47.5 -16 705 398' : '0 0 800 366')
+        }
+        mobile.addEventListener('change', size)
+        size()
+        reduce.addEventListener('change', () => select(scene))
+        document.addEventListener('visibilitychange', () => {
+          last = 0
+          request()
+        })
+        if ('IntersectionObserver' in window)
+          new IntersectionObserver(([entry]) => {
+            inView = entry.isIntersecting
+            last = 0
+            request()
+          }).observe(stage)
+        select(0)
+      })()
+    </script>
+  </body>
+</html>

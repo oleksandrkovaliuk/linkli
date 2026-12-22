@@ -1,5 +1,5 @@
 import { ConvexError, v } from 'convex/values'
-import { assertOwner, authedMutation, authedQuery } from './lib/auth'
+import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 
 export const list = authedQuery({
   args: {},
@@ -18,14 +18,17 @@ export const list = authedQuery({
         return {
           ...collection,
           count: saves.length,
-          recent: saves.slice(0, 4).map((s) => ({ host: s.host, title: s.title })),
+          recent: saves
+            .slice(0, 4)
+            .map((s) => ({ _id: s._id, url: s.url, host: s.host, title: s.title })),
         }
       }),
     )
   },
 })
 
-export const create = authedMutation({
+export const create = undoableMutation({
+  undo: () => 'new collection',
   args: { name: v.string() },
   handler: async (ctx, { name }) => {
     const trimmed = name.trim()
@@ -38,7 +41,8 @@ export const create = authedMutation({
   },
 })
 
-export const rename = authedMutation({
+export const rename = undoableMutation({
+  undo: () => 'renamed',
   args: { id: v.id('collections'), name: v.string() },
   handler: async (ctx, { id, name }) => {
     assertOwner(await ctx.db.get(id), ctx.user._id)
@@ -46,7 +50,8 @@ export const rename = authedMutation({
   },
 })
 
-export const remove = authedMutation({
+export const remove = undoableMutation({
+  undo: () => 'removed collection',
   args: { id: v.id('collections') },
   handler: async (ctx, { id }) => {
     assertOwner(await ctx.db.get(id), ctx.user._id)

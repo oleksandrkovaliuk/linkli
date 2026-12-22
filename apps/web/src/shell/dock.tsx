@@ -55,7 +55,7 @@ export function Dock() {
   if (current !== null && current !== shown) setShown(current)
   const selection = shown
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5.25rem)] z-40 flex justify-center px-3 md:bottom-5">
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.5rem)] z-40 flex justify-center px-3 md:bottom-5">
       <div
         role="toolbar"
         aria-label="Selection"

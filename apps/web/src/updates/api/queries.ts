@@ -1,8 +1,8 @@
-import { convexQuery } from '@convex-dev/react-query'
 import { api } from '@linkly/backend/api'
 import type { Id } from '@linkly/backend/data-model'
+import { pageQuery } from '@/lib/use-infinite-scroll'
 
 export type FeedFilter = 'all' | 'new' | 'changed'
 
-export const feedQuery = (filter: FeedFilter, collectionId?: Id<'collections'>) =>
-  convexQuery(api.posts.feed, collectionId ? { filter, collectionId } : { filter })
+export const firstFeedQuery = (filter: FeedFilter, collectionId?: Id<'collections'>) =>
+  pageQuery(api.posts.feed, { filter, collectionId })

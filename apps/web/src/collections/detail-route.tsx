@@ -1,26 +1,31 @@
+import { api } from '@linkly/backend/api'
 import { Kbd } from '@linkly/ui/web/kbd'
 import type { Id } from '@linkly/backend/data-model'
 import * as React from 'react'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Button } from '@linkly/ui/web/button'
 import { Hint } from '@/components/hint'
 import { useHotkeys } from '@/lib/hotkeys'
 import { AddLinksDialog } from './components/add-links-dialog'
 import { EmptyState } from '@/components/empty-state'
-import { SavesList, savesQuery } from '@/saves'
+import { Loading, SampleRows } from '@/components/loading'
+import { ListEnd } from '@/components/list-end'
+import { useInfiniteScroll } from '@/lib/use-infinite-scroll'
+import { firstSavesQuery, SavesList } from '@/saves'
 import { PageHeader } from '@/shell'
 import { CollectionMenu } from './components/collection-menu'
 import { CollectionName } from './components/collection-name'
 import { DeleteCollectionDialog, type DeleteTarget } from './components/delete-collection-dialog'
-import { collectionsQuery } from './api/queries'
+import { collectionNewsQuery, collectionsQuery } from './api/queries'
 
 export const Route = createFileRoute('/_app/collections/$collectionId')({
-  loader: ({ context, params }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(collectionsQuery()),
-      context.queryClient.ensureQueryData(savesQuery(params.collectionId as Id<'collections'>)),
-    ]),
+  loader: async ({ context, params }) => {
+    const id = params.collectionId as Id<'collections'>
+    void context.queryClient.prefetchQuery(firstSavesQuery(id))
+    void context.queryClient.prefetchQuery(collectionNewsQuery(id))
+    await context.queryClient.ensureQueryData(collectionsQuery())
+  },
   component: CollectionPage,
 })
 
@@ -28,13 +33,11 @@ function CollectionPage() {
   const collectionId = Route.useParams().collectionId as Id<'collections'>
   const navigate = useNavigate()
   const { data: collections } = useSuspenseQuery(collectionsQuery())
-  const { data: saves } = useSuspenseQuery(savesQuery(collectionId))
+  const { data: news } = useQuery(collectionNewsQuery(collectionId))
   const [editing, setEditing] = React.useState(false)
   const [deleting, setDeleting] = React.useState<DeleteTarget | null>(null)
   const [adding, setAdding] = React.useState(false)
   const collection = collections.find((c) => c._id === collectionId)
-  const newCount = saves.reduce((sum, save) => sum + (save.watch?.newCount ?? 0), 0)
-  const watching = saves.some((save) => save.watch)
   useHotkeys({ a: () => setAdding(true) })
 
   if (!collection) return <EmptyState title="Collection not found" />
@@ -51,9 +54,9 @@ function CollectionPage() {
           />
         }
       >
-        {watching ? (
+        {news ? (
           <Button variant="ghost" render={<Link to="/" search={{ collection: collectionId }} />}>
-            Updates{newCount > 0 ? ` · ${newCount}` : ''}
+            Updates{news.unread > 0 ? ` · ${news.unread}` : ''}
           </Button>
         ) : null}
         <Hint label="Add links" keys="a">
@@ -63,7 +66,7 @@ function CollectionPage() {
           name={collection.name}
           onRename={() => setEditing(true)}
           onDelete={() =>
-            setDeleting({ id: collection._id, name: collection.name, count: saves.length })
+            setDeleting({ id: collection._id, name: collection.name, count: collection.count })
           }
         />
       </PageHeader>
@@ -78,7 +81,18 @@ function CollectionPage() {
         onClose={() => setDeleting(null)}
         onDeleted={() => void navigate({ to: '/collections' })}
       />
-      {saves.length === 0 ? (
+      <Loading key={collectionId} skeleton={<SampleRows />}>
+        <Links collectionId={collectionId} />
+      </Loading>
+    </>
+  )
+}
+
+function Links({ collectionId }: { collectionId: Id<'collections'> }) {
+  const { items: saves, done, end } = useInfiniteScroll(api.saves.list, { collectionId })
+  return (
+    <>
+      {saves.length === 0 && done ? (
         <EmptyState title="Empty for now">
           Paste a link anywhere on this page, press <Kbd>A</Kbd> to add a few, or hover any update
           and press <Kbd>B</Kbd> to move it here.
@@ -86,6 +100,7 @@ function CollectionPage() {
       ) : (
         <SavesList saves={saves} kept />
       )}
+      <ListEnd {...end} />
     </>
   )
 }

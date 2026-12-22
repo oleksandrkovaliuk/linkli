@@ -14,11 +14,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@linkly/ui/web/alert-dialog'
+import {
+  createHoverCardController,
+  HoverCardTrigger,
+  type HoverCardController,
+} from '@linkly/ui/web/hover-card'
 import { Switch } from '@linkly/ui/web/switch'
-import { useSuspenseQuery } from '@tanstack/react-query'
+import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { EmptyState } from '@/components/empty-state'
-import { Favicon } from '@/components/favicon'
+import { Loading, SampleRows } from '@/components/loading'
+import { PagePreview, PageThumbnail } from '@/components/preview'
+import { SiteLine } from '@/components/site-line'
+import type { Page } from '@/lib/previews'
 import { Hint } from '@/components/hint'
 import { PageHeader, useShell } from '@/shell'
 import {
@@ -30,7 +38,7 @@ import { sourcesQuery } from './api/queries'
 import { WATCH_COPY, WATCH_ORDER } from './watch-copy'
 
 export const Route = createFileRoute('/_app/sources')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(sourcesQuery()),
+  loader: ({ context }) => void context.queryClient.prefetchQuery(sourcesQuery()),
   component: SourcesPage,
 })
 
@@ -62,35 +70,50 @@ function status(watches: Doc<'sources'>[]) {
 }
 
 function SourcesPage() {
-  const { data: sources } = useSuspenseQuery(sourcesQuery())
+  const { data: sources } = useQuery(sourcesQuery())
   const shell = useShell()
-  const sites = React.useMemo(() => groupBySite(sources), [sources])
 
   return (
     <>
       <PageHeader
         title="Sources"
-        count={sites.length}
+        count={sources && groupBySite(sources).length}
         description="The blogs, authors and pages Linkly checks for you. Anything new shows up in Updates. Turn a site off to keep it here without hearing from it."
       >
         <Button onClick={() => shell.open('add-source')}>Follow a site</Button>
       </PageHeader>
-      {sites.length === 0 ? (
-        <EmptyState title="No sources yet">
-          Follow a blog or a page and Linkly checks it for you.
-        </EmptyState>
-      ) : (
-        <ul className="-mx-2 flex flex-col">
-          {sites.map((site) => (
-            <SiteRow key={site.url} site={site} />
-          ))}
-        </ul>
-      )}
+      <Loading skeleton={<SampleRows className="h-16" />}>
+        <Sites />
+      </Loading>
     </>
   )
 }
 
-function SiteRow({ site }: { site: Site }) {
+function Sites() {
+  const { data: sources } = useSuspenseQuery(sourcesQuery())
+  const sites = React.useMemo(() => groupBySite(sources), [sources])
+  const [preview] = React.useState(() => createHoverCardController<Page>())
+
+  if (sites.length === 0)
+    return (
+      <EmptyState title="No sources yet">
+        Follow a blog or a page and Linkly checks it for you.
+      </EmptyState>
+    )
+  return (
+    <>
+      <ul className="-mx-2 flex flex-col">
+        {sites.map((site) => (
+          <SiteRow key={site.url} site={site} preview={preview} />
+        ))}
+      </ul>
+      <PagePreview controller={preview} />
+    </>
+  )
+}
+
+function SiteRow({ site, preview }: { site: Site; preview: HoverCardController<Page> }) {
+  const page: Page = { _id: site.watches[0]!._id, url: site.url, title: site.title }
   const mutedMutation = useSetSourceMutedMutation()
   const checkMutation = useCheckSourceMutation()
   const removeMutation = useRemoveSourceMutation()
@@ -99,17 +122,29 @@ function SiteRow({ site }: { site: Site }) {
   const on = site.watches.some((w) => !w.muted)
 
   return (
-    <li className="group/site hover:bg-secondary flex min-h-16 items-center gap-3 rounded-[16px] px-2 py-2">
-      <Favicon url={site.url} />
-      <div className="min-w-0 flex-1">
-        <p className={on ? 'truncate font-medium' : 'text-muted-foreground truncate font-medium'}>
-          {site.title}
-        </p>
-        <p className="text-faint truncate text-[13px]">
-          {site.host} · {site.watches.map((w) => WATCH_COPY[w.kind].short).join(', ')} ·{' '}
-          {status(site.watches)}
-        </p>
-      </div>
+    <li className="group/site hover:bg-secondary flex min-h-16 items-center gap-3 rounded-[16px] px-2.5 py-2">
+      <HoverCardTrigger
+        controller={preview}
+        payload={page}
+        href={site.url}
+        target="_blank"
+        rel="noreferrer"
+        className="focus-visible:outline-ring flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-md focus-visible:outline-2"
+      >
+        <PageThumbnail page={page} />
+        <span className="min-w-0 flex-1">
+          <span className={cn('block truncate font-medium', !on && 'text-muted-foreground')}>
+            {site.title}
+          </span>
+          <span className="text-faint block text-[13px]">
+            <SiteLine url={site.url} host={site.host}>
+              {' · '}
+              {site.watches.map((w) => WATCH_COPY[w.kind].short).join(', ')} ·{' '}
+              {status(site.watches)}
+            </SiteLine>
+          </span>
+        </span>
+      </HoverCardTrigger>
       <div className="flex items-center gap-1">
         <Hint label="Check now">
           <button

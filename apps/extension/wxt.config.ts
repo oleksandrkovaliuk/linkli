@@ -20,12 +20,12 @@ export default defineConfig({
       commands: {
         // ⌘L is the address bar and ⌘S is Save page; ⌘⇧S is free in Chrome.
         'open-linkly': {
-          suggested_key: { default: 'Ctrl+Shift+S', mac: 'Command+Shift+S' },
+          suggested_key: { default: 'Alt+Shift+S', mac: 'Alt+Shift+S' },
           description: 'Open Linkly on this page. Press again to save',
         },
       },
       web_accessible_resources: [
-        { resources: ['content-scripts/overlay.css', 'assets/*'], matches: ['<all_urls>'] },
+        { resources: ['content-scripts/overlay.css'], matches: ['<all_urls>'] },
       ],
     }
   },

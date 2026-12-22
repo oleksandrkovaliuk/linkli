@@ -11,15 +11,14 @@ function patchFeeds(
   const set = new Set<string>(ids)
   for (const { args, value: feed } of store.getAllQueries(api.posts.feed)) {
     if (!feed) continue
-    store.setQuery(
-      api.posts.feed,
-      args,
-      feed.flatMap((post) => {
+    store.setQuery(api.posts.feed, args, {
+      ...feed,
+      page: feed.page.flatMap((post) => {
         if (!set.has(post._id)) return [post]
         const next = patch(post)
         return next ? [{ ...post, ...next }] : []
       }),
-    )
+    })
   }
 }
 
@@ -51,11 +50,10 @@ export function useMarkAllPostsReadMutation() {
   const fn = useConvexMutation(api.posts.markAllRead).withOptimisticUpdate((store, scope) => {
     for (const { args, value: feed } of store.getAllQueries(api.posts.feed)) {
       if (feed && args.collectionId === scope.collectionId)
-        store.setQuery(
-          api.posts.feed,
-          args,
-          feed.map((p) => ({ ...p, read_at: p.read_at ?? Date.now() })),
-        )
+        store.setQuery(api.posts.feed, args, {
+          ...feed,
+          page: feed.page.map((p) => ({ ...p, read_at: p.read_at ?? Date.now() })),
+        })
     }
     if (!scope.collectionId) store.setQuery(api.posts.unreadCount, {}, 0)
   })

@@ -1,0 +1,1059 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Linkly: four simple loops</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600&family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --hole: var(--canvas);
+        color-scheme: light;
+        --canvas: #efefef;
+        --sheet: #fff;
+        --ink: #111;
+        --ink2: #525252;
+        --ink3: #666;
+        --on-ink: #fff;
+        --ring: #00000012;
+        --field: #f2f2f2;
+        --press: #dedede;
+        --ease: cubic-bezier(0.23, 1, 0.32, 1);
+        --display: 'Inter Tight', 'Inter', system-ui, sans-serif;
+        --body: 'Inter', system-ui, sans-serif;
+      }
+      [data-theme='dark'] {
+        color-scheme: dark;
+        --canvas: #0a0a0a;
+        --sheet: #171717;
+        --ink: #f2f2f2;
+        --ink2: #a1a1a1;
+        --ink3: #8a8a8a;
+        --on-ink: #111;
+        --ring: #ffffff1c;
+        --field: #1e1e1e;
+        --press: #333;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        background: var(--canvas);
+        color: var(--ink);
+        font: 400 14px/1.45 var(--body);
+        -webkit-font-smoothing: antialiased;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        border: 0;
+      }
+      :focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+
+      .frame {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        height: calc(100dvh - 76px);
+        min-height: 660px;
+        padding: 8px;
+        overflow: hidden;
+        touch-action: pan-y;
+      }
+      .hero {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 32px;
+        user-select: none;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font: 600 20px/1 var(--display);
+        letter-spacing: -0.02em;
+        width: max-content;
+      }
+      .brand svg {
+        width: 30px;
+        height: 30px;
+      }
+      h1 {
+        font: 600 56px/1.02 var(--display);
+        letter-spacing: -0.035em;
+        width: max-content;
+      }
+      h1 span {
+        display: block;
+        width: max-content;
+      }
+      .hero p {
+        margin-top: 14px;
+        color: var(--ink2);
+        font-size: 15px;
+        line-height: 1.5;
+        max-width: 25rem;
+      }
+      .sheet {
+        display: grid;
+        place-items: center;
+        background: var(--sheet);
+        border-radius: 28px;
+        box-shadow: 0 0 0 1px var(--ring);
+      }
+      form {
+        width: min(360px, 80%);
+        display: grid;
+        gap: 12px;
+      }
+      h2 {
+        font: 600 28px/1.1 var(--display);
+        letter-spacing: -0.025em;
+      }
+      form p {
+        color: var(--ink2);
+        margin-bottom: 12px;
+      }
+      .btn,
+      .field {
+        height: 44px;
+        border-radius: 22px;
+        padding: 0 18px;
+        width: 100%;
+      }
+      .btn {
+        background: var(--field);
+        font-weight: 500;
+        cursor: pointer;
+        transition: transform 0.16s var(--ease);
+      }
+      .btn:active {
+        transform: scale(0.97);
+      }
+      .btn.main {
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      .field {
+        background: transparent;
+        box-shadow: inset 0 0 0 1px var(--press);
+      }
+      .hero {
+        position: relative;
+      }
+      .hero canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .hero > div {
+        position: relative;
+      }
+      .icon {
+        --hole: var(--ink);
+      }
+      .icon.inv {
+        --hole: var(--sheet);
+      }
+      [data-mark] {
+        display: block;
+        line-height: 0;
+      }
+
+      nav {
+        position: sticky;
+        bottom: 0;
+        z-index: 5;
+        height: 76px;
+        padding: 0 16px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--canvas);
+      }
+      nav button {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        height: 48px;
+        padding: 0 16px 0 12px;
+        border-radius: 24px;
+        background: none;
+        font-weight: 500;
+        color: var(--ink2);
+        cursor: pointer;
+        transition:
+          background-color 0.16s,
+          transform 0.16s var(--ease);
+      }
+      nav button:hover {
+        color: var(--ink);
+      }
+      nav button:active {
+        transform: scale(0.97);
+      }
+      nav button[aria-pressed='true'] {
+        background: var(--sheet);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px var(--ring);
+      }
+      nav svg {
+        width: 24px;
+        height: 24px;
+      }
+      nav output {
+        margin-left: auto;
+        color: var(--ink3);
+        padding-right: 8px;
+        white-space: nowrap;
+      }
+
+      .logo {
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        gap: 0 48px;
+        padding: 88px 40px 120px;
+        align-items: center;
+      }
+      .logo .big {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border-radius: 28px;
+      }
+      .logo .big > svg {
+        width: min(400px, 34vw);
+        height: min(400px, 34vw);
+        overflow: visible;
+      }
+      .logo h2 {
+        text-wrap: balance;
+        font-size: 40px;
+        letter-spacing: -0.03em;
+        margin-bottom: 12px;
+      }
+      .logo p {
+        color: var(--ink2);
+        font-size: 15px;
+        line-height: 1.55;
+        max-width: 30rem;
+      }
+      .uses {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        gap: 28px;
+        margin-top: 40px;
+      }
+      .uses svg {
+        display: block;
+      }
+      .icon {
+        border-radius: 24%;
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        color: var(--on-ink);
+      }
+      .icon.inv {
+        background: var(--sheet);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px var(--ring);
+      }
+      .word {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font: 600 52px/1 var(--display);
+        letter-spacing: -0.035em;
+        margin-top: 44px;
+      }
+      .word svg {
+        width: 54px;
+        height: 54px;
+      }
+      @media (max-width: 900px) {
+        .frame {
+          grid-template-columns: 1fr;
+        }
+        .sheet {
+          display: none;
+        }
+        h1 {
+          font-size: 44px;
+        }
+        .logo {
+          grid-template-columns: 1fr;
+        }
+        nav {
+          overflow-x: auto;
+        }
+        nav output {
+          display: none;
+        }
+      }
+      nav button {
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame">
+      <section class="hero">
+        <canvas id="c" aria-hidden="true"></canvas>
+        <div class="brand"><span data-mark="30"></span>Linkly</div>
+        <div class="copy">
+          <h1><span>Fewer tabs.</span><span>Nothing missed.</span></h1>
+          <p>
+            Save what you'd keep open. Follow the people you read. Linkly checks them and tells you
+            what's new.
+          </p>
+        </div>
+      </section>
+      <section class="sheet">
+        <form onsubmit="return false">
+          <h2>Sign in</h2>
+          <p>Pick up where your tabs left off.</p>
+          <button type="button" class="btn">Continue with Google</button
+          ><button type="button" class="btn">Continue with GitHub</button>
+          <input
+            class="field"
+            type="email"
+            placeholder="you@domain.com"
+            aria-label="Email"
+          /><button class="btn main">Continue with email</button>
+        </form>
+      </section>
+    </div>
+    <nav id="nav" aria-label="Variants"></nav>
+    <section class="logo">
+      <div class="big" id="big"></div>
+      <div>
+        <h2 id="line"></h2>
+        <p id="why"></p>
+        <div class="word"><span data-mark="54"></span>Linkly</div>
+        <div class="uses">
+          <span class="icon" style="width: 96px; height: 96px"><span data-mark="60"></span></span
+          ><span class="icon inv" style="width: 96px; height: 96px"
+            ><span data-mark="60"></span></span
+          ><span class="icon" style="width: 48px; height: 48px"><span data-mark="30"></span></span
+          ><span data-mark="32"></span><span data-mark="24"></span><span data-mark="16"></span>
+        </div>
+      </div>
+    </section>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        TAU = Math.PI * 2,
+        lerp = (a, b, t) => a + (b - a) * t,
+        clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
+      const ramp = (a, b, t) => clamp((t - a) / (b - a)),
+        ease = (a, b, t) => {
+          t = ramp(a, b, t)
+          return t * t * (3 - 2 * t)
+        },
+        frac = (v) => v - Math.floor(v)
+      const wob = (t, f = 22, d = 7) => (t < 0 ? 0 : Math.exp(-t * d) * Math.sin(t * f)) // a hit that rings out
+      const hash = (n) => frac(Math.sin(n * 127.1 + 11.7) * 43758.5453) * 2 - 1
+      const cv = $('#c'),
+        g = cv.getContext('2d'),
+        reduce = matchMedia('(prefers-reduced-motion: reduce)')
+      let INK, PAPER, W, H, S, GX, GY, L, R
+
+      /* ---------- pen: every line is a slightly unsteady polyline ---------- */
+      function pen(pts, { close, fill, stroke = INK, w = 3.4, seed = 1, shake = 1.1 } = {}) {
+        const P = close ? [...pts, pts[0]] : pts
+        g.beginPath()
+        let k = 0
+        for (let i = 0; i < P.length - 1; i++) {
+          const [a, b] = P[i],
+            [c, d] = P[i + 1],
+            l = Math.hypot(c - a, d - b) || 1,
+            n = Math.max(1, Math.round(l / 20))
+          for (let j = i ? 1 : 0; j <= n; j++) {
+            const u = j / n,
+              o = hash(seed * 31 + k++) * shake
+            g.lineTo(lerp(a, c, u) - ((d - b) / l) * o, lerp(b, d, u) + ((c - a) / l) * o)
+          }
+        }
+        if (close) g.closePath()
+        if (fill) {
+          g.fillStyle = fill
+          g.fill()
+        }
+        if (stroke) {
+          g.strokeStyle = stroke
+          g.lineWidth = w
+          g.stroke()
+        }
+      }
+      const at = (x, y, r, sx, sy, f) => {
+        g.save()
+        g.translate(x, y)
+        g.rotate(r)
+        g.scale(sx, sy)
+        f()
+        g.restore()
+      }
+      function eyes(x, y, { gap = 9, r = 4, shut = 0, look = [0, 0], col = INK } = {}) {
+        for (const s of [-1, 1]) {
+          const ex = x + s * gap + look[0] * 3.5,
+            ey = y + look[1] * 3
+          if (shut > 0.5) {
+            g.beginPath()
+            g.arc(ex, ey - 2, r * 1.15, 0.25, Math.PI - 0.25)
+            g.strokeStyle = col
+            g.lineWidth = 2.6
+            g.stroke()
+          } else {
+            g.beginPath()
+            g.ellipse(ex, ey, r, r * (1 - shut * 1.6), 0, 0, TAU)
+            g.fillStyle = col
+            g.fill()
+          }
+        }
+      }
+      // two legs. x drives the step, so a planted foot never slides
+      function legs(x, hip, len, walk, seed) {
+        for (const i of [0, 1]) {
+          const u = frac(x / 64 + i * 0.5),
+            st = u < 0.5,
+            fx = (st ? lerp(16, -16, u * 2) : lerp(-16, 16, u * 2 - 1)) * walk,
+            fy = st ? 0 : -Math.sin((u * 2 - 1) * Math.PI) * 11 * walk,
+            hx = (i ? 1 : -1) * hip,
+            tx = hx * lerp(1, 0.5, walk) + fx
+          const dy = len + fy,
+            dx = tx - hx,
+            d = Math.hypot(dx, dy),
+            h = Math.sqrt(Math.max(0, ((len + 3) / 2) ** 2 - (d / 2) ** 2)) * (walk > 0.02 ? 1 : 0)
+          pen(
+            [
+              [hx, -len],
+              [hx + dx / 2 + (h * dy) / d, -len + dy / 2 - (h * dx) / d],
+              [tx, fy],
+              [tx + 6 * walk, fy],
+            ],
+            { seed: seed + i, shake: 0.5 },
+          )
+        }
+      }
+      const TABS = [
+        [66, 82],
+        [80, 62],
+        [60, 96],
+        [74, 74],
+        [64, 66],
+      ]
+      // a browser window with eyes. x,y = where it stands
+      function tab(
+        n,
+        x,
+        y,
+        { walk = 0, leg = 24, rot = 0, sq = 0, look = [0, 0], shut = 0, w, h, plain } = {},
+      ) {
+        const [tw, th] = TABS[n % 5]
+        w ??= tw
+        h ??= th
+        at(x, y, rot, 1 + sq * 0.5, 1 - sq, () => {
+          if (leg > 1) legs(x, w * 0.22, leg, walk, n * 7 + 3)
+          const bob = walk * Math.abs(Math.sin((x / 64) * TAU)) * 2.5,
+            b = -leg - bob,
+            k = Math.min(1, h / 40)
+          pen(
+            [
+              [-w / 2, b],
+              [-w / 2, b - h],
+              [w / 2, b - h],
+              [w / 2, b],
+            ],
+            { close: true, fill: PAPER, seed: n * 5 + 2 },
+          )
+          if (h > 34)
+            pen(
+              [
+                [-w / 2, b - h + 15],
+                [w / 2, b - h + 15],
+              ],
+              { seed: n + 9 },
+            )
+          eyes(0, b - (h > 34 ? (h - 15) * 0.56 : h / 2), {
+            look,
+            shut: shut || 0,
+            r: 3.9 * Math.max(0.6, k),
+            gap: 9,
+          })
+        })
+      }
+      // the one black shape. y = its underside
+      const CAT = [
+        [-50, 0],
+        [-54, -30],
+        [-50, -62],
+        [-47, -92],
+        [-25, -74],
+        [25, -74],
+        [47, -92],
+        [50, -62],
+        [54, -30],
+        [50, 0],
+      ]
+      function cat(
+        x,
+        y,
+        { sq = 0, walk = 0, leg = 0, look = [0, 0], shut = 0, rot = 0, tail = 0, ear = 0 } = {},
+      ) {
+        at(x, y, rot, 1 + sq * 0.5, 1 - sq, () => {
+          if (leg > 1) legs(x, 16, leg, walk, 40)
+          const b = -leg
+          g.translate(0, b)
+          if (tail !== null)
+            pen(
+              [
+                [46, -8],
+                [66, -6],
+                [76, -20 + tail * 5],
+                [74 + tail * 7, -42],
+              ],
+              { w: 8, seed: 8 },
+            )
+          pen(
+            CAT.map(([a, c], i) => (i === 3 || i === 6 ? [a, c + ear] : [a, c])),
+            { close: true, fill: INK, w: 6, seed: 6 },
+          )
+          eyes(0, -40, { gap: 17, r: 5.5, look, shut, col: PAPER })
+        })
+      }
+      const ground = (a = L, b = R, y = 0) =>
+        pen(
+          [
+            [a, y],
+            [b, y],
+          ],
+          { seed: 77, shake: 0.9 },
+        )
+      const blink = (t, ...at) => (at.some((a) => t > a && t < a + 0.13) ? 0.6 : 0)
+      const point = (a, b) => {
+        const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          m = Math.min(1, d / 60)
+        return [((b[0] - a[0]) / d) * m, ((b[1] - a[1]) / d) * m]
+      }
+
+      /* ---------- four loops. Each is a pure function of time ---------- */
+      const DIR = [
+        {
+          name: 'Lap',
+          T: 11.5,
+          still: 6.8,
+          draw(t) {
+            ground()
+            const X = [-78, 4, 84],
+              leave = ease(8.7, 9.15, t),
+              off = t > 9.05 ? ((t - 9.05) ** 1.35 * (R + 130)) / 2.45 ** 1.35 : 0,
+              hit = 5.05,
+              flat = t < hit ? 0 : clamp(1 - Math.exp(-(t - hit) * 26))
+            const cx0 = lerp(L - 90, -185, 1 - (1 - ramp(3, 4.35, t)) ** 1.6),
+              ju = ramp(4.6, hit, t),
+              top = 62
+            if (!flat)
+              for (const i of [2, 1, 0]) {
+                const a = 0.1 + (2 - i) * 0.62,
+                  d = 2 - i * 0.12,
+                  u = ramp(a, a + d, t),
+                  e = 1 - (1 - u) ** 1.5,
+                  x = lerp(L - 60 - (2 - i) * 20, X[i], e),
+                  scared = ease(4.2, 4.6, t)
+                tab(i, x, 0, {
+                  walk: u > 0 && u < 1 ? 1 - ramp(0.88, 1, u) : 0,
+                  look:
+                    t > 3.1
+                      ? point([x, -60], [lerp(cx0, 0, ju), -40 - 150 * Math.sin(ju * Math.PI)])
+                      : [u < 1 ? 1 : Math.sin(t * 2 + i) > 0.3 ? 0.7 : -0.3, 0],
+                  sq: scared * 0.13 + Math.sin(t * 46 + i) * 0.012 * scared,
+                  shut: blink(t, 2.7 + i * 0.13),
+                })
+              }
+            else {
+              const leg = 22 * leave,
+                b = wob(t - hit, 24, 6) * 0.5,
+                wk = off ? 1 : 0,
+                bob = wk * Math.abs(Math.sin((off / 64) * TAU)) * 2.5
+              for (const i of [0, 1, 2]) {
+                const w = [138, 120, 128][i],
+                  th = lerp(TABS[i][1], 15, flat),
+                  x = lerp(X[i], [2, -5, 4][i], flat) + off
+                tab(i, x, -i * 15 * flat - (i ? leg + bob : 0), {
+                  w: lerp(TABS[i][0], w, flat),
+                  h: th,
+                  leg: i ? 0 : leg,
+                  walk: wk,
+                  look: [off ? 0.8 : 0, 0],
+                  shut: blink(t, 6.2 + i * 0.5, 7.6 + i * 0.2),
+                })
+              }
+              cat(off, -46 - leg - bob + 6 * 0, {
+                sq: b + 0.05 + 0.025 * Math.sin((t - hit) * 2.1),
+                shut: t > hit + 0.55 ? 1 : 0,
+                tail: Math.sin(t * 1.7) * 0.8,
+                ear: 0,
+              })
+            }
+            if (!flat && t > 3) {
+              const y = ju > 0 ? -(4 * ju * (1 - ju) * 120 + ju * top) : 0,
+                cr = ease(4.35, 4.58, t) * (ju > 0 ? 0 : 1)
+              cat(lerp(cx0, 0, ju), y, {
+                leg: ju > 0 ? 0 : 24 - cr * 10,
+                walk: t < 4.35 ? 1 - ramp(4.2, 4.35, t) : 0,
+                sq: cr * 0.2 - (ju > 0 ? 0.12 * (1 - ju) : 0),
+                look: [1, ju > 0.4 ? 0.8 : 0],
+                tail: Math.sin(t * 5),
+              })
+            }
+          },
+          line: 'A cat on a stack of tabs.',
+          why: 'The black shape is Linkly, the lines are everything you left open. Quiet, and it says fewer tabs without a word.',
+          mark(t) {
+            const b = Math.sin(t * 2) * 0.8
+            return `<g transform="translate(0 ${-b * 0.4})"><path d="M10 40C8 30 11 22 11 10L23 17.500H41L53 10C53 22 56 30 54 40Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>${shutEyes(32, 30, 10)}</g><path d="M6 50H58M10 59H54" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>`
+          },
+        },
+
+        {
+          name: 'Box',
+          T: 13,
+          still: 0.3,
+          draw(t) {
+            const P = 2.6,
+              n = Math.floor(t / P),
+              u = t - n * P,
+              Y = -158,
+              E = 66,
+              p = 80,
+              X = (k) => E - 38 - k * p,
+              shift = ease(1.12, 1.55, u),
+              id = (k) => (((n - k) % 5) + 5) % 5,
+              bx = E + 78
+            ground()
+            pen(
+              [
+                [L, Y],
+                [E, Y],
+              ],
+              { seed: 31 },
+            )
+            pen(
+              [
+                [E - 30, Y + 2],
+                [E - 30, Y + 30],
+                [E - 62, Y + 2],
+              ],
+              { seed: 32 },
+            )
+            const f = u - 1.5,
+              fall = f > 0,
+              fly = 0.457,
+              land = 1.5 + fly
+            // the one at the edge
+            {
+              const x = X(-shift)
+              if (!fall)
+                tab(id(3), x, Y, {
+                  rot: ease(1.3, 1.5, u) * 0.35,
+                  look: u < 0.75 ? [0.2, 0.5] : [-0.8, 0],
+                  shut: blink(u, 0.4),
+                })
+              else if (u < land + 0.12) {
+                const y = Y - 250 * f + 950 * f * f,
+                  k = ramp(0, fly, f)
+                g.save()
+                g.beginPath()
+                g.rect(L, -900, R - L, 900 - 70)
+                g.clip()
+                tab(id(3), lerp(X(-1), bx, k), y, {
+                  rot: lerp(0.35, Math.PI, k * k * (3 - 2 * k)),
+                  look: [0, 1],
+                })
+                g.restore()
+              }
+            }
+            for (const k of [1, 2])
+              tab(id(3 - k), X(k - shift), Y, {
+                walk: 0,
+                sq: Math.sin(ramp(1.05 + k * 0, 1.4, u) * Math.PI) * 0.07,
+                look: u > 1 && u < 1.6 ? [-0.8, 0] : u > 1.6 && u < 2.3 ? [0.9, 0.5] : [0.3, 0],
+                shut: blink(u, 0.9 + k * 0.25, 2.2),
+              })
+            {
+              const s = X(3),
+                e = 1 - (1 - ramp(0, 1.12, u)) ** 1.25,
+                x = lerp(L - 50, s, e) + shift * p
+              tab(id(0), x, Y, {
+                walk: u < 1.6 ? 1 - ramp(1.45, 1.6, u) : 0,
+                look: [1, 0],
+                rot: u > 1 ? 0.05 * Math.sin(ramp(1, 1.6, u) * Math.PI) : 0,
+              })
+            }
+            const q = wob(u - land, 26, 6) * 0.34,
+              open = ease(1.1, 1.4, u) * (1 - ease(land + 0.05, land + 0.3, u)),
+              fl = lerp(0, 1, open) + wob(u - land - 0.1, 30, 6) * 0.5
+            at(bx, 0, 0, 1 + q * 0.5, 1 - q, () => {
+              for (const s of [-1, 1])
+                pen(
+                  [
+                    [s * 46, -74],
+                    [s * lerp(40, 72, fl), lerp(-104, -92, fl)],
+                    [s * lerp(14, 46, fl) * 1, -75],
+                  ],
+                  { close: true, fill: INK, w: 6, seed: 50 + s },
+                )
+              pen(
+                [
+                  [-50, -3],
+                  [-50, -76],
+                  [50, -76],
+                  [50, -3],
+                ],
+                { close: true, fill: INK, w: 6, seed: 52 },
+              )
+              eyes(0, -42, {
+                gap: 17,
+                r: 5.5,
+                col: PAPER,
+                look: u < land ? [-0.7, -1] : [0, 0.2],
+                shut: u > land && u < land + 0.55 ? 1 : blink(u, 0.5),
+              })
+            })
+          },
+          line: 'A box that is also a cat.',
+          why: 'Two open flaps make the ears. Anything that falls off your tab bar lands in it. The flaps can lift when something new comes in.',
+          mark(t) {
+            const f = Math.max(0, Math.sin(t * 1.57)) ** 6
+            return `<path d="M11 24L${lerp(13, 5, f)} ${lerp(6, 11, f)}L${lerp(28, 25, f)} 24M53 24L${lerp(51, 59, f)} ${lerp(6, 11, f)}L${lerp(36, 39, f)} 24M10 24H54V56H10Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>${openEyes(32, 39, 10)}`
+          },
+        },
+
+        {
+          name: 'Peek',
+          T: 9,
+          still: 0.5,
+          draw(t) {
+            const stop = -95,
+              go = 62,
+              x =
+                t < 2
+                  ? lerp(L - 60, stop, 1 - (1 - t / 2) ** 1.4)
+                  : t < 3.7
+                    ? stop
+                    : lerp(stop, go, ease(3.7, 5.2, t)),
+              walk =
+                t < 2
+                  ? 1 - ramp(1.85, 2, t)
+                  : t > 3.7 && t < 5.2
+                    ? ramp(3.7, 3.85, t) * (1 - ramp(5.05, 5.2, t))
+                    : 0
+            const hide = ease(1.75, 1.95, t) * (1 - ease(3.9, 4.5, t)),
+              pull = ramp(5.95, 6.25, t) ** 2,
+              down = ease(6.2, 6.45, t),
+              back = ease(6.9, 7.4, t),
+              up = lerp(80 - hide * 100, -30, down * (1 - back)) + back * 0,
+              reach = ease(5.25, 5.6, t),
+              n = 0
+            g.save()
+            g.beginPath()
+            g.rect(L, -900, R - L, 900)
+            g.clip()
+            cat(-20, 92 - up + (up < 0 ? 20 : 0), {
+              look: t > 6.4 ? [0, 0] : point([-20, -40], [x, -60]).map((v) => v * ramp(0, 0.4, t)),
+              shut: t > 7.3 && t < 8.4 ? 1 : blink(t, 0.7, 4.7),
+              tail: null,
+            })
+            if (t < 6.4)
+              tab(n, x, pull * 135, {
+                walk,
+                look:
+                  t < 2
+                    ? [1, 0]
+                    : t < 3.7
+                      ? [Math.sin((t - 2) * 5.5) > 0 ? 1 : -1, 0.1]
+                      : t < 5.5
+                        ? [1, 0]
+                        : [0, -1],
+                shut: blink(t, 2.7),
+                sq: wob(t - 5.78, 26, 7) * 0.25,
+              })
+            if (t > 5.25 && t < 6.45) {
+              const hx = x,
+                hy = lerp(-160, -104, ramp(5.62, 5.78, t) ** 2) + pull * 150,
+                k = reach,
+                A = [24, 10],
+                B = [34, -150 + pull * 150],
+                C = [hx, hy]
+              const m = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)]
+              const pts = []
+              for (let i = 0; i <= 10; i++) {
+                const u = (i / 10) * k
+                pts.push(m(m(A, B, u), m(B, C, u), u))
+              }
+              pen(pts, { w: 21, seed: 5, shake: 1.2 })
+            }
+            g.restore()
+            ground()
+          },
+          line: 'Watching your tabs, so you can stop.',
+          why: 'Two ears and two eyes over the edge of a window. The most alive at small sizes, and it can duck or pop up when there is news.',
+          mark(t) {
+            const y = Math.max(0, Math.sin(t * 1.57)) ** 10 * 13,
+              b = frac(t / 4) > 0.6 && frac(t / 4) < 0.63
+            return `<path d="M14 6H50Q58 6 58 14V50Q58 58 50 58H14Q6 58 6 50V14Q6 6 14 6Z" fill="none" stroke="currentColor" stroke-width="5"/><svg x="8.500" y="8.500" width="47" height="47" viewBox="8.500 8.500 47 47" overflow="hidden"><g transform="translate(0 ${y})"><path d="M16 76V24L25 31H39L48 24V76Z" fill="currentColor" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>${b ? shutEyes(32, 42, 7.5, 0.8) : openEyes(32, 42, 7.5, 3.6)}</g></svg>`
+          },
+        },
+
+        {
+          name: 'Catch',
+          T: 7.5,
+          still: 0.3,
+          draw(t) {
+            ground()
+            const M = [
+                [-205, 0],
+                [-150, 0],
+                [-72, 0],
+                [26, 0],
+                [104, 0],
+                [182, 0],
+              ],
+              TOP = [
+                [-150, -99],
+                [-62, -90],
+                [14, -152],
+                [104, -152],
+                [182, -62],
+                [-150, -116],
+              ],
+              AT = [1, 1.5, 2.02, 2.42, 2.95, 4.95],
+              go = 4.15
+            // dot: ordinary ballistic hops between the letter tops
+            let d,
+              seg = -1
+            const hop = (a, b, t0, t1) => {
+              const D = t1 - t0,
+                s = t - t0,
+                G = 1500,
+                v = (b[1] - a[1] - 0.5 * G * D * D) / D
+              return [lerp(a[0], b[0], s / D), a[1] + v * s + 0.5 * G * s * s]
+            }
+            if (t < AT[0] || t >= AT[5]) d = TOP[0].slice()
+            else if (t >= AT[4] && t < go) d = [TOP[4][0], TOP[4][1] + ease(3.5, 3.95, t) * 12]
+            else if (t >= go) d = hop([TOP[4][0], TOP[4][1] - 8], TOP[5], go, AT[5])
+            else {
+              seg = AT.findIndex((a, i) => t >= a && t < AT[i + 1])
+              d = hop(TOP[seg], TOP[seg + 1], AT[seg], AT[seg + 1])
+            }
+            const hit = [
+                t > AT[5] ? wob(t - AT[5], 24, 6) : 0,
+                wob(t - AT[1], 26, 7),
+                wob(t - AT[2], 26, 7),
+                wob(t - AT[3], 26, 7),
+                wob(t - AT[4], 22, 5),
+              ],
+              wind = ease(3.5, 3.95, t) * (1 - ramp(go - 0.06, go, t)),
+              fling = wob(t - go, 20, 5)
+            const sq = [
+              0,
+              hit[0] * 0.22 +
+                (t < 1 ? ease(0.6, 0.92, t) : Math.exp((1 - t) * 9) * Math.cos((t - 1) * 26)) *
+                  0.16,
+              hit[1] * 0.17,
+              hit[2] * 0.15,
+              hit[3] * 0.14,
+              hit[4] * 0.2 + wind * 0.2 - fling * 0.12,
+            ]
+            const G = {
+              l: [
+                [
+                  [0, 0],
+                  [0, -128],
+                ],
+              ],
+              i: [
+                [
+                  [0, 0],
+                  [0, -84],
+                ],
+              ],
+              n: [
+                [
+                  [-26, 0],
+                  [-26, -78],
+                ],
+                [
+                  [-26, -52],
+                  [-14, -72],
+                  [4, -78],
+                  [20, -70],
+                  [26, -52],
+                  [26, 0],
+                ],
+              ],
+              k: [
+                [
+                  [-22, 0],
+                  [-22, -128],
+                ],
+                [
+                  [26, -80],
+                  [-20, -34],
+                ],
+                [
+                  [-6, -46],
+                  [28, 0],
+                ],
+              ],
+              y: [
+                [
+                  [-30, -80],
+                  [0, -6],
+                ],
+                [
+                  [30, -80],
+                  [-12, 28],
+                ],
+              ],
+            }
+            if (t < AT[0] || t >= AT[5]) {
+              d[1] = -(84 + 22) * (1 - sq[1]) - 10
+            }
+            ;[...'linkly'].forEach((c, i) =>
+              at(
+                M[i][0],
+                0,
+                i === 5 ? wind * 0.16 - fling * 0.14 : 0,
+                1 + sq[i] * 0.5,
+                1 - sq[i],
+                () => G[c].forEach((p, j) => pen(p, { w: 17, seed: i * 9 + j, shake: 1.3 })),
+              ),
+            )
+            g.beginPath()
+            g.arc(d[0], d[1], 12, 0, TAU)
+            g.fillStyle = INK
+            g.fill()
+          },
+          line: 'The y catches what gets away.',
+          why: 'The name itself is the animation: the dot escapes and never hits the floor. Alone, the y is a small figure with its arms up. No cat in this one.',
+          mark(t) {
+            const u = frac(t / 2.6),
+              h = u < 0.3 ? Math.sin((u / 0.3) * Math.PI) * 5 : 0,
+              s = u > 0.3 ? wob((u - 0.3) * 2.6, 22, 7) * 3 : 0
+            return `<path d="M12 ${22 + s}L32 ${46 + s * 0.4}M52 ${22 + s}L27 61" fill="none" stroke="currentColor" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="${17 - h * 1.6 + s}" r="8.500" fill="currentColor"/>`
+          },
+        },
+      ]
+      function openEyes(x, y, gap, r = 4.2) {
+        return `<circle cx="${x - gap}" cy="${y}" r="${r}" fill="var(--hole)"/><circle cx="${x + gap}" cy="${y}" r="${r}" fill="var(--hole)"/>`
+      }
+      function shutEyes(x, y, gap, k = 1) {
+        return [-1, 1]
+          .map(
+            (s) =>
+              `<path d="M${x + s * gap - 5 * k} ${y - 1}q${5 * k} ${6.5 * k} ${10 * k} 0" fill="none" stroke="var(--hole)" stroke-width="${3.6 * k}" stroke-linecap="round"/>`,
+          )
+          .join('')
+      }
+
+      /* ---------- page ---------- */
+      let cur = DIR.find((d) => '#' + d.name.toLowerCase() === location.hash) || DIR[0],
+        T = 0,
+        last = 0,
+        rate = 1,
+        seen = true
+      const svg = (d, px, t = 0) =>
+        `<svg width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true">${d.mark(t)}</svg>`
+      function layout() {
+        const h = $('.hero').getBoundingClientRect(),
+          c = $('.copy').getBoundingClientRect(),
+          dpr = Math.min(2, devicePixelRatio || 1)
+        W = h.width
+        H = h.height
+        cv.width = W * dpr
+        cv.height = H * dpr
+        cv.dpr = dpr
+        S = clamp(Math.min(W / 600, (c.top - h.top - 90) / 330), 0.45, 1.35)
+        GX = W / 2
+        GY = c.top - h.top - 44 * S
+        L = -W / 2 / S
+        R = W / 2 / S
+        const s = getComputedStyle(document.documentElement)
+        INK = s.getPropertyValue('--ink').trim()
+        PAPER = s.getPropertyValue('--canvas').trim()
+        paint()
+      }
+      function paint() {
+        const k = cv.dpr * S
+        g.setTransform(1, 0, 0, 1, 0, 0)
+        g.clearRect(0, 0, cv.width, cv.height)
+        g.setTransform(k, 0, 0, k, GX * cv.dpr, GY * cv.dpr)
+        g.lineCap = g.lineJoin = 'round'
+        cur.draw(reduce.matches ? cur.still : T % cur.T)
+      }
+      function show(d) {
+        cur = d
+        T = 0
+        history.replaceState(0, '', '#' + d.name.toLowerCase())
+        document
+          .querySelectorAll('[data-i]')
+          .forEach((b) => b.setAttribute('aria-pressed', DIR[b.dataset.i] === d))
+        document
+          .querySelectorAll('[data-mark]')
+          .forEach((e) => (e.innerHTML = svg(d, e.dataset.mark)))
+        $('#big').innerHTML = svg(d, 400)
+        $('#line').textContent = d.line
+        $('#why').textContent = d.why
+        paint()
+      }
+      $('#nav').innerHTML =
+        DIR.map((d, i) => `<button data-i="${i}">${svg(d, 24)}${d.name}</button>`).join('') +
+        '<output></output><button id="theme">Dark</button>'
+      $('#nav').onclick = (e) => {
+        const b = e.target.closest('button')
+        if (!b) return
+        if (b.dataset.i) show(DIR[b.dataset.i])
+        else {
+          const k = document.documentElement.dataset.theme !== 'dark'
+          document.documentElement.dataset.theme = k ? 'dark' : ''
+          b.textContent = k ? 'Light' : 'Dark'
+          layout()
+        }
+      }
+      addEventListener('keydown', (e) => {
+        if (!e.target.matches('input') && DIR[e.key - 1]) show(DIR[e.key - 1])
+      })
+      new ResizeObserver(layout).observe($('.hero'))
+      new IntersectionObserver(([e]) => (seen = e.isIntersecting)).observe(cv)
+      layout()
+      show(cur)
+      document.fonts.ready.then(layout)
+      reduce.onchange = paint
+      requestAnimationFrame(function f(n) {
+        const dt = Math.min(0.05, (n - last) / 1000)
+        last = n
+        if (rate && !reduce.matches) {
+          T += dt * rate
+          if (seen) paint()
+          else $('#big svg').innerHTML = cur.mark(T)
+          if (scrollY > 40) $('#big svg').innerHTML = cur.mark(T)
+        }
+        requestAnimationFrame(f)
+      })
+    </script>
+  </body>
+</html>

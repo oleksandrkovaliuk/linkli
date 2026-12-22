@@ -10,8 +10,14 @@ import {
 } from '@hugeicons/core-free-icons'
 import type { FunctionReturnType } from 'convex/server'
 import { createMenuController } from '@linkly/ui/web/menu'
+import { createHoverCardController } from '@linkly/ui/web/hover-card'
+import { PagePreview, PageThumbnail } from '@/components/preview'
+import { SiteLine } from '@/components/site-line'
+import type { Page } from '@/lib/previews'
+import { pageTitle } from '@/lib/titles'
 import { ItemMenu } from '@/components/item-menu'
 import { ItemRow } from '@/components/item-row'
+import { RowList } from '@/components/row-list'
 import { RowAction, RowActions, RowHints } from '@/components/row-actions'
 import { DockAction, useDockSelection } from '@/shell'
 import { useListKeys } from '@/lib/list-keys'
@@ -24,7 +30,7 @@ import {
   useWatchSavesMutation,
 } from '../api/mutations'
 
-type Save = FunctionReturnType<typeof api.saves.list>[number]
+type Save = FunctionReturnType<typeof api.saves.list>['page'][number]
 
 function watchLabel(save: Save): string | null {
   if (!save.watch) return null
@@ -35,6 +41,7 @@ function watchLabel(save: Save): string | null {
 /** `kept`: links in a collection are kept for reference, so they carry no unread state. */
 export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boolean }) {
   const [menu] = React.useState(() => createMenuController<Save>())
+  const [preview] = React.useState(() => createHoverCardController<Page>())
   const setReadMutation = useSetSavesReadMutation()
   const snoozeMutation = useSnoozeSavesMutation()
   const removeMutation = useRemoveSavesMutation()
@@ -101,23 +108,24 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
   return (
     <>
       <RowHints>
-        <ul className="-mx-2 flex flex-col" onPointerLeave={() => list.setActiveId(null)}>
-          {saves.map((save) => (
+        <RowList groups={[{ items: saves }]} list={list}>
+          {(save) => (
             <ItemRow
-              key={save._id}
               id={save._id}
               url={save.url}
-              title={save.title}
+              title={pageTitle(save)}
+              thumbnail={<PageThumbnail page={save} />}
+              card={{ controller: preview, payload: save }}
               meta={
                 save.watch ? (
-                  <>
-                    {save.host} ·{' '}
+                  <SiteLine url={save.url} host={save.host}>
+                    {' · '}
                     <span className={save.watch.newCount > 0 ? 'text-foreground' : undefined}>
                       {watchLabel(save)}
                     </span>
-                  </>
+                  </SiteLine>
                 ) : (
-                  save.host
+                  <SiteLine url={save.url} host={save.host} />
                 )
               }
               time={shortAgo(save.created_at)}
@@ -127,6 +135,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
               onActivate={() => list.setActiveId(save._id)}
               onOpen={() => setReadMutation.mutate({ ids: [save._id], read: true })}
               onToggleSelect={() => list.toggle(save._id)}
+              onPaintSelect={() => list.paint(save._id)}
               actions={
                 <RowActions>
                   {kept ? null : (
@@ -161,9 +170,10 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
                 </RowActions>
               }
             />
-          ))}
-        </ul>
+          )}
+        </RowList>
       </RowHints>
+      <PagePreview controller={preview} />
       <ItemMenu
         controller={menu}
         saveLabel="Move to Read later"

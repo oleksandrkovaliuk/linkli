@@ -1,15 +1,22 @@
 import * as React from 'react'
-import { useAuth, useSignIn, useSignUp } from '@clerk/react'
+import { useSignIn, useSignUp } from '@clerk/react'
 import { Button } from '@linkly/ui/web/button'
 import { Input } from '@linkly/ui/web/input'
 import { OTPInput, OTPInputGroup, OTPInputSlot } from '@linkly/ui/web/otp-input'
 import { Spinner } from '@linkly/ui/web/spinner'
-import { createFileRoute, Navigate } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
+import { requireSignedOut } from '@/lib/auth-gate'
+import { AppPending } from '@/shell/app-pending'
 import { AuthFrame } from '../components/auth-frame'
+import { OrDivider, SignInHeader } from '../components/auth-layout'
 import { GoogleMark } from '../components/google-mark'
-import { goHome } from '../lib/finish'
+import { expectApp, goHome } from '../lib/finish'
 
 export const Route = createFileRoute('/sign-in/$')({
+  beforeLoad: requireSignedOut,
+  pendingMs: 0,
+  pendingMinMs: 0,
+  pendingComponent: AppPending,
   component: SignInPage,
 })
 
@@ -25,7 +32,6 @@ function errorCode(error: { code?: string; errors?: Array<{ code: string }> }): 
 }
 
 function SignInPage() {
-  const { isSignedIn } = useAuth()
   const { signIn, errors: signInErrors } = useSignIn()
   const { signUp, errors: signUpErrors } = useSignUp()
   const [step, setStep] = React.useState<Step>({ name: 'email' })
@@ -41,8 +47,6 @@ function SignInPage() {
     const timer = window.setTimeout(() => setResendIn((s) => s - 1), 1000)
     return () => window.clearTimeout(timer)
   }, [resendIn])
-
-  if (isSignedIn) return <Navigate to="/" />
 
   const fieldError =
     step.name === 'code'
@@ -122,6 +126,7 @@ function SignInPage() {
 
   function withGoogle() {
     startTransition(async () => {
+      expectApp()
       const { error } = await signIn.sso({
         strategy: 'oauth_google',
         redirectUrl: '/',
@@ -139,13 +144,10 @@ function SignInPage() {
   }
 
   return (
-    <AuthFrame>
+    <AuthFrame sent={step.name === 'code'}>
       {step.name === 'email' ? (
         <div className="flex flex-col gap-8">
-          <header className="flex flex-col gap-2">
-            <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">Sign in</h2>
-            <p className="text-muted-foreground">New here? The same steps create your account.</p>
-          </header>
+          <SignInHeader />
           <form onSubmit={onEmail} className="flex flex-col gap-3">
             <Input
               autoFocus
@@ -164,9 +166,7 @@ function SignInPage() {
               Continue with email
             </Button>
           </form>
-          <div className="text-faint flex items-center gap-3 text-xs">
-            <span className="bg-border h-px flex-1" /> or <span className="bg-border h-px flex-1" />
-          </div>
+          <OrDivider />
           <Button variant="outline" size="lg" onClick={withGoogle} disabled={pending}>
             <GoogleMark /> Continue with Google
           </Button>

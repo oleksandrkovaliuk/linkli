@@ -31,9 +31,12 @@ function tag(block: string, name: string): string | undefined {
 }
 
 function attr(block: string, name: string, attribute: string, where?: RegExp): string | undefined {
-  for (const match of block.matchAll(new RegExp(`<${name}\\b[^>]*>`, 'gi'))) {
+  for (const match of block.matchAll(new RegExp(`<${name}\\b(?:"[^"]*"|'[^']*'|[^>"'])*>`, 'gi'))) {
     if (where && !where.test(match[0])) continue
-    const value = match[0].match(new RegExp(`${attribute}\\s*=\\s*["']([^"']+)["']`, 'i'))?.[1]
+    // A value may hold the other kind of quote: content="Let's go".
+    const value = match[0].match(
+      new RegExp(`\\s${attribute}\\s*=\\s*(["'])([\\s\\S]+?)\\1`, 'i'),
+    )?.[2]
     if (value) return decode(value)
   }
   return undefined
@@ -94,6 +97,59 @@ export function pageTitle(html: string): string | undefined {
 
 export function articleTitle(html: string): string | undefined {
   return attr(html, 'meta', 'content', /property=["']og:title["']/i) || tag(html, 'title')
+}
+
+export type PagePreview = { description?: string; image?: string; video?: string }
+
+/** What a page says about itself for link previews. */
+export function pagePreview(html: string, base: string): PagePreview {
+  const meta = (name: string) =>
+    attr(html, 'meta', 'content', new RegExp(`(?:property|name)=["']${name}["']`, 'i'))
+  const video = videoObject(html)
+  return {
+    description: (meta('og:description') || meta('description'))?.slice(0, 300),
+    // Galleries often share one og:image across the site, while the video's still is the page's own.
+    image: webUrl(
+      video?.image || meta('og:image') || meta('og:image:url') || meta('twitter:image'),
+      base,
+    ),
+    video: webUrl(video?.file, base),
+  }
+}
+
+function webUrl(value: string | undefined, base: string): string | undefined {
+  if (!value || !URL.canParse(value, base)) return undefined
+  const url = new URL(value, base)
+  return /^https?:$/.test(url.protocol) ? url.toString() : undefined
+}
+
+/** The page's main video, from its schema.org data. */
+function videoObject(html: string): { image?: string; file?: string } | undefined {
+  const scripts = html.matchAll(
+    /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+  )
+  for (const [, json] of scripts) {
+    let queue: unknown[]
+    try {
+      queue = [JSON.parse(json!)]
+    } catch {
+      continue
+    }
+    while (queue.length > 0) {
+      const node = queue.shift()
+      if (typeof node !== 'object' || node === null) continue
+      if ('@type' in node && [node['@type']].flat().includes('VideoObject')) {
+        const { thumbnailUrl, contentUrl } = node as Record<string, unknown>
+        const [image, file] = [[thumbnailUrl].flat()[0], [contentUrl].flat()[0]]
+        return {
+          image: typeof image === 'string' ? image : undefined,
+          file: typeof file === 'string' && /\.(mp4|webm)(\?|$)/i.test(file) ? file : undefined,
+        }
+      }
+      queue.push(...Object.values(node))
+    }
+  }
+  return undefined
 }
 
 export function visibleText(html: string): string {

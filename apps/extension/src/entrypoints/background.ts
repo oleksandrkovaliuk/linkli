@@ -6,25 +6,46 @@ import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
 import { describeError } from '@/lib/convex-errors'
 import { clerkPublishableKey, clerkSyncHost, convexUrl, webUrl } from '@/lib/env'
-import type { ExtensionMessage, OverlayPush, OverlayState, SaveResult } from '@/lib/messages'
+import {
+  CACHE_KEY,
+  type CreateResult,
+  type ExtensionMessage,
+  type OverlayPush,
+  type OverlayState,
+  type SaveResult,
+  type ToggleReply,
+} from '@/lib/messages'
 import { closableTabs, isSavable } from '@/lib/tabs'
 
-const CACHE_KEY = 'linkly:overlay-state'
 const OVERLAY_SCRIPT = '/content-scripts/overlay.js'
 
 const convex = new ConvexHttpClient(convexUrl)
-let clerk: ReturnType<typeof createClerkClient> | null = null
-let synced = false
-
-/** One Clerk client per worker: creating it is the slow part, tokens are cached inside it. */
-async function convexToken() {
-  clerk ??= createClerkClient({
+const makeClerk = () =>
+  createClerkClient({
     publishableKey: clerkPublishableKey,
     syncHost: clerkSyncHost,
     background: true,
   })
-  const client = await clerk
-  return (await client.session?.getToken({ template: 'convex' })) ?? null
+let clerk: ReturnType<typeof makeClerk> | null = null
+let synced = false
+/** Collections made here so far, so a list fetched before one was made is never shown after it. */
+let created = 0
+
+/**
+ * One Clerk client per worker while signed in: creating it is the slow part and it caches tokens.
+ * Signed out (or failed), it's dropped so the next call reads the web app's session again.
+ */
+async function convexToken() {
+  clerk ??= makeClerk()
+  try {
+    const client = await clerk
+    const token = (await client?.session?.getToken({ template: 'convex' })) ?? null
+    if (!token) clerk = null
+    return token
+  } catch (error) {
+    clerk = null
+    throw error
+  }
 }
 
 async function authorize() {
@@ -40,7 +61,13 @@ async function authorize() {
 async function readCache(): Promise<OverlayState> {
   const stored = (await browser.storage.local.get(CACHE_KEY))[CACHE_KEY] as OverlayState | undefined
   return (
-    stored ?? { signedIn: null, collections: [], collectionId: null, shortcut: '', closableCount: 0 }
+    stored ?? {
+      signedIn: null,
+      collections: [],
+      collectionId: null,
+      shortcut: '',
+      closableCount: 0,
+    }
   )
 }
 
@@ -61,11 +88,17 @@ async function liveExtras(windowId: number | undefined) {
 
 /** Fetch fresh collections and sign-in state, store them, and push them to the overlay. */
 async function refresh(tabId: number | undefined, windowId: number | undefined) {
-  const cached = await readCache()
   let next: OverlayState
   try {
     await authorize()
-    const collections = await convex.query(api.collections.list, {})
+    let before = created
+    let collections = await convex.query(api.collections.list, {})
+    while (before !== created) {
+      before = created
+      collections = await convex.query(api.collections.list, {})
+    }
+    // Read only now: a box may have been picked while the list was on its way.
+    const cached = await readCache()
     next = {
       ...cached,
       signedIn: true,
@@ -79,8 +112,15 @@ async function refresh(tabId: number | undefined, windowId: number | undefined) 
     if (next.collectionId && !next.collections.some((c) => c.id === next.collectionId)) {
       next.collectionId = null
     }
-  } catch {
-    next = { ...cached, signedIn: false }
+  } catch (error) {
+    // No dev-browser cookie means the web app was never signed in on this browser.
+    const signedOut =
+      error instanceof Error &&
+      (error.message === 'signed-out' || error.message.includes('authenticate this browser'))
+    console.warn('[linkly] refresh:', signedOut ? 'no Clerk session found on the web app' : error)
+    // Only a missing session means signed out; a network or Clerk hiccup keeps what we knew.
+    const cached = await readCache()
+    next = { ...cached, signedIn: signedOut ? false : cached.signedIn }
   }
   next = { ...next, ...(await liveExtras(windowId)) }
   await writeCache(next)
@@ -93,21 +133,53 @@ async function refresh(tabId: number | undefined, windowId: number | undefined) 
 async function save(url: string, title: string, collectionId: string | null): Promise<SaveResult> {
   try {
     await authorize()
-    await convex.mutation(api.saves.save, {
+    const saveId = await convex.mutation(api.saves.save, {
       url,
       title,
       collectionId: (collectionId ?? undefined) as Id<'collections'> | undefined,
     })
-    return { ok: true, message: await savedLabel(collectionId) }
+    return { ok: true, message: `Saved to ${await collectionName(collectionId)}`, saveId }
   } catch (error) {
+    if (error instanceof Error && error.message === 'signed-out')
+      return { ok: false, message: 'Sign in to Linkly to save' }
     return { ok: false, message: describeError(error) }
   }
 }
 
-async function savedLabel(collectionId: string | null) {
+/** Makes a collection and picks it. */
+async function createCollection(name: string): Promise<CreateResult> {
+  try {
+    await authorize()
+    const id = await convex.mutation(api.collections.create, { name })
+    created++
+    const collection = { id, name: name.trim(), count: 0, hosts: [] }
+    const cached = await readCache()
+    await writeCache({
+      ...cached,
+      collections: [...cached.collections.filter((c) => c.id !== id), collection],
+      collectionId: id,
+    })
+    return { ok: true, collection }
+  } catch (error) {
+    if (error instanceof Error && error.message === 'signed-out')
+      return { ok: false, message: 'Sign in to Linkly first' }
+    return { ok: false, message: describeError(error) }
+  }
+}
+
+async function undoSave(saveId: string): Promise<string> {
+  try {
+    await authorize()
+    const done = await convex.mutation(api.undo.last, { about: saveId })
+    return done?.undone ? 'Undone' : 'Nothing to undo'
+  } catch (error) {
+    return describeError(error)
+  }
+}
+
+async function collectionName(collectionId: string | null) {
   const { collections } = await readCache()
-  const name = collections.find((c) => c.id === collectionId)?.name
-  return `Saved to ${name ?? 'Read later'}`
+  return collections.find((c) => c.id === collectionId)?.name ?? 'Read later'
 }
 
 async function saveWindow(windowId: number, collectionId: string | null): Promise<SaveResult> {
@@ -118,6 +190,7 @@ async function saveWindow(windowId: number, collectionId: string | null): Promis
     await convex.mutation(api.saves.saveMany, {
       tabs: tabs.map(({ url, title }) => ({ url, title })),
       collectionId: (collectionId ?? undefined) as Id<'collections'> | undefined,
+      closed: true,
     })
     const fresh = await browser.tabs.create({ windowId, active: false })
     await browser.tabs.remove(tabs.map((t) => t.id))
@@ -128,37 +201,56 @@ async function saveWindow(windowId: number, collectionId: string | null): Promis
   }
 }
 
-async function flashBadge(tabId: number | undefined, text: string) {
+const DEFAULT_TITLE = 'Save to Linkly'
+
+/** A short badge, with the reason in the icon's tooltip while it shows. */
+async function flashBadge(tabId: number | undefined, text: string, title = DEFAULT_TITLE) {
   await browser.action.setBadgeBackgroundColor({ color: '#111111' })
   await browser.action.setBadgeTextColor?.({ color: '#ffffff' })
   await browser.action.setBadgeText({ text, tabId })
-  setTimeout(() => void browser.action.setBadgeText({ text: '', tabId }), 1600)
+  await browser.action.setTitle({ title, tabId })
+  setTimeout(() => {
+    void browser.action.setBadgeText({ text: '', tabId })
+    void browser.action.setTitle({ title: DEFAULT_TITLE, tabId })
+  }, 2400)
 }
 
-/** Open the overlay, or, when it is already open, tell it to save (press the shortcut twice). */
-async function toggleOverlay(tab: { id?: number; url?: string } | undefined) {
+/**
+ * The shortcut and the icon open the card. With it open, the shortcut saves (or swaps the saved
+ * pill for a fresh card) and the icon closes it.
+ */
+async function toggleOverlay(
+  tab: { id?: number; url?: string; title?: string } | undefined,
+  via: 'shortcut' | 'icon',
+) {
   const target = tab ?? (await browser.tabs.query({ active: true, currentWindow: true }))[0]
   if (target?.id === undefined) return
-  if (!isSavable(target.url)) return flashBadge(target.id, '–')
-  const push: OverlayPush = { type: 'overlay:toggle' }
-  const alive = await browser.tabs
-    .sendMessage(target.id, push)
-    .then(() => true)
-    .catch(() => false)
-  if (alive) return
+  // Browser pages (new tab, settings, extensions) can't be saved or drawn on.
+  if (!isSavable(target.url))
+    return flashBadge(target.id, '–', 'Linkly works on web pages, not browser pages like this one')
+  const push: OverlayPush = { type: 'overlay:toggle', via }
+  const reply = (await browser.tabs.sendMessage(target.id, push).catch(() => undefined)) as
+    | ToggleReply
+    | undefined
+  if (reply === 'handled') return
+  // Closed or not injected yet: either way this press opens the card.
+  if (reply === 'closed') {
+    await browser.tabs.sendMessage(target.id, { type: 'overlay:mount' } satisfies OverlayPush)
+    return
+  }
   try {
     await browser.scripting.executeScript({ target: { tabId: target.id }, files: [OVERLAY_SCRIPT] })
   } catch (error) {
     console.error(error)
-    await flashBadge(target.id, '–')
+    await flashBadge(target.id, '–', 'This page blocks extensions, so Linkly can’t open here')
   }
 }
 
 export default defineBackground(() => {
   browser.commands.onCommand.addListener((command, tab) => {
-    if (command === 'open-linkly') void toggleOverlay(tab)
+    if (command === 'open-linkly') void toggleOverlay(tab, 'shortcut')
   })
-  browser.action.onClicked.addListener((tab) => void toggleOverlay(tab))
+  browser.action.onClicked.addListener((tab) => void toggleOverlay(tab, 'icon'))
   // Warm the cache so the first open of the day is instant too.
   browser.runtime.onStartup.addListener(() => void refresh(undefined, undefined))
   browser.runtime.onInstalled.addListener(() => void refresh(undefined, undefined))
@@ -179,10 +271,17 @@ export default defineBackground(() => {
         )
       case 'overlay:save':
         return save(message.url, message.title, message.collectionId)
+      case 'overlay:undo':
+        return undoSave(message.saveId)
+      case 'overlay:create-collection':
+        return createCollection(message.name)
       case 'overlay:save-window':
         return windowId === undefined
           ? Promise.resolve({ ok: false, message: 'No window' })
           : saveWindow(windowId, message.collectionId)
+      case 'overlay:shortcuts':
+        // Chrome only lets the user change a shortcut, so take them to the page for it.
+        return browser.tabs.create({ url: 'chrome://extensions/shortcuts' }).then(() => undefined)
       case 'overlay:open-app':
         return browser.tabs.create({ url: webUrl }).then(() => undefined)
       default:

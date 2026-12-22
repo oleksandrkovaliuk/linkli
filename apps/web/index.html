@@ -18,7 +18,40 @@
     </script>
   </head>
   <body>
+    <!-- What shows before JavaScript loads: the app's frame, or the sign-in page if nobody is signed in. -->
+    <div
+      id="boot"
+      aria-hidden="true"
+      inert
+      style="position: fixed; inset: 0; z-index: 2147483647; pointer-events: none; overflow: hidden"
+    ></div>
+    <template id="boot-app"><!--app-shell--></template>
+    <template id="boot-sign-in"><!--sign-in-shell--></template>
     <div id="root"></div>
+    <script>
+      ;(() => {
+        const { pathname } = location
+        const callback = /^\/sso-callback(\/|$)/.test(pathname)
+        const auth = /^\/sign-in(\/|$)/.test(pathname)
+        const entering = !auth && sessionStorage.getItem('linkly-entering')
+        if (!callback) sessionStorage.removeItem('linkly-entering')
+        const signedIn = callback || entering || /(?:^|; )__client_uat=[1-9]/.test(document.cookie)
+        const boot = document.getElementById('boot')
+        const templates = document.querySelectorAll('#boot-app, #boot-sign-in')
+        boot.append(templates[signedIn ? 0 : 1].content.cloneNode(true))
+        for (const template of templates) template.remove()
+        if (!signedIn) return
+
+        const path = callback || auth ? '/' : pathname
+        const section = '/' + path.split('/')[1]
+        for (const item of boot.querySelectorAll(`[data-nav="${CSS.escape(section)}"]`)) {
+          item.dataset.status = 'active'
+          if (path === section && item.textContent)
+            boot.querySelector('[data-title]').textContent = item.textContent
+        }
+        if (section === '/collections') boot.querySelector('[data-rows]').remove()
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

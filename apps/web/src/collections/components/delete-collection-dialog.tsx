@@ -13,6 +13,12 @@ import { useRemoveCollectionMutation } from '../api/mutations'
 
 export type DeleteTarget = { id: Id<'collections'>; name: string; count: number }
 
+/** Collections are counted up to 100. */
+function linksIn(count: number): string {
+  if (count >= 100) return 'All links in it move'
+  return count === 1 ? 'The link in it moves' : `The ${count} links in it move`
+}
+
 /** Always mounted; opens when `target` is set. */
 export function DeleteCollectionDialog({
   target,
@@ -32,7 +38,7 @@ export function DeleteCollectionDialog({
           <AlertDialogDescription>
             {!target || target.count === 0
               ? 'It’s empty, so nothing else is lost.'
-              : `The ${target.count} ${target.count === 1 ? 'link' : 'links'} in it move back to Read later.`}
+              : `${linksIn(target.count)} back to Read later.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

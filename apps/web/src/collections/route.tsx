@@ -1,10 +1,12 @@
 import * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
+import { cn } from '@linkly/ui/cn'
 import { Input } from '@linkly/ui/web/input'
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { EmptyState } from '@/components/empty-state'
-import { Favicon } from '@/components/favicon'
+import { Loading } from '@/components/loading'
+import { PageThumbnail } from '@/components/preview'
 import { PageHeader } from '@/shell'
 import type { Id } from '@linkly/backend/data-model'
 import { useCreateCollectionMutation } from './api/mutations'
@@ -14,16 +16,13 @@ import { DeleteCollectionDialog, type DeleteTarget } from './components/delete-c
 import { collectionsQuery } from './api/queries'
 
 export const Route = createFileRoute('/_app/collections')({
-  loader: ({ context }) => context.queryClient.ensureQueryData(collectionsQuery()),
+  loader: ({ context }) => void context.queryClient.prefetchQuery(collectionsQuery()),
   component: CollectionsPage,
 })
 
 function CollectionsPage() {
-  const { data: collections } = useSuspenseQuery(collectionsQuery())
   const createMutation = useCreateCollectionMutation()
   const [name, setName] = React.useState('')
-  const [editingId, setEditingId] = React.useState<Id<'collections'> | null>(null)
-  const [deleting, setDeleting] = React.useState<DeleteTarget | null>(null)
 
   return (
     <>
@@ -47,31 +46,55 @@ function CollectionsPage() {
           </Button>
         </form>
       </PageHeader>
+      <Loading skeleton={<SampleTiles />}>
+        <Tiles />
+      </Loading>
+    </>
+  )
+}
+
+const gridClass = 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3'
+const tileClass = 'raised flex h-full flex-col gap-4 rounded-[20px] p-2'
+
+function SampleTiles() {
+  return (
+    <ul className={gridClass}>
+      {['A collection', 'Another one', 'A third'].map((name) => (
+        <li key={name} className={tileClass}>
+          <div skullet-block="" className="aspect-[16/9] rounded-[12px]" />
+          <div className="flex h-8 items-center pb-1 pl-2">
+            <span className="font-medium">{name}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Tiles() {
+  const { data: collections } = useSuspenseQuery(collectionsQuery())
+  const [editingId, setEditingId] = React.useState<Id<'collections'> | null>(null)
+  const [deleting, setDeleting] = React.useState<DeleteTarget | null>(null)
+
+  return (
+    <>
       {collections.length === 0 ? (
         <EmptyState title="No collections yet">
           Group saved links by project, topic or trip.
         </EmptyState>
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
+        <ul className={gridClass}>
           {collections.map((collection) => (
             <li key={collection._id} className="group/card relative">
               <Link
                 to="/collections/$collectionId"
                 params={{ collectionId: collection._id }}
-                className="raised flex h-full flex-col gap-4 rounded-[20px] p-2 transition-transform duration-150 active:scale-[.98]"
+                className={cn(tileClass, 'transition-transform duration-150 active:scale-[.98]')}
               >
                 <div className="sunken grid aspect-[16/9] grid-cols-2 gap-1.5 rounded-[12px] p-1.5">
                   {Array.from({ length: 4 }, (_, i) => collection.recent[i]).map((item, i) =>
                     item ? (
-                      <div
-                        key={i}
-                        className="raised flex items-center gap-2 overflow-hidden rounded-[8px] p-2"
-                      >
-                        <Favicon url={`https://${item.host}`} className="size-5 rounded-[5px]" />
-                        <span className="text-muted-foreground truncate text-[11px]">
-                          {item.host}
-                        </span>
-                      </div>
+                      <PageThumbnail key={i} page={item} className="size-full" />
                     ) : (
                       <div
                         key={i}

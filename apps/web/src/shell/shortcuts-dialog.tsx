@@ -31,6 +31,7 @@ const SECTIONS: ReadonlyArray<{ title: string; rows: ReadonlyArray<Row> }> = [
   {
     title: 'App',
     rows: [
+      ['Undo', '⌘ Z'],
       ['Search and jump', '⌘ K'],
       ['Search', '/'],
       ['Follow a site', 'C'],
@@ -44,7 +45,7 @@ export function ShortcutsDialog() {
   const shell = useShell()
   return (
     <Dialog open={shell.panel === 'shortcuts'} onOpenChange={(open) => !open && shell.close()}>
-      <DialogContent instant className="sm:max-w-[560px]">
+      <DialogContent className="sm:max-w-[560px]">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
         </DialogHeader>
@@ -55,10 +56,7 @@ export function ShortcutsDialog() {
               aria-labelledby={`keys-${index}`}
               className={index === 0 ? 'sm:row-span-2' : undefined}
             >
-              <h3
-                id={`keys-${index}`}
-                className="text-faint mb-1.5 text-[11px] font-medium tracking-[0.06em] uppercase"
-              >
+              <h3 id={`keys-${index}`} className="text-faint mb-1.5 text-[11px] font-medium">
                 {section.title}
               </h3>
               <dl className="grid">

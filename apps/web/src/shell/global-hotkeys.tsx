@@ -1,12 +1,15 @@
 import { useNavigate } from '@tanstack/react-router'
 import { useHotkeys } from '@/lib/hotkeys'
+import { useUndo } from '@/lib/undo'
 import { toggleTheme } from '@/lib/theme'
 import { useShell } from './shell-context'
 
 export function GlobalHotkeys() {
   const navigate = useNavigate()
   const shell = useShell()
+  const undo = useUndo()
   useHotkeys({
+    'mod+z': () => undo.mutate({}),
     'mod+k': () => shell.open('command'),
     '/': () => shell.open('command'),
     '?': () => shell.open('shortcuts'),
