@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { discoverFeed, parseFeed, parseSitemap, visibleText, pagePreview } from './feed'
+import {
+  discoverFeed,
+  parseFeed,
+  parseSitemap,
+  parseSitemapIndex,
+  shortHash,
+  underAddress,
+  visibleLines,
+  pagePreview,
+} from './feed'
 
 describe('parseFeed', () => {
   it('reads RSS items', () => {
@@ -25,9 +34,51 @@ describe('parseFeed', () => {
 })
 
 describe('parseSitemap', () => {
-  it('keys entries by url and lastmod so an edit is a new guid', () => {
-    const xml = `<urlset><url><loc>https://a.dev/x</loc><lastmod>2025-01-01</lastmod></url></urlset>`
-    expect(parseSitemap(xml)[0]?.guid).toBe('https://a.dev/x#2025-01-01')
+  it('knows a page by its address, so a new lastmod is not a new page', () => {
+    const at = (day: string) =>
+      parseSitemap(
+        `<urlset><url><loc>https://a.dev/x</loc><lastmod>${day}</lastmod></url></urlset>`,
+      )[0]
+    expect(at('2025-01-01')?.guid).toBe(at('2025-02-01')?.guid)
+    expect(at('2025-01-01')?.publishedAt).toBe(Date.parse('2025-01-01'))
+  })
+})
+
+describe('parseSitemapIndex', () => {
+  it('puts article sitemaps first and skips compressed ones', () => {
+    const child = (name: string, day: string) =>
+      `<sitemap><loc>https://a.dev/${name}</loc><lastmod>${day}</lastmod></sitemap>`
+    const xml = `<sitemapindex>${child('pages.xml', '2026-03-01')}${child('post-1.xml', '2025-01-01')}${child('post-2.xml', '2026-01-01')}${child('old.xml.gz', '2026-01-01')}</sitemapindex>`
+    expect(parseSitemapIndex(xml)).toEqual([
+      'https://a.dev/post-2.xml',
+      'https://a.dev/post-1.xml',
+      'https://a.dev/pages.xml',
+    ])
+  })
+})
+
+describe('underAddress', () => {
+  const entry = (url: string) => ({ url, guid: url, title: url })
+  const site = ['https://a.dev/blog/one', 'https://a.dev/blogroll', 'https://a.dev/about'].map(
+    entry,
+  )
+
+  it('keeps the followed section', () => {
+    expect(underAddress(site, 'https://a.dev/blog').map((e) => e.url)).toEqual([
+      'https://a.dev/blog/one',
+    ])
+  })
+
+  it('keeps everything for the front page or a section the sitemap does not know', () => {
+    expect(underAddress(site, 'https://a.dev')).toHaveLength(3)
+    expect(underAddress(site, 'https://a.dev/journal')).toHaveLength(3)
+  })
+})
+
+describe('shortHash', () => {
+  it('tells 50,000 addresses apart', () => {
+    const hashes = Array.from({ length: 50_000 }, (_, i) => shortHash(`https://a.dev/posts/${i}`))
+    expect(new Set(hashes).size).toBe(50_000)
   })
 })
 
@@ -38,11 +89,16 @@ describe('discoverFeed', () => {
   })
 })
 
-describe('visibleText', () => {
-  it('drops scripts, nav and markup', () => {
-    expect(visibleText('<nav>menu</nav><p>Hello <b>world</b></p><script>x()</script>')).toBe(
-      'Hello world',
-    )
+describe('visibleLines', () => {
+  it('gives each block a line, without scripts, menus and markup', () => {
+    const html = `<head><title>T</title></head><nav>menu</nav><h1>Hello <b>world</b></h1>
+      <ul><li>One</li><li>Two</li></ul><script>x()</script><p>*</p>`
+    expect(visibleLines(html)).toEqual(['Hello world', 'One', 'Two'])
+  })
+
+  it('reads only the main part, with its own header', () => {
+    const html = `<header>Site</header><main><header><h1>Title</h1></header><p>Text</p></main><p>Ad</p>`
+    expect(visibleLines(html)).toEqual(['Title', 'Text'])
   })
 })
 

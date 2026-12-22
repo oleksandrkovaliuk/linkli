@@ -42,7 +42,9 @@ function waitForConvexAuth(): Promise<boolean> {
 function ensureUser(queryClient: QueryClient) {
   synced ??= (async () => {
     const known = await convex.query(api.users.me, {})
-    const sync = convex.mutation(api.users.sync, {})
+    const sync = convex.mutation(api.users.sync, {
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    })
     if (known) sync.catch(() => {})
     else await sync
     return queryClient.ensureQueryData(convexQuery(api.users.me, {}))

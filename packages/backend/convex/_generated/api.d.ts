@@ -11,9 +11,15 @@
 import type * as collections from "../collections.js";
 import type * as crawler from "../crawler.js";
 import type * as crons from "../crons.js";
+import type * as emails from "../emails.js";
+import type * as http from "../http.js";
 import type * as lib_auth from "../lib/auth.js";
+import type * as lib_changes from "../lib/changes.js";
+import type * as lib_email from "../lib/email.js";
 import type * as lib_feed from "../lib/feed.js";
 import type * as lib_follow from "../lib/follow.js";
+import type * as lib_limits from "../lib/limits.js";
+import type * as lib_render from "../lib/render.js";
 import type * as lib_undo from "../lib/undo.js";
 import type * as posts from "../posts.js";
 import type * as previews from "../previews.js";
@@ -32,9 +38,15 @@ declare const fullApi: ApiFromModules<{
   collections: typeof collections;
   crawler: typeof crawler;
   crons: typeof crons;
+  emails: typeof emails;
+  http: typeof http;
   "lib/auth": typeof lib_auth;
+  "lib/changes": typeof lib_changes;
+  "lib/email": typeof lib_email;
   "lib/feed": typeof lib_feed;
   "lib/follow": typeof lib_follow;
+  "lib/limits": typeof lib_limits;
+  "lib/render": typeof lib_render;
   "lib/undo": typeof lib_undo;
   posts: typeof posts;
   previews: typeof previews;
@@ -70,4 +82,7 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+  resend: import("@convex-dev/resend/_generated/component.js").ComponentApi<"resend">;
+};

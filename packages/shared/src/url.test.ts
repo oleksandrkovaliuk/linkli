@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { nextCheckAt } from './cadence'
 import { extractUrls, normalizeUrl, titleOfUrl } from './url'
 
 describe('normalizeUrl', () => {
@@ -34,15 +33,5 @@ describe('titleOfUrl', () => {
     expect(titleOfUrl('https://a.com/caf%C3%A9_notes.html')).toBe('Café notes')
     expect(titleOfUrl('https://www.a.com/100%-off')).toBe('100% off')
     expect(titleOfUrl('https://www.a.com/')).toBe('a.com')
-  })
-})
-
-const SIX_HOURS = 6 * 3_600_000
-
-describe('nextCheckAt', () => {
-  it('doubles the interval per error and caps at 32x', () => {
-    expect(nextCheckAt('rss', 0, 0)).toBe(SIX_HOURS)
-    expect(nextCheckAt('rss', 0, 2)).toBe(4 * SIX_HOURS)
-    expect(nextCheckAt('rss', 0, 99)).toBe(32 * SIX_HOURS)
   })
 })

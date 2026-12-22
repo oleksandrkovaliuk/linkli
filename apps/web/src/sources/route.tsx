@@ -1,7 +1,5 @@
 import { cn } from '@linkly/ui/cn'
 import * as React from 'react'
-import { Delete02Icon, RefreshIcon } from '@hugeicons/core-free-icons'
-import { HugeiconsIcon } from '@hugeicons/react'
 import type { Doc } from '@linkly/backend/data-model'
 import { timeAgo } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
@@ -27,42 +25,24 @@ import { Loading, SampleRows } from '@/components/loading'
 import { PagePreview, PageThumbnail } from '@/components/preview'
 import { SiteLine } from '@/components/site-line'
 import type { Page } from '@/lib/previews'
-import { Hint } from '@/components/hint'
 import { PageHeader, useShell } from '@/shell'
-import {
-  useCheckSourceMutation,
-  useRemoveSourceMutation,
-  useSetSourceMutedMutation,
-} from './api/mutations'
+import { useRemoveSourceMutation, useSetSourceMutedMutation } from './api/mutations'
 import { sourcesQuery } from './api/queries'
-import { WATCH_COPY, WATCH_ORDER } from './watch-copy'
+import { SiteMenu } from './components/site-menu'
+import { groupBySite, type Site } from './sites'
+import { WATCH_COPY } from './watch-copy'
 
 export const Route = createFileRoute('/_app/sources')({
   loader: ({ context }) => void context.queryClient.prefetchQuery(sourcesQuery()),
   component: SourcesPage,
 })
 
-type Site = { url: string; title: string; host: string; watches: Doc<'sources'>[] }
-
-/** One row per site: a site can be watched through its feed, its sitemap and its page. */
-function groupBySite(sources: Doc<'sources'>[]): Site[] {
-  const sites = new Map<string, Site>()
-  for (const source of sources) {
-    const site = sites.get(source.url) ?? {
-      url: source.url,
-      title: source.title,
-      host: source.host,
-      watches: [],
-    }
-    site.watches.push(source)
-    sites.set(source.url, site)
-  }
-  for (const site of sites.values())
-    site.watches.sort((a, b) => WATCH_ORDER.indexOf(a.kind) - WATCH_ORDER.indexOf(b.kind))
-  return [...sites.values()]
-}
+const dayMonth = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' })
 
 function status(watches: Doc<'sources'>[]) {
+  const paused = watches.find((w) => w.paused_until)
+  if (paused)
+    return `Paused until ${dayMonth.format(paused.paused_until)}: out of browser visits this month`
   const failing = watches.find((w) => w.last_error)
   if (failing) return `Can’t reach it, retrying ${timeAgo(failing.next_check_at)}`
   const checked = Math.max(...watches.map((w) => w.last_checked_at ?? 0))
@@ -115,7 +95,6 @@ function Sites() {
 function SiteRow({ site, preview }: { site: Site; preview: HoverCardController<Page> }) {
   const page: Page = { _id: site.watches[0]!._id, url: site.url, title: site.title }
   const mutedMutation = useSetSourceMutedMutation()
-  const checkMutation = useCheckSourceMutation()
   const removeMutation = useRemoveSourceMutation()
   const [confirming, setConfirming] = React.useState(false)
   const ids = site.watches.map((w) => w._id)
@@ -141,32 +120,12 @@ function SiteRow({ site, preview }: { site: Site; preview: HoverCardController<P
               {' · '}
               {site.watches.map((w) => WATCH_COPY[w.kind].short).join(', ')} ·{' '}
               {status(site.watches)}
+              {site.watches.some((w) => w.alert) && ' · Emails you at once'}
             </SiteLine>
           </span>
         </span>
       </HoverCardTrigger>
-      <div className="flex items-center gap-1">
-        <Hint label="Check now">
-          <button
-            type="button"
-            aria-label={`Check ${site.title} now`}
-            onClick={() => checkMutation.mutate({ ids })}
-            className={cn(iconButton, 'hover:text-foreground hover:bg-card')}
-          >
-            <HugeiconsIcon icon={RefreshIcon} size={17} strokeWidth={1.7} />
-          </button>
-        </Hint>
-        <Hint label="Unfollow">
-          <button
-            type="button"
-            aria-label={`Unfollow ${site.title}`}
-            onClick={() => setConfirming(true)}
-            className={cn(iconButton, 'hover:text-destructive hover:bg-destructive/10')}
-          >
-            <HugeiconsIcon icon={Delete02Icon} size={17} strokeWidth={1.7} />
-          </button>
-        </Hint>
-      </div>
+      <SiteMenu site={site} onUnfollow={() => setConfirming(true)} />
       <label className="text-muted-foreground flex cursor-pointer items-center gap-2.5 pl-1 text-[13px]">
         <span className="w-6 text-right">{on ? 'On' : 'Off'}</span>
         <Switch
@@ -200,6 +159,3 @@ function SiteRow({ site, preview }: { site: Site; preview: HoverCardController<P
     </li>
   )
 }
-
-const iconButton =
-  'text-muted-foreground grid size-8 place-items-center rounded-full transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'

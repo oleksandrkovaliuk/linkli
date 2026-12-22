@@ -6,6 +6,8 @@ dist
 .env
 .env.*
 !.env.example
+# Public values only. Secrets live on Convex and Vercel.
+!.env.production
 .DS_Store
 *.log
 .tanstack
