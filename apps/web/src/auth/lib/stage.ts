@@ -1,4 +1,4 @@
-import { inkLines, type Room, type Shelf, type Stage } from '@/stilts'
+import { inkLines, type Room, type Shelf, type Stage } from '@/stick'
 
 /** Reads the sign-in page as a place to stand on: the headline, the form's fields and the bottom edge. */
 export function readStage(main: HTMLElement, size: number): Stage {

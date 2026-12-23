@@ -28,6 +28,7 @@ const GROUPS = [
     label: 'Actions',
     items: [
       { value: 'add-source', label: 'Follow a site', keys: 'C' },
+      { value: 'settings', label: 'Settings', keys: '' },
       { value: 'emails', label: 'Email settings', keys: '' },
       { value: 'theme', label: 'Toggle light and dark', keys: '⌘ ⇧ L' },
       { value: 'shortcuts', label: 'Keyboard shortcuts', keys: '⇧ ?' },
@@ -48,7 +49,8 @@ export function CommandMenu() {
     if (value === 'go-collections') void navigate({ to: '/collections' })
     if (value === 'go-sources') void navigate({ to: '/sources' })
     if (value === 'add-source') shell.open('add-source')
-    if (value === 'emails') shell.open('emails')
+    if (value === 'settings') shell.open('settings/general')
+    if (value === 'emails') shell.open('settings/emails')
     if (value === 'shortcuts') shell.open('shortcuts')
     if (value === 'theme') toggleTheme()
     if (value === 'sign-out') void clerk.signOut()

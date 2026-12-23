@@ -1,9 +1,9 @@
 import * as React from 'react'
-import { Roamer } from '@/stilts'
+import { Roamer } from '@/stick'
 import { readStage } from '../lib/stage'
 import { AuthCard, AuthLayout } from './auth-layout'
 
-/** The sign-in page. `sent` is true once an email is on its way, which Stilts is glad about. */
+/** The sign-in page. `sent` is true once an email is on its way, which Stick is glad about. */
 export function AuthFrame({ children, sent }: { children: React.ReactNode; sent?: boolean }) {
   const main = React.useRef<HTMLElement>(null)
   const sky = React.useRef<SVGSVGElement>(null)
@@ -65,12 +65,12 @@ export function AuthFrame({ children, sent }: { children: React.ReactNode; sent?
       <svg
         ref={sky}
         aria-hidden="true"
-        className="text-foreground pointer-events-none absolute inset-0 size-full overflow-visible [--stilts-eye:var(--canvas)] md:[--stilts-eye:var(--card)] *:pointer-events-auto"
+        className="text-foreground pointer-events-none absolute inset-0 size-full overflow-visible [--stick-eye:var(--canvas)] md:[--stick-eye:var(--card)] *:pointer-events-auto"
       />
       <svg
         ref={dude}
         aria-hidden="true"
-        className="text-foreground touch-manipulation overflow-visible select-none [--stilts-eye:var(--canvas)] md:[--stilts-eye:var(--card)] [-webkit-tap-highlight-color:transparent]"
+        className="text-foreground touch-manipulation overflow-visible select-none [--stick-eye:var(--canvas)] md:[--stick-eye:var(--card)] [-webkit-tap-highlight-color:transparent]"
       />
     </AuthLayout>
   )

@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { cn } from '@linkly/ui/cn'
-import { useClerk, useUser } from '@clerk/react'
+import { useClerk } from '@clerk/react'
 import {
   createMenuController,
   Menu,
@@ -11,27 +11,25 @@ import {
   MenuShortcut,
   MenuTrigger,
 } from '@linkly/ui/web/menu'
-import { convexQuery } from '@convex-dev/react-query'
-import { api } from '@linkly/backend/api'
-import { useQuery } from '@tanstack/react-query'
-import { toggleTheme } from '@/lib/theme'
 import { tabItemClass } from './nav'
 import { useShell } from './shell-context'
+import { usePerson } from './use-person'
+
+const LEGAL = [
+  { value: 'privacy', label: 'Privacy' },
+  { value: 'terms', label: 'Terms' },
+]
 
 export function AccountMenu({ compact = false }: { compact?: boolean }) {
-  const { user, isLoaded } = useUser()
-  // Known before Clerk has loaded.
-  const { data: me } = useQuery(convexQuery(api.users.me, {}))
+  const { name, email, imageUrl, isLoaded } = usePerson()
   const { signOut } = useClerk()
   const shell = useShell()
   const [menu] = React.useState(() => createMenuController())
-  const email = user?.primaryEmailAddress?.emailAddress ?? me?.email ?? ''
-  const name = user?.fullName || me?.name || email.split('@')[0] || 'You'
 
   function onAction(value: string) {
-    if (value === 'theme') toggleTheme()
-    if (value === 'emails') shell.open('emails')
+    if (value === 'settings') shell.open('settings/general')
     if (value === 'shortcuts') shell.open('shortcuts')
+    if (value === 'privacy' || value === 'terms') window.open(`/${value}`, '_blank', 'noopener')
     if (value === 'sign-out') void signOut({ redirectUrl: '/sign-in' })
   }
 
@@ -46,9 +44,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
             : 'hover:bg-card flex w-full min-w-0 items-center gap-2.5 rounded-full p-1 pr-3 transition-colors'
         }
       >
-        {user?.hasImage ? (
+        {imageUrl ? (
           <img
-            src={user.imageUrl}
+            src={imageUrl}
             alt=""
             className={cn('rounded-full grayscale', compact ? 'size-6' : 'size-7')}
           />
@@ -73,18 +71,21 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               <p className="text-foreground truncate text-sm font-medium">{name}</p>
               <p className="text-muted-foreground truncate text-[13px]">{email}</p>
             </div>
-            <MenuItem value="emails">Emails</MenuItem>
+            <MenuItem value="settings">Settings</MenuItem>
             <MenuItem value="shortcuts">
               Keyboard shortcuts
               <MenuShortcut>?</MenuShortcut>
             </MenuItem>
-            <MenuItem value="theme">
-              Toggle theme
-              <MenuShortcut>⌘⇧L</MenuShortcut>
-            </MenuItem>
           </MenuGroup>
-          <MenuSeparator />
           <MenuItem value="sign-out">Sign out</MenuItem>
+          <MenuSeparator />
+          <MenuGroup className="flex">
+            {LEGAL.map(({ value, label }) => (
+              <MenuItem key={value} value={value} className="text-muted-foreground text-[13px]">
+                {label}
+              </MenuItem>
+            ))}
+          </MenuGroup>
         </MenuContent>
       </Menu>
     </>

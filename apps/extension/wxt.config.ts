@@ -11,17 +11,17 @@ export default defineConfig({
     const webUrl = (env.VITE_LINKLY_WEB_URL || 'http://localhost:5173').replace(/\/$/, '')
     const syncHost = (env.VITE_CLERK_SYNC_HOST || 'http://localhost').replace(/\/$/, '')
     return {
-      name: 'Linkly',
-      description: 'Save tabs to Linkly.',
+      name: 'Linkli',
+      description: 'Save tabs to Linkli.',
       permissions: ['tabs', 'storage', 'cookies', 'scripting', 'activeTab'],
       host_permissions: [...new Set([`${webUrl}/*`, `${syncHost}/*`])],
       // No popup: the toolbar button and the shortcut open the in-page overlay.
-      action: { default_title: 'Save to Linkly' },
+      action: { default_title: 'Save to Linkli' },
       commands: {
         // ⌘L is the address bar and ⌘S is Save page; ⌘⇧S is free in Chrome.
         'open-linkly': {
           suggested_key: { default: 'Alt+Shift+S', mac: 'Alt+Shift+S' },
-          description: 'Open Linkly on this page. Press again to save',
+          description: 'Open Linkli on this page. Press again to save',
         },
       },
       web_accessible_resources: [

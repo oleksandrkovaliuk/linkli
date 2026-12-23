@@ -1,6 +1,6 @@
 import { inkLines } from './ink-lines'
 import { LEAP, Mover, type Point, type Shelf, type Side } from './mover'
-import { clamp, rand } from '@linkly/ui/stilts/rig'
+import { clamp, rand } from '@linkly/ui/stick/rig'
 
 /* The logo, out for a walk around the app. It hops from its place in the sidebar onto whatever it can
    stand on: menu items, the page title, the titles in the list. Whatever is still unread draws it in: it
@@ -115,6 +115,8 @@ export class Wanderer extends Mover {
   }
   private measure() {
     if (this.over) return
+    // The window changed to the other layout, whose own logo is in place: this one must not be a second Stick.
+    if (!this.o.home.getClientRects().length) return this.arrive()
     this.survey()
     if (!this.grounded || this.on.id === 'away') return
     const now = this.ledges.find((s) => s.id === this.on.id)

@@ -21,7 +21,7 @@ export function AuthLayout({ ref, children }: AuthLayoutProps) {
             Fewer tabs. Nothing missed.
           </h1>
           <p className="text-muted-foreground max-w-sm">
-            Save what you'd keep open. Follow the people you read. Linkly checks them and tells you
+            Save what you'd keep open. Follow the people you read. Linkli checks them and tells you
             what's new.
           </p>
         </div>
@@ -56,5 +56,22 @@ export function OrDivider() {
     <div className="text-faint flex items-center gap-3 text-xs">
       <span className="bg-border h-px flex-1" /> or <span className="bg-border h-px flex-1" />
     </div>
+  )
+}
+
+export function LegalNote() {
+  const link = 'hover:text-foreground underline underline-offset-2'
+  return (
+    <p className="text-faint text-xs text-pretty">
+      By continuing, you accept the{' '}
+      <a href="/terms" className={link}>
+        terms
+      </a>{' '}
+      and{' '}
+      <a href="/privacy" className={link}>
+        privacy policy
+      </a>
+      .
+    </p>
   )
 }

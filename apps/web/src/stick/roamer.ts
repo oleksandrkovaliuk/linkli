@@ -1,8 +1,8 @@
 import { type Body, type Box, step } from './bodies'
 import { type Flight, GRAVITY, LEAP, Mover, type Point, type Prey, type Shelf } from './mover'
-import { clamp, mix, rand, REDUCED, SHADES, smooth, TAB, tabMarkup } from '@linkly/ui/stilts/rig'
+import { clamp, mix, rand, REDUCED, SHADES, smooth, TAB, tabMarkup } from '@linkly/ui/stick/rig'
 
-/* Stilts at large on the sign-in page: open tabs rain down and pile up, it eats them one by one, and it minds the form. */
+/* Stick at large on the sign-in page: open tabs rain down and pile up, it eats them one by one, and it minds the form. */
 
 const NS = 'http://www.w3.org/2000/svg'
 const MOUTH = 63 // in its own units, above the sole
@@ -67,7 +67,7 @@ interface Tab extends Falling, Body {
   caught: number
   from: [number, number, number]
 }
-/** A bit of Stilts, after it burst. */
+/** A bit of Stick, after it burst. */
 interface Bit {
   el: SVGElement
   x: number

@@ -1,16 +1,16 @@
 import * as React from 'react'
 import { cn } from '@linkly/ui/cn'
-import { rand, REDUCED, Stilts } from '@linkly/ui/stilts/rig'
+import { rand, REDUCED, Stick } from '@linkly/ui/stick/rig'
 import { Wanderer } from './wanderer'
 
 const NS = 'http://www.w3.org/2000/svg'
 
 /**
- * Linkly's living logo. It stands about, watches the pointer, jumps when pressed and falls asleep if
+ * Linkli's living logo. It stands about, watches the pointer, jumps when pressed and falls asleep if
  * left alone. With `roams`, it goes for a walk around the page now and then. Given `unread`, it gets the dot when something new arrives, kicks it
  * away once that is read, and celebrates when nothing is left.
  */
-export function StiltsMark({
+export function StickMark({
   className,
   unread,
   roams = false,
@@ -20,21 +20,21 @@ export function StiltsMark({
   roams?: boolean
 }) {
   const ref = React.useRef<SVGSVGElement>(null)
-  const rig = React.useRef<Stilts>(null)
+  const rig = React.useRef<Stick>(null)
   const outing = React.useRef<{ end: Wanderer; after?: () => void }>(null)
   const last = React.useRef<number>(undefined)
 
   React.useEffect(() => {
     const svg = ref.current!
-    const stilts = new Stilts(svg, {
+    const stick = new Stick(svg, {
       small: true,
       start: 'stand',
       sleepAfter: 45,
       follow: document.documentElement,
       trigger: svg.closest('a, button') ?? svg,
     })
-    rig.current = stilts
-    return () => stilts.destroy()
+    rig.current = stick
+    return () => stick.destroy()
   }, [])
 
   React.useEffect(() => {
@@ -51,7 +51,7 @@ export function StiltsMark({
       body.setAttribute('aria-hidden', 'true')
       body.setAttribute(
         'class',
-        'text-foreground z-20 overflow-visible select-none [--stilts-eye:var(--card)]',
+        'text-foreground z-20 overflow-visible select-none [--stick-eye:var(--card)]',
       )
       document.body.append(body)
       const back = () => {
@@ -133,7 +133,7 @@ export function StiltsMark({
       viewBox="0 0 120 120"
       aria-hidden="true"
       className={cn(
-        'text-foreground size-7 overflow-visible [--stilts-eye:var(--canvas)]',
+        'text-foreground size-7 overflow-visible [--stick-eye:var(--canvas)]',
         className,
       )}
     />
@@ -141,7 +141,7 @@ export function StiltsMark({
 }
 
 /** Only when it would not be in the way: someone is there, can see it leave, and is not in the middle of something. */
-function mayLeave(svg: SVGSVGElement, rig: Stilts) {
+function mayLeave(svg: SVGSVGElement, rig: Stick) {
   const focus = document.activeElement
   const { width, bottom } = svg.getBoundingClientRect()
   return (

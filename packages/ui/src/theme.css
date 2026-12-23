@@ -219,8 +219,9 @@
     }
   }
 
-  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
-  --font-display: 'Inter Tight Variable', 'Inter Tight', Inter, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter Fallback', Inter, system-ui, sans-serif;
+  --font-display:
+    'Inter Tight Variable', 'Inter Tight Fallback', 'Inter Tight', Inter, system-ui, sans-serif;
   --font-count: 'Work Sans', sans-serif;
 
   --shadow-popup: 0 24px 60px rgb(0 0 0 / 0.5);

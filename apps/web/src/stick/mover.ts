@@ -1,10 +1,10 @@
-import { clamp, mix, REDUCED, smooth, Stilts } from '@linkly/ui/stilts/rig'
+import { clamp, mix, REDUCED, smooth, Stick } from '@linkly/ui/stick/rig'
 
-/* Lets Stilts loose on a page. It obeys one rule: once its feet leave something, gravity decides the rest.
+/* Lets Stick loose on a page. It obeys one rule: once its feet leave something, gravity decides the rest.
    So it stands only on top of things, and the sides of the window are walls it can kick off, not walk on.
    Anyone can pick it up and throw it: out on one side of the page, it comes back from the other. */
 
-// In Stilts' own units: heights above the sole.
+// In Stick's own units: heights above the sole.
 export const GRAVITY = 1700
 const MIDDLE = 70
 export const LEAP = 330 // as high as it can jump
@@ -66,7 +66,7 @@ const rad = (deg: number) => (deg * Math.PI) / 180
 const up = (deg: number): Point => [Math.sin(rad(deg)), -Math.cos(rad(deg))]
 
 export abstract class Mover {
-  rig!: Stilts
+  rig!: Stick
   protected k: number
   protected on: Shelf = { id: '', y: 0, x0: 0, x1: 0 }
   protected x = 0
@@ -93,7 +93,7 @@ export abstract class Mover {
   protected start(on: Shelf, x: number, small = false) {
     this.on = on
     this.x = x
-    this.rig = new Stilts(this.svg, {
+    this.rig = new Stick(this.svg, {
       small,
       follow: document.documentElement,
       breathe: true,

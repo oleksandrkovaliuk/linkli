@@ -34,10 +34,11 @@ function staticShell(): Plugin {
   return {
     name: 'linkly-static-shell',
     handleHotUpdate({ file }) {
-      if (/\/(apps\/web\/src\/(shell|auth|stilts)|packages\/ui\/src)\//.test(file))
+      if (/\/(apps\/web\/src\/(shell|auth|stick)|packages\/ui\/src)\//.test(file))
         shells = undefined
     },
     async transformIndexHtml(html, ctx) {
+      if (!html.includes('<!--app-shell-->')) return html
       shells ??= renderShells()
       const { app, signIn } = await shells
       const page = html
@@ -47,6 +48,33 @@ function staticShell(): Plugin {
       return ctx.server
         ? page.replace('</head>', '<link rel="stylesheet" href="/src/index.css" /></head>')
         : page
+    },
+  }
+}
+
+/** /privacy and /terms are plain pages outside the app. Vercel does the same with a rewrite. */
+function legalPages(): Plugin {
+  return {
+    name: 'linkly-legal-pages',
+    configureServer({ middlewares }) {
+      middlewares.use((req, _res, next) => {
+        req.url = req.url?.replace(/^\/(privacy|terms)(?=$|\?)/, '/$1.html')
+        next()
+      })
+    },
+    // Their styles are small, so they go into the page instead of holding it up.
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html, { path: page, bundle }) => {
+        if (!/^\/(privacy|terms)\.html$/.test(page)) return html
+        return html.replace(
+          /<link rel="stylesheet"[^>]*href="\/([^"]+)"[^>]*>/g,
+          (link, file: string) => {
+            const css = bundle?.[file]
+            return css?.type === 'asset' ? `<style>${String(css.source)}</style>` : link
+          },
+        )
+      },
     },
   }
 }
@@ -66,7 +94,9 @@ export default defineConfig({
     babel({ presets: [reactCompilerPreset()] }),
     tailwindcss(),
     staticShell(),
+    legalPages(),
   ],
+  build: { rolldownOptions: { input: ['index.html', 'privacy.html', 'terms.html'] } },
   resolve: { alias },
   server: { port: 5173 },
 })

@@ -29,7 +29,7 @@ function offUrl(user: Doc<'users'>, sourceId?: Id<'sources'>) {
 
 async function send(ctx: MutationCtx, to: string, off: string, key: string, email: Email) {
   await resend.sendEmail(ctx, {
-    from: process.env.EMAIL_FROM ?? 'Linkly <hi@linkli.tech>',
+    from: process.env.EMAIL_FROM ?? 'Linkli <hi@linkli.tech>',
     to,
     ...email,
     headers: [

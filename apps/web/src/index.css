@@ -4,8 +4,7 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 @import '@linkly/ui/theme.css';
-@import '@fontsource-variable/inter';
-@import '@fontsource-variable/inter-tight';
+@import './fonts.css';
 
 @source '../../../packages/ui/src';
 
@@ -25,6 +24,12 @@ body {
 /* Keeps the page in place between those that scroll and those that don't. */
 html {
   scrollbar-gutter: stable;
+}
+
+/* Painted, not see-through: Chrome can leave the old theme's page colour behind the thumb. */
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-thumb {
+  background: var(--canvas);
 }
 
 body {

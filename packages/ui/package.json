@@ -9,8 +9,10 @@
   "exports": {
     "./web/*": "./src/web/*.tsx",
     "./cn": "./src/cn.ts",
-    "./stilts/rig": "./src/stilts/rig.ts",
-    "./stilts/perch": "./src/stilts/perch.tsx",
+    "./stick/rig": "./src/stick/rig.ts",
+    "./stick/sit": "./src/stick/sit.ts",
+    "./stick/perch": "./src/stick/perch.tsx",
+    "./stick/wrecker": "./src/stick/wrecker.tsx",
     "./use-mobile": "./src/use-mobile.ts",
     "./password-manager-ignore": "./src/password-manager-ignore.ts",
     "./theme.css": "./src/theme.css"

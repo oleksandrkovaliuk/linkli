@@ -1,0 +1,9 @@
+# Linkli
+
+> Save links and follow any site. Linkli shows you what's new in one place, even when there's no newsletter.
+
+Linkli needs an account. These pages are public:
+
+- [Sign in](https://linkli.tech/sign-in)
+- [Privacy policy](https://linkli.tech/privacy)
+- [Terms of service](https://linkli.tech/terms)

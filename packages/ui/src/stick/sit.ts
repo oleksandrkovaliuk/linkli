@@ -1,42 +1,12 @@
-import * as React from 'react'
-import { cn } from '../cn'
-import { rand, REDUCED, Stilts } from './rig'
+import { rand, REDUCED, Stick } from './rig'
 
 export type PerchMood = 'waiting' | 'busy' | 'glad'
 
 /** Feet up and nothing going on, seat on the edge. */
 const SEAT = { y: 1, knee: 1, toe: 0, gx: 0.3, gy: 0.15, tilt: 0, squash: 1, open: 1, happy: 0 }
-/** Its size in px, and how far down that the seat is: put the edge there. */
-export const PERCH = { size: 48, seat: 28 }
 
-/** Stilts sitting on an edge with its legs over it: swings them, looks about, watches the cursor. */
-export function StiltsPerch({ mood, className }: { mood: PerchMood; className?: string }) {
-  const ref = React.useRef<SVGSVGElement>(null)
-  const sitter = React.useRef<ReturnType<typeof sit>>(null)
-
-  React.useEffect(() => {
-    const made = sit(ref.current!)
-    sitter.current = made
-    return () => made.destroy()
-  }, [])
-  React.useEffect(() => sitter.current?.feel(mood), [mood])
-
-  return (
-    <svg
-      ref={ref}
-      viewBox="0 0 120 120"
-      aria-hidden="true"
-      style={{ width: PERCH.size, height: PERCH.size }}
-      // Half of it is over someone else's page: a rim in the card's colour keeps it in sight there.
-      className={cn(
-        'text-foreground overflow-visible select-none [--stilts-eye:var(--card)] [filter:drop-shadow(1px_0_var(--card))_drop-shadow(-1px_0_var(--card))_drop-shadow(0_-1px_var(--card))_drop-shadow(0_1px_var(--card))]',
-        className,
-      )}
-    />
-  )
-}
-
-function sit(svg: SVGSVGElement) {
+/** Sits Stick down in an svg. */
+export function sit(svg: SVGSVGElement) {
   const off = new AbortController()
   const timers = new Set<number>()
   const after = (ms: number, fn: () => void) => {
@@ -52,7 +22,7 @@ function sit(svg: SVGSVGElement) {
   let far = 0
   let phase = 0
 
-  const rig = new Stilts(svg, {
+  const rig = new Stick(svg, {
     small: true,
     start: 'stand',
     follow: document.documentElement,

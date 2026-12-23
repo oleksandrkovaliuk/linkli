@@ -1,0 +1,158 @@
+@import '../fonts.css';
+
+/* Plain pages: they carry their few styles themselves instead of loading the app's. */
+:root {
+  --canvas: #efefef;
+  --card: #ffffff;
+  --foreground: #111111;
+  --muted-foreground: #525252;
+  --faint: #666666;
+  --selection: #dedede;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0a0a0a;
+  --card: #171717;
+  --foreground: #f2f2f2;
+  --muted-foreground: #a1a1a1;
+  --faint: #8a8a8a;
+  --selection: #333333;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--canvas);
+  scrollbar-gutter: stable;
+}
+
+* {
+  margin: 0;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--foreground);
+}
+
+body {
+  padding: 44px 8px 8px;
+  color: var(--foreground);
+  font-family: 'Inter Variable', 'Inter Fallback', system-ui, sans-serif;
+  text-transform: lowercase;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Stick sits on the card's edge, above the name. */
+#stick {
+  --stick-eye: var(--card);
+  position: absolute;
+  top: -28px;
+  left: max(20px, calc(50% - 324px));
+  overflow: visible;
+  /* On reload the browser scrolls back to what was on top. Not to Stick, who moves. */
+  overflow-anchor: none;
+  animation: arrive 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+
+main {
+  position: relative;
+  box-sizing: border-box;
+  min-height: calc(100dvh - 52px);
+  padding: 44px 24px 64px;
+  border-radius: 28px;
+  background: var(--card);
+}
+
+article,
+main > nav {
+  max-width: 640px;
+  margin-inline: auto;
+}
+
+main > nav {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 56px;
+  font-size: 14px;
+}
+
+main > nav a {
+  color: var(--muted-foreground);
+  text-decoration: none;
+}
+
+main > nav a:first-child {
+  margin-right: auto;
+  font-weight: 600;
+}
+
+main > nav :is(a:first-child, a:hover, [aria-current]) {
+  color: var(--foreground);
+}
+
+article {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+article :is(h1, h2) {
+  font-family: 'Inter Tight Variable', 'Inter Tight Fallback', system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+article h1 {
+  font-size: 40px;
+  line-height: 1.1;
+}
+
+article h2 {
+  margin-top: 40px;
+  font-size: 22px;
+  line-height: 1.3;
+}
+
+article :is(p, ul) {
+  margin-top: 12px;
+  text-wrap: pretty;
+}
+
+article ul {
+  padding-left: 20px;
+  list-style: disc;
+}
+
+article li {
+  margin-top: 8px;
+}
+
+article li::marker {
+  color: var(--faint);
+}
+
+article a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+article .date {
+  color: var(--muted-foreground);
+  font-size: 14px;
+}

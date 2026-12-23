@@ -8,7 +8,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { requireSignedOut } from '@/lib/auth-gate'
 import { AppPending } from '@/shell/app-pending'
 import { AuthFrame } from '../components/auth-frame'
-import { OrDivider, SignInHeader } from '../components/auth-layout'
+import { LegalNote, OrDivider, SignInHeader } from '../components/auth-layout'
 import { GoogleMark } from '../components/google-mark'
 import { expectApp, goHome } from '../lib/finish'
 
@@ -170,6 +170,7 @@ function SignInPage() {
           <Button variant="outline" size="lg" onClick={withGoogle} disabled={pending}>
             <GoogleMark /> Continue with Google
           </Button>
+          <LegalNote />
         </div>
       ) : step.name === 'password' ? (
         <form onSubmit={onPassword} className="flex flex-col gap-8">

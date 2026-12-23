@@ -23,6 +23,7 @@ export type CreateResult =
   | { ok: false; message: string }
 
 export type ExtensionMessage =
+  | { type: 'overlay:cached' }
   | { type: 'overlay:state' }
   | { type: 'overlay:save'; url: string; title: string; collectionId: string | null }
   | { type: 'overlay:save-window'; collectionId: string | null }
