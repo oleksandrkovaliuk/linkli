@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-type Panel = 'command' | 'shortcuts' | 'add-source' | 'emails' | null
+type Panel = 'command' | 'shortcuts' | 'add-source' | 'emails' | 'delete-account' | null
 
 type Shell = { panel: Panel; open: (panel: Exclude<Panel, null>) => void; close: () => void }
 

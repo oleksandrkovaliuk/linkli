@@ -32,6 +32,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     if (value === 'theme') toggleTheme()
     if (value === 'emails') shell.open('emails')
     if (value === 'shortcuts') shell.open('shortcuts')
+    if (value === 'delete-account') shell.open('delete-account')
     if (value === 'privacy' || value === 'terms') window.open(`/${value}`, '_blank', 'noopener')
     if (value === 'sign-out') void signOut({ redirectUrl: '/sign-in' })
   }
@@ -91,6 +92,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
           </MenuGroup>
           <MenuSeparator />
           <MenuItem value="sign-out">Sign out</MenuItem>
+          <MenuItem value="delete-account" variant="destructive">
+            Delete account
+          </MenuItem>
         </MenuContent>
       </Menu>
     </>
