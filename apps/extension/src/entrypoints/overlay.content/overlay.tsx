@@ -620,7 +620,7 @@ function NewBox({
       <input
         autoFocus
         aria-label="Collection name"
-        placeholder="Name it"
+        placeholder="Stick's picks"
         value={name}
         readOnly={busy}
         maxLength={60}

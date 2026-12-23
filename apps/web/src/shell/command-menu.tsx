@@ -68,7 +68,7 @@ export function CommandMenu() {
           <div className="border-border flex items-center border-b px-4">
             <CommandInput
               aria-label="Search commands"
-              placeholder="Type a command…"
+              placeholder="Tell Stick what to do…"
               className="h-12 text-[15px]"
             />
           </div>
