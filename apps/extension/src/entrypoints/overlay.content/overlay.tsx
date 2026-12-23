@@ -2,8 +2,10 @@ import * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
 import { cn } from '@linkly/ui/cn'
 import { PERCH, StiltsPerch } from '@linkly/ui/stilts/perch'
+import { StiltsWrecker } from '@linkly/ui/stilts/wrecker'
 import { Kbd } from '@linkly/ui/web/kbd'
 import { browser } from 'wxt/browser'
+import { webUrl } from '@/lib/env'
 import type { CreateResult, ExtensionMessage, OverlayState, SaveResult } from '@/lib/messages'
 
 export type OverlayHandle = {
@@ -23,6 +25,11 @@ const MORPH_MS = 300
 
 /** How long the saved pill stays before it fades. */
 const PILL_MS = 1000
+
+/** On Linkly itself there is nothing to save, so Stilts takes the card apart instead. */
+const AT_HOME = location.origin === new URL(webUrl).origin
+/** Long enough to see the card before it goes. */
+const WRECK_AFTER_MS = 650
 
 const UNDO_KEYS = /Mac/.test(navigator.userAgent) ? '⌘Z' : 'Ctrl+Z'
 
@@ -91,6 +98,11 @@ export function Overlay({
   /** True while the card is the pill (or shrinking into it). */
   const pillRef = React.useRef(!!notice)
 
+  const [wreck, setWreck] = React.useState<'no' | 'going' | 'done'>('no')
+  /** From then on nothing may redraw the pieces. */
+  const wrecking = React.useRef(false)
+  const closeButton = React.useRef<HTMLButtonElement>(null)
+
   const close = React.useCallback(() => {
     clearTimeout(idle.current)
     setPhase('closing')
@@ -99,13 +111,27 @@ export function Overlay({
   }, [onClosed])
 
   React.useEffect(() => {
-    void send<OverlayState>({ type: 'overlay:state' }).then((cached) => cached && setState(cached))
+    void send<OverlayState>({ type: 'overlay:state' }).then((cached) => cached && update(cached))
     // Timers must not fire into an unmounted card.
     return () => {
       clearTimeout(idle.current)
       clearTimeout(closing.current)
     }
   }, [])
+
+  function update(next: OverlayState) {
+    if (!wrecking.current) setState(next)
+  }
+
+  React.useEffect(() => {
+    if (!AT_HOME || notice || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const timer = setTimeout(() => {
+      wrecking.current = true
+      closeButton.current?.focus({ preventScroll: true })
+      setWreck('going')
+    }, WRECK_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [notice])
 
   function tell(message: string) {
     clearTimeout(idle.current)
@@ -189,6 +215,7 @@ export function Overlay({
 
   async function save() {
     if (phase !== 'open' || creating) return
+    if (wrecking.current) return close()
     if (state.signedIn === false) return void send({ type: 'overlay:open-app' }).then(close)
     setPhase('saving')
     const collectionId = newName ? await create() : state.collectionId
@@ -244,7 +271,7 @@ export function Overlay({
     // Pressed again while the pill shows: a fresh card to save from, not a stuck "Saved" one.
     primary: () => (pillRef.current ? reopen() : void save()),
     close,
-    update: setState,
+    update,
     tell,
   }))
 
@@ -274,6 +301,7 @@ export function Overlay({
       return
     }
     if (event.key === 'Escape') return close()
+    if (wrecking.current && event.key !== 'Enter') return
     if (event.key === 'Enter' && !(event.target as HTMLElement).dataset.ownEnter) {
       event.preventDefault()
       return void save()
@@ -317,7 +345,9 @@ export function Overlay({
         onKeyDown={onKeyDown}
         style={box ? { width: box.width, height: box.height } : undefined}
         className={cn(
-          'pointer-events-auto relative w-[352px] overflow-hidden text-left',
+          'pointer-events-auto relative w-[352px] text-left',
+          // What Stilts throws has to leave the card.
+          wreck === 'no' ? 'overflow-hidden' : 'overflow-visible',
           'bg-card text-foreground rounded-[22px]',
           'shadow-[inset_0_1px_light-dark(rgb(255_255_255/0.9),rgb(255_255_255/0.08)),0_0_0_1px_light-dark(rgb(0_0_0/0.08),rgb(255_255_255/0.08)),0_2px_4px_rgb(0_0_0/0.06),0_18px_48px_-12px_rgb(0_0_0/0.35)]',
           'transition-[width,height] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
@@ -367,13 +397,16 @@ export function Overlay({
           )}
         >
           <header className="flex items-center gap-3">
-            <PageIcon icon={page.icon} host={page.host} />
-            <div className="min-w-0 flex-1">
+            <div data-toss inert={wreck !== 'no'}>
+              <PageIcon icon={page.icon} host={page.host} />
+            </div>
+            <div data-toss className="min-w-0 flex-1">
               {/* Stops short of the legs hanging over the edge. */}
               <p className="mr-13 truncate text-[14px] leading-5 font-semibold">{page.title}</p>
               <p className="text-faint truncate text-[12px] leading-4">{page.host}</p>
             </div>
             <button
+              ref={closeButton}
               type="button"
               aria-label="Close"
               onClick={close}
@@ -394,7 +427,7 @@ export function Overlay({
           </header>
 
           {state.signedIn === false ? (
-            <div className="sunken flex flex-col gap-1 rounded-[14px] px-3.5 py-3">
+            <div data-toss className="sunken flex flex-col gap-1 rounded-[14px] px-3.5 py-3">
               <p className="text-[14px] font-medium">Sign in to save pages</p>
               <p className="text-muted-foreground text-[13px]">
                 Open Linkly, sign in, then press the shortcut again.
@@ -404,7 +437,11 @@ export function Overlay({
             <div
               role="radiogroup"
               aria-label="Save to"
-              className="-mx-1 grid max-h-[236px] grid-cols-3 gap-2 overflow-y-auto overscroll-contain px-1 py-1 [scrollbar-width:none]"
+              inert={wreck !== 'no'}
+              className={cn(
+                '-mx-1 grid max-h-[236px] grid-cols-3 gap-2 overscroll-contain px-1 py-1 [scrollbar-width:none]',
+                wreck === 'no' ? 'overflow-y-auto' : 'overflow-visible',
+              )}
             >
               {choices.map((choice, i) => (
                 <React.Fragment key={choice.id ?? 'read-later'}>
@@ -430,6 +467,8 @@ export function Overlay({
             size="lg"
             ref={saveButton}
             autoFocus
+            data-toss
+            inert={wreck !== 'no'}
             loading={phase === 'saving'}
             onClick={() => void save()}
             className="w-full"
@@ -439,11 +478,16 @@ export function Overlay({
             </span>
           </Button>
 
-          <footer className="text-faint flex min-h-6 items-center justify-between gap-2 px-1 text-[12px]">
+          <footer
+            inert={wreck !== 'no'}
+            className="text-faint flex min-h-6 items-center justify-between gap-2 px-1 text-[12px]"
+          >
             {result && !result.ok ? (
-              <span className="text-destructive font-medium">{result.message}</span>
+              <span data-toss className="text-destructive font-medium">
+                {result.message}
+              </span>
             ) : (
-              <span className="flex items-center gap-1.5">
+              <span data-toss className="flex items-center gap-1.5">
                 {keys.length ? (
                   <>
                     <span className="flex gap-0.5">
@@ -471,6 +515,7 @@ export function Overlay({
             {state.signedIn !== false && state.closableCount > 1 ? (
               <button
                 type="button"
+                data-toss
                 data-own-enter="true"
                 onClick={() => void saveWindow()}
                 className="hover:text-foreground rounded-[6px] px-1 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
@@ -481,9 +526,24 @@ export function Overlay({
           </footer>
         </div>
       </div>
-      <div className="absolute right-[52px]" style={{ top: -PERCH.seat }}>
-        <StiltsPerch mood={saved ? 'glad' : phase === 'saving' ? 'busy' : 'waiting'} />
-      </div>
+      {wreck === 'no' ? (
+        <div className="absolute right-[52px]" style={{ top: -PERCH.seat }}>
+          <StiltsPerch mood={saved ? 'glad' : phase === 'saving' ? 'busy' : 'waiting'} />
+        </div>
+      ) : (
+        <>
+          <p
+            aria-live="polite"
+            className={cn(
+              'absolute inset-x-0 top-[34%] text-center text-[14px] font-medium transition-opacity duration-300',
+              wreck === 'done' ? 'opacity-100' : 'opacity-0',
+            )}
+          >
+            {wreck === 'done' ? 'You’re already home' : null}
+          </p>
+          <StiltsWrecker card={shell} onDone={() => setWreck('done')} />
+        </>
+      )}
     </div>
   )
 }
@@ -539,6 +599,7 @@ function NewBox({
     return (
       <button
         type="button"
+        data-toss
         aria-keyshortcuts="n"
         data-own-enter="true"
         onClick={() => onName('')}
@@ -551,7 +612,10 @@ function NewBox({
       </button>
     )
   return (
-    <label className="raised flex cursor-text flex-col gap-1.5 rounded-[14px] p-1.5 shadow-[0_0_0_2px_var(--foreground)]!">
+    <label
+      data-toss
+      className="raised flex cursor-text flex-col gap-1.5 rounded-[14px] p-1.5 shadow-[0_0_0_2px_var(--foreground)]!"
+    >
       {tile}
       <input
         autoFocus
@@ -597,6 +661,7 @@ function CollectionBox({
     <button
       ref={box}
       type="button"
+      data-toss
       role="radio"
       aria-checked={selected}
       aria-keyshortcuts={hint}

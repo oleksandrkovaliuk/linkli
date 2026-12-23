@@ -8,6 +8,9 @@ export type PerchMood = 'waiting' | 'busy' | 'glad'
 const SEAT = { y: 1, knee: 1, toe: 0, gx: 0.3, gy: 0.15, tilt: 0, squash: 1, open: 1, happy: 0 }
 /** Its size in px, and how far down that the seat is: put the edge there. */
 export const PERCH = { size: 48, seat: 28 }
+/** Half of it is over someone else's page: a rim in the card's colour keeps it in sight there. */
+export const RIM =
+  'text-foreground overflow-visible select-none [--stilts-eye:var(--card)] [filter:drop-shadow(1px_0_var(--card))_drop-shadow(-1px_0_var(--card))_drop-shadow(0_-1px_var(--card))_drop-shadow(0_1px_var(--card))]'
 
 /** Stilts sitting on an edge with its legs over it: swings them, looks about, watches the cursor. */
 export function StiltsPerch({ mood, className }: { mood: PerchMood; className?: string }) {
@@ -27,11 +30,7 @@ export function StiltsPerch({ mood, className }: { mood: PerchMood; className?: 
       viewBox="0 0 120 120"
       aria-hidden="true"
       style={{ width: PERCH.size, height: PERCH.size }}
-      // Half of it is over someone else's page: a rim in the card's colour keeps it in sight there.
-      className={cn(
-        'text-foreground overflow-visible select-none [--stilts-eye:var(--card)] [filter:drop-shadow(1px_0_var(--card))_drop-shadow(-1px_0_var(--card))_drop-shadow(0_-1px_var(--card))_drop-shadow(0_1px_var(--card))]',
-        className,
-      )}
+      className={cn(RIM, className)}
     />
   )
 }
