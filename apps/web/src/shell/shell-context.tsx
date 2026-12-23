@@ -1,6 +1,10 @@
 import * as React from 'react'
 
-type Panel = 'command' | 'shortcuts' | 'add-source' | 'emails' | 'delete-account' | null
+export type SettingsSection = 'general' | 'emails' | 'account'
+type Panel = 'command' | 'shortcuts' | 'add-source' | `settings/${SettingsSection}` | null
+
+export const settingsPanel = <T extends SettingsSection>(section: T) =>
+  `settings/${section}` as const
 
 type Shell = { panel: Panel; open: (panel: Exclude<Panel, null>) => void; close: () => void }
 

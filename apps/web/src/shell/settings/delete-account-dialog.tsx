@@ -14,8 +14,7 @@ import { Button } from '@linkly/ui/web/button'
 import { toast } from '@linkly/ui/web/toast'
 import { useMutation } from '@tanstack/react-query'
 import { ConvexHttpClient } from 'convex/browser'
-import { forgetHome } from './home-data'
-import { useShell } from './shell-context'
+import { forgetHome } from '../home-data'
 
 const ATTEMPTS = 3
 
@@ -72,13 +71,12 @@ function useDeleteAccountMutation() {
   })
 }
 
-export function DeleteAccountDialog() {
-  const shell = useShell()
+export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const deleteMutation = useDeleteAccountMutation()
   return (
     <AlertDialog
-      open={shell.panel === 'delete-account'}
-      onOpenChange={(open) => !open && !deleteMutation.isPending && shell.close()}
+      open={open}
+      onOpenChange={(next) => !next && !deleteMutation.isPending && onClose()}
     >
       <AlertDialogContent>
         <AlertDialogHeader>
