@@ -115,6 +115,8 @@ export class Wanderer extends Mover {
   }
   private measure() {
     if (this.over) return
+    // The window changed to the other layout, whose own logo is in place: this one must not be a second Stick.
+    if (!this.o.home.getClientRects().length) return this.arrive()
     this.survey()
     if (!this.grounded || this.on.id === 'away') return
     const now = this.ledges.find((s) => s.id === this.on.id)
