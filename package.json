@@ -1,6 +1,7 @@
 {
   "name": "linkly",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vp run -r dev",
@@ -9,6 +10,7 @@
     "check": "vp check",
     "fix": "vp check --fix",
     "test": "vp test",
+    "gates": "pnpm check && pnpm -r typecheck && pnpm test run",
     "prepare": "vp config"
   },
   "devDependencies": {

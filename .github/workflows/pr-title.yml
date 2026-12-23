@@ -1,0 +1,16 @@
+# Pull requests are squash-merged, so the title becomes the commit on main.
+name: PR title
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/check-title.sh "$TITLE"
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
