@@ -7,6 +7,7 @@
   --foreground: #111111;
   --muted-foreground: #525252;
   --faint: #666666;
+  --selection: #dedede;
   color-scheme: light;
 }
 
@@ -16,6 +17,7 @@
   --foreground: #f2f2f2;
   --muted-foreground: #a1a1a1;
   --faint: #8a8a8a;
+  --selection: #333333;
   color-scheme: dark;
 }
 
@@ -26,6 +28,11 @@ html {
 
 * {
   margin: 0;
+}
+
+::selection {
+  background: var(--selection);
+  color: var(--foreground);
 }
 
 body {
