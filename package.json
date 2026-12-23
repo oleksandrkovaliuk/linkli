@@ -1,6 +1,7 @@
 {
   "name": "linkly",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vp run -r dev",

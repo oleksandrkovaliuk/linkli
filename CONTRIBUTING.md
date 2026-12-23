@@ -43,3 +43,5 @@ A git hook and CI check the title.
 - One concern per pull request. Split it when it mixes concerns, or passes about 400 changed lines of hand-written code. Lockfiles, generated files and pure moves don't count.
 - Add screenshots or a recording for UI changes, in light and dark.
 - Merge when CI is green.
+
+By contributing, you agree that your work is under the [MIT license](LICENSE).

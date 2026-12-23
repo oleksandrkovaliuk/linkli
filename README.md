@@ -52,3 +52,7 @@ The backend command creates your Convex deployment and keeps running, so start t
 ## Contributing
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md). Agents start with [AGENTS.md](AGENTS.md).
+
+## License
+
+[MIT](LICENSE)
