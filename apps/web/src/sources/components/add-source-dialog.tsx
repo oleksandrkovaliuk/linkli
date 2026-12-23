@@ -86,7 +86,7 @@ export function AddSourceDialog() {
               autoFocus
               value={url}
               onChange={(event) => setUrl(event.target.value)}
-              placeholder="overreacted.io"
+              placeholder="stickchilling.com"
               aria-label="Site address"
               inputMode="url"
               autoCapitalize="off"

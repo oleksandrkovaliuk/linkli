@@ -65,7 +65,7 @@ export function AddLinksDialog({
             autoFocus
             value={text}
             onChange={(event) => setText(event.target.value)}
-            placeholder={'https://overreacted.io\nhttps://tkdodo.eu/blog'}
+            placeholder={'https://stickchilling.com\nhttps://stickismad.com/blog'}
             aria-label="Links"
             autoCapitalize="off"
             spellCheck={false}
