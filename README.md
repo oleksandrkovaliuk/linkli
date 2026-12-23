@@ -6,7 +6,7 @@ Bookmarks never tell you when a page changes, and not every blog has a newslette
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/updates-dark.webp">
-  <img alt="Stick, a small black creature, sits on top of the updates page: "everything new, in one place"" src="docs/images/updates-light.webp">
+  <img alt="Stick, a small black creature, sits on top of the updates page: “everything new, in one place”" src="docs/images/updates-light.webp">
 </picture>
 
 - **Follow a site.** New posts from blogs and feeds, and the exact lines that changed on any other page.
@@ -14,14 +14,14 @@ Bookmarks never tell you when a page changes, and not every blog has a newslette
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-dark.webp">
-  <img alt="Stick points at the browser extension saving an article: "⌥⇧S twice. saved."" src="docs/images/card-light.webp">
+  <img alt="Stick points at the browser extension saving an article: “⌥⇧S twice. saved.”" src="docs/images/card-light.webp">
 </picture>
 
 - **Save from any page.** The browser extension keeps one tab, or the whole window.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/collections-dark.webp">
-  <img alt="Stick holds up the collections page: "i&#39;ve got it, i&#39;ve got it…"" src="docs/images/collections-light.webp">
+  <img alt="Stick holds up the collections page: “i've got it, i've got it…”" src="docs/images/collections-light.webp">
 </picture>
 
 - **Read it later.** Sort links into collections, or leave them in one list.
