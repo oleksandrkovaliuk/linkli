@@ -7,7 +7,7 @@ import { Button } from '@linkly/ui/web/button'
 import { Bookmark02Icon, Cancel01Icon, Clock01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { createMenuController } from '@linkly/ui/web/menu'
 import { SegmentedControl, SegmentedControlItem } from '@linkly/ui/web/segmented-control'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { collectionsQuery } from '@/collections'
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { headline } from '@/components/change-lines'
@@ -34,9 +34,9 @@ import {
 import { BatchDialog } from './components/batch-dialog'
 import { PagePile, PagePreview, PageThumbnail } from '@/components/preview'
 import { createHoverCardController } from '@linkly/ui/web/hover-card'
-import { groupBatches, isBatch, postsOf, type Batch, type Entry, type Post } from './lib/batches'
+import { isBatch, targetsOf, unreadOf, type Batch, type Entry, type Post } from './lib/batches'
 import { pageTitle, shortTitle } from '@/lib/titles'
-import { firstFeedQuery, type FeedFilter } from './api/queries'
+import { feedArgs, firstBatchQuery, firstFeedQuery, type FeedFilter } from './api/queries'
 
 const FILTERS: Array<{ value: FeedFilter; label: string }> = [
   { value: 'all', label: 'All' },
@@ -133,9 +133,16 @@ function UpdatesPage() {
   )
 }
 
+/** ms on a row before its posts are fetched, so that passing over one is not enough. */
+const POINTED_AT = 60
+
 function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<'collections'> }) {
-  const { items: posts, done, end } = useInfiniteScroll(api.posts.feed, { filter, collectionId })
-  const entries = groupBatches(posts)
+  const {
+    items: entries,
+    done,
+    end,
+  } = useInfiniteScroll(api.posts.feed, feedArgs(filter, collectionId))
+  const queryClient = useQueryClient()
   const shell = useShell()
   const [menu] = React.useState(() => createMenuController<Post>())
   const [batchMenu] = React.useState(() => createMenuController<Batch>())
@@ -151,16 +158,16 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
     if (isBatch(entry)) void batchMenu.open({ payload: entry, anchor })
     else void menu.open({ payload: entry, anchor })
   }
-  const setRead = (items: Post[], read: boolean) =>
-    setReadMutation.mutate({ ids: items.map((p) => p._id), read })
-  const toggleRead = (items: Post[]) =>
+  const setRead = (items: Entry[], read: boolean) =>
+    setReadMutation.mutate({ ...targetsOf(items), read })
+  const toggleRead = (items: Entry[]) =>
     setRead(
       items,
-      items.some((p) => !p.read_at),
+      items.some((entry) => unreadOf(entry) > 0),
     )
-  const snooze = (items: Post[], until: number) =>
-    snoozeMutation.mutate({ ids: items.map((p) => p._id), until })
-  const saveLater = (post: Post, collectionId?: Id<'collections'>) =>
+  const snooze = (items: Entry[], until: number) =>
+    snoozeMutation.mutate({ ...targetsOf(items), until })
+  const saveLater = (post: Pick<Post, '_id' | 'url' | 'title'>, collectionId?: Id<'collections'>) =>
     saveMutation.mutate({ url: post.url, title: pageTitle(post), postId: post._id, collectionId })
 
   const list = useListKeys<Entry>(entries, {
@@ -169,14 +176,27 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
       window.open(entry.url, '_blank', 'noreferrer')
       setRead([entry], true)
     },
-    onToggleRead: (items) => toggleRead(items.flatMap(postsOf)),
+    onToggleRead: toggleRead,
     onSave: (entry) => !isBatch(entry) && saveLater(entry),
     onSnooze: openMenu,
   })
-  const targets = list.targets.flatMap(postsOf)
+  const { targets } = list
+
+  // A batch's posts come only once someone is about to open it.
+  const pointedAt = entries.find((entry) => entry._id === list.activeId)
+  const prefetch = React.useEffectEvent(() => {
+    if (pointedAt && isBatch(pointedAt)) void queryClient.prefetchQuery(firstBatchQuery(pointedAt))
+  })
+  React.useEffect(() => {
+    const timer = setTimeout(prefetch, POINTED_AT)
+    return () => clearTimeout(timer)
+  }, [list.activeId])
 
   useDockSelection({
-    count: list.selected.size > 0 ? targets.length : 0,
+    count:
+      list.selected.size > 0
+        ? targets.reduce((sum, entry) => sum + (isBatch(entry) ? entry.count : 1), 0)
+        : 0,
     onClear: list.clear,
     actions: (
       <>
@@ -202,7 +222,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
     ),
   })
 
-  if (posts.length === 0 && done)
+  if (entries.length === 0 && done)
     return (
       <EmptyState title="All caught up">
         Nothing new from your sources.{' '}
@@ -221,19 +241,18 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
       <RowHints>
         <RowList groups={groupByDay(entries, (entry) => entry.at)} list={list}>
           {(entry) => {
-            const items = postsOf(entry)
-            const unread = items.filter((post) => !post.read_at).length
-            const newest = items[0]!
+            const unread = unreadOf(entry)
+            const { url } = isBatch(entry) ? entry.pages[0]! : entry
             const site = shortTitle(entry.source.title)
             return (
               <ItemRow
                 id={entry._id}
-                url={newest.url}
+                url={url}
                 title={isBatch(entry) ? site : pageTitle(entry)}
                 meta={
-                  <SiteLine url={newest.url} host={entry.source.host}>
+                  <SiteLine url={url} host={entry.source.host}>
                     {isBatch(entry)
-                      ? ` · ${items.length} posts`
+                      ? ` · ${entry.count} posts`
                       : entry.change && ` · ${headline(entry.change)}`}
                   </SiteLine>
                 }
@@ -243,7 +262,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
                 selected={list.selected.has(entry._id)}
                 opensDialog={isBatch(entry)}
                 thumbnail={
-                  isBatch(entry) ? <PagePile pages={items} /> : <PageThumbnail page={entry} />
+                  isBatch(entry) ? <PagePile pages={entry.pages} /> : <PageThumbnail page={entry} />
                 }
                 card={isBatch(entry) ? undefined : { controller: preview, payload: entry }}
                 onActivate={() => list.setActiveId(entry._id)}
@@ -256,7 +275,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
                       icon={Tick02Icon}
                       label={unread > 0 ? 'Mark read' : 'Mark unread'}
                       keys="e"
-                      onClick={() => toggleRead(items)}
+                      onClick={() => toggleRead([entry])}
                     />
                     {isBatch(entry) ? null : (
                       <RowAction
@@ -285,7 +304,8 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
       <BatchDialog
         batch={entries.filter(isBatch).find((batch) => batch._id === openBatch)}
         onClose={() => setOpenBatch(null)}
-        onRead={setRead}
+        onRead={(posts, read) => setReadMutation.mutate({ ids: posts.map((p) => p._id), read })}
+        onReadAll={(batch) => setRead([batch], true)}
         onSave={(post) => saveLater(post)}
       />
       <ItemMenu
@@ -293,7 +313,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
         onSave={saveLater}
         onSnooze={(post, until) => snooze([post], until)}
       />
-      <ItemMenu controller={batchMenu} onSnooze={(batch, until) => snooze(batch.posts, until)} />
+      <ItemMenu controller={batchMenu} onSnooze={(batch, until) => snooze([batch], until)} />
     </>
   )
 }

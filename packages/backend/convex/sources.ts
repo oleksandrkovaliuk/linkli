@@ -4,6 +4,7 @@ import { internal } from './_generated/api'
 import { action, internalMutation } from './_generated/server'
 import { assertOwner, authedMutation, authedQuery, undoableMutation } from './lib/auth'
 import { detectSource, followSource, removeSource } from './lib/follow'
+import { storedPreview } from './lib/pages'
 import { limits, MAX_HOURLY, minutes, tooMany } from './lib/limits'
 import { cadence, sourceKind } from './schema'
 
@@ -14,7 +15,10 @@ export const list = authedQuery({
       .query('sources')
       .withIndex('by_user', (q) => q.eq('user_id', ctx.user._id))
       .collect()
-    return sources.sort((a, b) => a.title.localeCompare(b.title))
+    const listed = await Promise.all(
+      sources.map(async (s) => ({ ...s, preview: await storedPreview(ctx, s.url) })),
+    )
+    return listed.sort((a, b) => a.title.localeCompare(b.title))
   },
 })
 

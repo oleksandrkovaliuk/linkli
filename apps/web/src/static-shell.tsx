@@ -7,14 +7,13 @@ import {
   SignInHeader,
 } from './auth/components/auth-layout'
 import { AppFrame } from './shell/app-frame'
-import { StiltsStill } from './stilts/still'
 
 /** Rendered into index.html by the static-shell plugin in vite.config.ts, never in the browser. */
 export const renderAppShell = () => renderToStaticMarkup(<AppFrame />)
 
 export const renderSignInShell = () =>
   renderToStaticMarkup(
-    <AuthLayout mark={<StiltsStill className="size-10" />}>
+    <AuthLayout>
       <AuthCard>
         <div className="flex flex-col gap-8">
           <SignInHeader />

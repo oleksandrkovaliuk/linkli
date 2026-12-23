@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Roamer, StiltsMark } from '@/stilts'
+import { Roamer } from '@/stilts'
 import { readStage } from '../lib/stage'
 import { AuthCard, AuthLayout } from './auth-layout'
 
@@ -17,7 +17,7 @@ export function AuthFrame({ children, sent }: { children: React.ReactNode; sent?
     const active = () => page.querySelector<HTMLInputElement>('input:focus')
     const guest = new Roamer(dude.current!, {
       size,
-      tabs: small ? 3 : 6,
+      tabs: small ? 5 : 6,
       sky: sky.current!,
       stage: () => readStage(page, size),
       watch: () => {
@@ -60,17 +60,17 @@ export function AuthFrame({ children, sent }: { children: React.ReactNode; sent?
   }, [sent])
 
   return (
-    <AuthLayout ref={main} mark={<StiltsMark className="size-10" />}>
+    <AuthLayout ref={main}>
       <AuthCard>{children}</AuthCard>
       <svg
         ref={sky}
         aria-hidden="true"
-        className="text-foreground pointer-events-none absolute inset-0 size-full overflow-visible [--stilts-eye:var(--card)] *:pointer-events-auto"
+        className="text-foreground pointer-events-none absolute inset-0 size-full overflow-visible [--stilts-eye:var(--canvas)] md:[--stilts-eye:var(--card)] *:pointer-events-auto"
       />
       <svg
         ref={dude}
         aria-hidden="true"
-        className="text-foreground touch-manipulation overflow-visible select-none [--stilts-eye:var(--card)] [-webkit-tap-highlight-color:transparent]"
+        className="text-foreground touch-manipulation overflow-visible select-none [--stilts-eye:var(--canvas)] md:[--stilts-eye:var(--card)] [-webkit-tap-highlight-color:transparent]"
       />
     </AuthLayout>
   )

@@ -1,10 +1,12 @@
-import type { Doc } from '@linkly/backend/data-model'
+import type { api } from '@linkly/backend/api'
+import type { FunctionReturnType } from 'convex/server'
 import { WATCH_ORDER } from './watch-copy'
 
-export type Site = { url: string; title: string; host: string; watches: Doc<'sources'>[] }
+type Source = FunctionReturnType<typeof api.sources.list>[number]
+export type Site = { url: string; title: string; host: string; watches: Source[] }
 
 /** One row per site: a site can be watched through its feed, its sitemap and its page. */
-export function groupBySite(sources: Doc<'sources'>[]): Site[] {
+export function groupBySite(sources: Source[]): Site[] {
   const sites = new Map<string, Site>()
   for (const source of sources) {
     const site = sites.get(source.url) ?? {

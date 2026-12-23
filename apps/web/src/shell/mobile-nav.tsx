@@ -40,7 +40,7 @@ export function MobileTabBar() {
                 key={tab.to}
                 to={tab.to}
                 aria-label={count ? `${tab.short}, ${count} unread` : tab.short}
-                activeOptions={{ exact: tab.to === '/' }}
+                activeOptions={{ exact: tab.to === '/', includeSearch: false }}
                 data-unread={count || undefined}
                 className={tabItemClass}
               >

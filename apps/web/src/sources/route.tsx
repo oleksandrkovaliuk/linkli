@@ -93,7 +93,8 @@ function Sites() {
 }
 
 function SiteRow({ site, preview }: { site: Site; preview: HoverCardController<Page> }) {
-  const page: Page = { _id: site.watches[0]!._id, url: site.url, title: site.title }
+  const { _id, preview: stored } = site.watches[0]!
+  const page: Page = { _id, url: site.url, title: site.title, preview: stored }
   const mutedMutation = useSetSourceMutedMutation()
   const removeMutation = useRemoveSourceMutation()
   const [confirming, setConfirming] = React.useState(false)
