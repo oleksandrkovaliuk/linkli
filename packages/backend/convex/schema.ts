@@ -74,7 +74,7 @@ export default defineSchema({
     kind: postKind,
     published_at: v.optional(v.number()),
     discovered_at: v.number(),
-    /** When it counts as from: published, or for a changed page, noticed. Orders the feed. */
+    /** When it counts as from: published, or noticed, for a changed page and for what a site had when followed. Orders the feed. */
     at: v.optional(v.number()),
     read_at: v.optional(v.number()),
     snoozed_until: v.optional(v.number()),

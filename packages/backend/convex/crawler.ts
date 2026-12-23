@@ -25,6 +25,7 @@ import {
 import { fetchPage, readText, USER_AGENT } from './lib/follow'
 import { limits } from './lib/limits'
 import { canRender, renderPage } from './lib/render'
+import { BATCH_MIN } from './lib/rows'
 import { change } from './schema'
 
 const BATCH = 100
@@ -369,6 +370,8 @@ export const record = internalMutation({
     if (!source) return
     const now = Date.now()
     const firstRun = await isFirstRun(ctx, source)
+    // All from now, they are one row of Updates instead of one for each day the site ever wrote.
+    const together = firstRun && result.entries.length >= BATCH_MIN
     const fresh: Id<'posts'>[] = []
     for (const found of result.entries) {
       const seen = await ctx.db
@@ -394,8 +397,11 @@ export const record = internalMutation({
         change: found.change,
         published_at: found.publishedAt,
         discovered_at: now,
-        // Without dates, a millisecond apart keeps them in the site's own order.
-        at: source.kind === 'page' ? now : (found.publishedAt ?? now - fresh.length - 1),
+        // A millisecond apart keeps them in the site's own order.
+        at:
+          source.kind === 'page'
+            ? now
+            : ((together ? undefined : found.publishedAt) ?? now - fresh.length - 1),
         read_at: firstRun && fresh.length >= FIRST_RUN_NEW ? now : undefined,
       })
       fresh.push(id)
