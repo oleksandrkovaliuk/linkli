@@ -26,6 +26,12 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Painted, not see-through: Chrome can leave the old theme's page colour behind the thumb. */
+html::-webkit-scrollbar-track,
+html::-webkit-scrollbar-thumb {
+  background: var(--canvas);
+}
+
 body {
   -webkit-tap-highlight-color: transparent;
 }
