@@ -1,0 +1,1 @@
+sh scripts/check-title.sh "$(head -n 1 "$1")"

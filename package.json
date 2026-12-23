@@ -9,6 +9,7 @@
     "check": "vp check",
     "fix": "vp check --fix",
     "test": "vp test",
+    "gates": "pnpm check && pnpm -r typecheck && pnpm test run",
     "prepare": "vp config"
   },
   "devDependencies": {
