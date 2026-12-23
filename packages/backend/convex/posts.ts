@@ -5,7 +5,7 @@ import type { Doc, Id } from './_generated/dataModel'
 import { internalMutation, type QueryCtx } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { storedPreview } from './lib/pages'
-import { pageOfRows } from './lib/rows'
+import { BATCH_MIN, pageOfRows } from './lib/rows'
 
 /** Counts are shown as 99+ beyond that. */
 const COUNT_LIMIT = 200
@@ -232,6 +232,31 @@ export const fillAt = internalMutation({
       await ctx.db.patch(post._id, { at })
     }
     if (!isDone) await ctx.scheduler.runAfter(0, internal.posts.fillAt, { cursor: continueCursor })
+  },
+})
+
+/** Once, for sites followed before their first posts were kept together: `npx convex run posts:gatherFirst`. */
+export const gatherFirst = internalMutation({
+  args: { cursor: v.optional(v.string()) },
+  handler: async (ctx, { cursor }) => {
+    const { page, isDone, continueCursor } = await ctx.db
+      .query('sources')
+      .paginate({ cursor: cursor ?? null, numItems: 5 })
+    for (const source of page) {
+      if (source.kind === 'page') continue
+      const posts = await ctx.db
+        .query('posts')
+        .withIndex('by_source_at', (q) => q.eq('source_id', source._id))
+        .order('desc')
+        .collect()
+      const followed = Math.min(...posts.map((post) => post.discovered_at))
+      const first = posts.filter((post) => post.discovered_at === followed)
+      if (first.length < BATCH_MIN) continue
+      for (const [i, post] of first.entries())
+        await ctx.db.patch(post._id, { at: followed - i - 1 })
+    }
+    if (!isDone)
+      await ctx.scheduler.runAfter(0, internal.posts.gatherFirst, { cursor: continueCursor })
   },
 })
 

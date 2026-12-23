@@ -3,7 +3,7 @@
 
 const DAY = 86_400_000
 /** Fewer than this stay rows of their own. */
-const BATCH_MIN = 3
+export const BATCH_MIN = 3
 
 type Dated = { _id: string; at: number; source_id: string }
 export type Batch<P> = { from: number; to: number; posts: P[] }

@@ -154,7 +154,7 @@ function SignInPage() {
               type="email"
               name="email"
               autoComplete="email"
-              placeholder="you@example.com"
+              placeholder="stick@stickchilling.com"
               aria-label="Email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}

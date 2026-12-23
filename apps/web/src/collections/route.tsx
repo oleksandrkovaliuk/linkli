@@ -37,7 +37,7 @@ function CollectionsPage() {
           <Input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            placeholder="New collection"
+            placeholder="Stick's favorites"
             aria-label="New collection name"
             className="w-48"
           />
