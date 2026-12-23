@@ -76,7 +76,7 @@ export function AddSourceDialog() {
           <DialogTitle>Follow a site</DialogTitle>
           <DialogDescription>
             {detected
-              ? 'Pick what Linkly should watch. New things land in Updates.'
+              ? 'Pick what Linkli should watch. New things land in Updates.'
               : 'Paste a blog, an author’s page or any page you want to keep an eye on.'}
           </DialogDescription>
         </DialogHeader>

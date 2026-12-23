@@ -32,6 +32,7 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
     if (value === 'theme') toggleTheme()
     if (value === 'emails') shell.open('emails')
     if (value === 'shortcuts') shell.open('shortcuts')
+    if (value === 'privacy' || value === 'terms') window.open(`/${value}`, '_blank', 'noopener')
     if (value === 'sign-out') void signOut({ redirectUrl: '/sign-in' })
   }
 
@@ -82,6 +83,11 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               Toggle theme
               <MenuShortcut>⌘⇧L</MenuShortcut>
             </MenuItem>
+          </MenuGroup>
+          <MenuSeparator />
+          <MenuGroup>
+            <MenuItem value="privacy">Privacy</MenuItem>
+            <MenuItem value="terms">Terms</MenuItem>
           </MenuGroup>
           <MenuSeparator />
           <MenuItem value="sign-out">Sign out</MenuItem>

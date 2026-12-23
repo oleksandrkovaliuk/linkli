@@ -141,7 +141,7 @@ async function save(url: string, title: string, collectionId: string | null): Pr
     return { ok: true, message: `Saved to ${await collectionName(collectionId)}`, saveId }
   } catch (error) {
     if (error instanceof Error && error.message === 'signed-out')
-      return { ok: false, message: 'Sign in to Linkly to save' }
+      return { ok: false, message: 'Sign in to Linkli to save' }
     return { ok: false, message: describeError(error) }
   }
 }
@@ -162,7 +162,7 @@ async function createCollection(name: string): Promise<CreateResult> {
     return { ok: true, collection }
   } catch (error) {
     if (error instanceof Error && error.message === 'signed-out')
-      return { ok: false, message: 'Sign in to Linkly first' }
+      return { ok: false, message: 'Sign in to Linkli first' }
     return { ok: false, message: describeError(error) }
   }
 }
@@ -201,7 +201,7 @@ async function saveWindow(windowId: number, collectionId: string | null): Promis
   }
 }
 
-const DEFAULT_TITLE = 'Save to Linkly'
+const DEFAULT_TITLE = 'Save to Linkli'
 
 /** A short badge, with the reason in the icon's tooltip while it shows. */
 async function flashBadge(tabId: number | undefined, text: string, title = DEFAULT_TITLE) {
@@ -227,7 +227,7 @@ async function toggleOverlay(
   if (target?.id === undefined) return
   // Browser pages (new tab, settings, extensions) can't be saved or drawn on.
   if (!isSavable(target.url))
-    return flashBadge(target.id, '–', 'Linkly works on web pages, not browser pages like this one')
+    return flashBadge(target.id, '–', 'Linkli works on web pages, not browser pages like this one')
   const push: OverlayPush = { type: 'overlay:toggle', via }
   const reply = (await browser.tabs.sendMessage(target.id, push).catch(() => undefined)) as
     | ToggleReply
@@ -242,7 +242,7 @@ async function toggleOverlay(
     await browser.scripting.executeScript({ target: { tabId: target.id }, files: [OVERLAY_SCRIPT] })
   } catch (error) {
     console.error(error)
-    await flashBadge(target.id, '–', 'This page blocks extensions, so Linkly can’t open here')
+    await flashBadge(target.id, '–', 'This page blocks extensions, so Linkli can’t open here')
   }
 }
 

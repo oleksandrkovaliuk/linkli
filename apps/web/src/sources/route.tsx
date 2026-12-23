@@ -58,7 +58,7 @@ function SourcesPage() {
       <PageHeader
         title="Sources"
         count={sources && groupBySite(sources).length}
-        description="The blogs, authors and pages Linkly checks for you. Anything new shows up in Updates. Turn a site off to keep it here without hearing from it."
+        description="The blogs, authors and pages Linkli checks for you. Anything new shows up in Updates. Turn a site off to keep it here without hearing from it."
       >
         <Button onClick={() => shell.open('add-source')}>Follow a site</Button>
       </PageHeader>
@@ -77,7 +77,7 @@ function Sites() {
   if (sites.length === 0)
     return (
       <EmptyState title="No sources yet">
-        Follow a blog or a page and Linkly checks it for you.
+        Follow a blog or a page and Linkli checks it for you.
       </EmptyState>
     )
   return (

@@ -13,7 +13,7 @@ import {
   DeleteCollectionDialog,
   type DeleteTarget,
 } from '@/collections'
-import { StiltsMark } from '@/stilts'
+import { StickMark } from '@/stick'
 import { AccountMenu } from './account-menu'
 import { NAV, navItemClass } from './nav'
 import { useShell } from './shell-context'
@@ -35,8 +35,8 @@ export function AppSidebar() {
   return (
     <aside className="sticky top-0 hidden h-[calc(100dvh-16px)] w-60 shrink-0 flex-col gap-7 p-3 pt-4 md:flex">
       <div className="flex items-center justify-between px-1.5 pt-1">
-        <Link to="/" className="rounded-lg" aria-label="Linkly home">
-          <StiltsMark roams unread={unread.data} className="size-9" />
+        <Link to="/" className="rounded-lg" aria-label="Linkli home">
+          <StickMark roams unread={unread.data} className="size-9" />
         </Link>
         <Hint label="Search and jump" keys="mod+k">
           <button

@@ -1,7 +1,7 @@
 import { Search01Icon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { cn } from '@linkly/ui/cn'
-import { StiltsStill } from '@/stilts/still'
+import { StickStill } from '@/stick/still'
 import { mobileMarkClass, NAV, navItemClass, tabItemClass } from './nav'
 import { ShellWindow } from './shell-window'
 
@@ -20,13 +20,13 @@ export function AppFrame({ path }: { path?: string }) {
   return (
     <div aria-hidden="true" inert className="h-dvh overflow-hidden">
       <div className={mobileMarkClass}>
-        <StiltsStill className="size-9 [--stilts-eye:var(--card)]" />
+        <StickStill className="size-9 [--stick-eye:var(--card)]" />
       </div>
       <ShellWindow
         sidebar={
           <aside className="hidden h-[calc(100dvh-16px)] w-60 shrink-0 flex-col gap-7 p-3 pt-4 md:flex">
             <div className="flex items-center justify-between px-1.5 pt-1">
-              <StiltsStill className="size-9" />
+              <StickStill className="size-9" />
               <span className="text-muted-foreground grid size-8 place-items-center">
                 <HugeiconsIcon icon={Search01Icon} size={16} strokeWidth={1.7} />
               </span>

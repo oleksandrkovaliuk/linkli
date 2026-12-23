@@ -4,12 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <title>Privacy policy · Linkly</title>
+    <title>Privacy policy · Linkli</title>
     <meta
       name="description"
-      content="What Linkly stores, who handles it, and how to have it deleted."
+      content="What Linkli stores, who handles it, and how to have it deleted."
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/src/legal/legal.css" />
     <script>
       ;(() => {
@@ -18,11 +32,20 @@
         document.documentElement.classList.toggle('dark', dark)
       })()
     </script>
+    <script type="speculationrules">
+      {
+        "prerender": [
+          { "where": { "href_matches": ["/privacy", "/terms"] }, "eagerness": "moderate" }
+        ]
+      }
+    </script>
+    <script type="module" src="/src/legal/stick.ts"></script>
   </head>
   <body>
     <main>
-      <nav aria-label="Linkly">
-        <a href="/">Linkly</a>
+      <svg id="stick" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"></svg>
+      <nav aria-label="Linkli">
+        <a href="/">Linkli</a>
         <a href="/privacy" aria-current="page">Privacy</a>
         <a href="/terms">Terms</a>
       </nav>
@@ -30,13 +53,13 @@
         <h1>Privacy policy</h1>
         <p class="date">Last updated December 22, 2026</p>
         <p>
-          Linkly saves links for you, checks the sites you follow and tells you what is new. This
-          policy covers linkli.tech, the Linkly browser extension and the emails we send. Linkly is
+          Linkli saves links for you, checks the sites you follow and tells you what is new. This
+          policy covers linkli.tech, the Linkli browser extension and the emails we send. Linkli is
           run by Oleksandr Kovaliuk, an independent developer, who is responsible for your data
           (“we” below).
         </p>
         <p>
-          In short: we keep what you save so that Linkly works. We don’t sell it, show ads, or use
+          In short: we keep what you save so that Linkli works. We don’t sell it, show ads, or use
           it to train AI.
         </p>
         <h2>What we store</h2>
@@ -74,13 +97,13 @@
         <ul>
           <li>
             It reads the address, title and icon of the page you are on. The address and title are
-            sent to Linkly only when you save.
+            sent to Linkli only when you save.
           </li>
           <li>
             It counts the tabs in your window. If you choose to save them all, it sends their
             addresses and titles, then closes them. Pinned tabs are left alone.
           </li>
-          <li>It uses Linkly’s sign-in cookie, so you don’t have to sign in twice.</li>
+          <li>It uses Linkli’s sign-in cookie, so you don’t have to sign in twice.</li>
           <li>
             It keeps a copy of your collection names, the sites in them and your last choice on your
             device, so it opens quickly.
@@ -101,7 +124,7 @@
         <h2>Cookies and statistics</h2>
         <p>
           We use cookies to keep you signed in and to stop abuse. Your browser also keeps your theme
-          and a copy of your lists, so that Linkly opens quickly. We don’t use advertising cookies.
+          and a copy of your lists, so that Linkli opens quickly. We don’t use advertising cookies.
         </p>
         <p>
           We count visits and measure speed with Vercel Analytics and Speed Insights, which don’t
@@ -110,7 +133,7 @@
         </p>
         <h2>Who handles your data</h2>
         <p>
-          We share data only with the companies that run Linkly for us, and only what each one
+          We share data only with the companies that run Linkli for us, and only what each one
           needs:
         </p>
         <ul>
@@ -135,10 +158,10 @@
         </ul>
         <p>
           Previews can load pictures and video straight from the original site, which then sees your
-          IP address, as if you had visited it. When we check a site, it sees Linkly, not you.
+          IP address, as if you had visited it. When we check a site, it sees Linkli, not you.
         </p>
         <p>
-          We may also disclose data if the law requires it. If Linkly is ever handed to someone
+          We may also disclose data if the law requires it. If Linkli is ever handed to someone
           else, we will tell you before your data moves.
         </p>
         <p>
@@ -172,10 +195,10 @@
           local data protection authority.
         </p>
         <h2>Children</h2>
-        <p>Linkly is not for anyone under 16, and we don’t knowingly collect their data.</p>
+        <p>Linkli is not for anyone under 16, and we don’t knowingly collect their data.</p>
         <h2>Security</h2>
         <p>
-          Connections to Linkly are encrypted, and each person can only open their own lists. No
+          Connections to Linkli are encrypted, and each person can only open their own lists. No
           service is perfectly safe, so please don’t save links that contain passwords or secrets.
           If a breach puts you at risk, we will tell you.
         </p>

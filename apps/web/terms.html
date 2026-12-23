@@ -4,9 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <title>Terms of service · Linkly</title>
-    <meta name="description" content="The rules for using Linkly." />
+    <title>Terms of service · Linkli</title>
+    <meta name="description" content="The rules for using Linkli." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/node_modules/@fontsource-variable/inter-tight/files/inter-tight-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="/src/legal/legal.css" />
     <script>
       ;(() => {
@@ -15,11 +29,20 @@
         document.documentElement.classList.toggle('dark', dark)
       })()
     </script>
+    <script type="speculationrules">
+      {
+        "prerender": [
+          { "where": { "href_matches": ["/privacy", "/terms"] }, "eagerness": "moderate" }
+        ]
+      }
+    </script>
+    <script type="module" src="/src/legal/stick.ts"></script>
   </head>
   <body>
     <main>
-      <nav aria-label="Linkly">
-        <a href="/">Linkly</a>
+      <svg id="stick" viewBox="0 0 120 120" width="48" height="48" aria-hidden="true"></svg>
+      <nav aria-label="Linkli">
+        <a href="/">Linkli</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms" aria-current="page">Terms</a>
       </nav>
@@ -28,19 +51,19 @@
         <p class="date">Last updated December 22, 2026</p>
         <p>
           These terms are an agreement between you and Oleksandr Kovaliuk, the independent developer
-          who runs Linkly (“we” below). They cover linkli.tech, the browser extension and our
-          emails. By using Linkly, you accept them. If you don’t agree, please don’t use it.
+          who runs Linkli (“we” below). They cover linkli.tech, the browser extension and our
+          emails. By using Linkli, you accept them. If you don’t agree, please don’t use it.
         </p>
         <h2>Your account</h2>
         <p>
           You must be at least 16. Use an email address that is yours, and keep access to it safe,
           since it is how you sign in. Tell us if you think someone else has got in.
         </p>
-        <h2>What Linkly does</h2>
+        <h2>What Linkli does</h2>
         <p>
-          Linkly saves links, checks sites for you and tells you what is new. We do our best, but a
+          Linkli saves links, checks sites for you and tells you what is new. We do our best, but a
           check can be late, miss a change or report one that doesn’t matter. Some sites block it.
-          Please don’t rely on Linkly alone for anything where a missed update could cost you, such
+          Please don’t rely on Linkli alone for anything where a missed update could cost you, such
           as deadlines, prices, safety or legal notices.
         </p>
         <p>
@@ -50,7 +73,7 @@
         <h2>What is yours</h2>
         <p>
           Your links, collections and settings are yours. You let us store and process them only to
-          run Linkly for you. Articles, pictures and pages belong to whoever published them, and
+          run Linkli for you. Articles, pictures and pages belong to whoever published them, and
           saving a link gives you no rights to them.
         </p>
         <h2>Fair use</h2>
@@ -58,17 +81,17 @@
         <ul>
           <li>break the law, or someone else’s rights;</li>
           <li>
-            watch pages you are not allowed to access, or use Linkly to track or harass a person;
+            watch pages you are not allowed to access, or use Linkli to track or harass a person;
           </li>
           <li>
             try to get into other people’s accounts, get around the limits or overload the service;
           </li>
-          <li>resell Linkly, or copy data from it with automated tools.</li>
+          <li>resell Linkli, or copy data from it with automated tools.</li>
         </ul>
-        <p>If you run a site and don’t want Linkly to check it, write to us and we will stop.</p>
+        <p>If you run a site and don’t want Linkli to check it, write to us and we will stop.</p>
         <h2>Price</h2>
         <p>
-          Linkly is free for now. If we add paid plans, we will tell you the price first, and you
+          Linkli is free for now. If we add paid plans, we will tell you the price first, and you
           will only pay if you choose to.
         </p>
         <h2>Leaving</h2>
@@ -76,11 +99,11 @@
           You can stop at any time. To delete your account, write to
           <a href="mailto:hi@linkli.tech">hi@linkli.tech</a>. We may suspend an account that breaks
           these terms or puts the service at risk, and will tell you why when we can. If we close
-          Linkly, we will try to give you at least 30 days to copy your links.
+          Linkli, we will try to give you at least 30 days to copy your links.
         </p>
         <h2>No guarantees</h2>
         <p>
-          Linkly is a small, young product. As far as the law allows, it is provided “as is”,
+          Linkli is a small, young product. As far as the law allows, it is provided “as is”,
           without promises that it will always be available, accurate or free of errors.
         </p>
         <h2>Our liability</h2>
@@ -99,7 +122,7 @@
         <h2>Changes and contact</h2>
         <p>
           We may update these terms. We will change the date above, and email you before a change
-          that matters. If you keep using Linkly after that, you accept the new terms. Questions go
+          that matters. If you keep using Linkli after that, you accept the new terms. Questions go
           to <a href="mailto:hi@linkli.tech">hi@linkli.tech</a>. Our
           <a href="/privacy">privacy policy</a> explains what we do with your data.
         </p>

@@ -1,14 +1,78 @@
-@import '../index.css';
+@import '../fonts.css';
+
+/* Plain pages: they carry their few styles themselves instead of loading the app's. */
+:root {
+  --canvas: #efefef;
+  --card: #ffffff;
+  --foreground: #111111;
+  --muted-foreground: #525252;
+  --faint: #666666;
+  color-scheme: light;
+}
+
+.dark {
+  --canvas: #0a0a0a;
+  --card: #171717;
+  --foreground: #f2f2f2;
+  --muted-foreground: #a1a1a1;
+  --faint: #8a8a8a;
+  color-scheme: dark;
+}
+
+html {
+  background: var(--canvas);
+  scrollbar-gutter: stable;
+}
+
+* {
+  margin: 0;
+}
 
 body {
+  padding: 44px 8px 8px;
   color: var(--foreground);
-  padding: 8px;
+  font-family: 'Inter Variable', 'Inter Fallback', system-ui, sans-serif;
+  text-transform: lowercase;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Stick sits on the card's edge, above the name. */
+#stick {
+  --stick-eye: var(--card);
+  position: absolute;
+  top: -28px;
+  left: max(20px, calc(50% - 324px));
+  overflow: visible;
+  animation: arrive 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #stick {
+    animation: none;
+  }
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
 }
 
 main {
+  position: relative;
   box-sizing: border-box;
-  min-height: calc(100dvh - 16px);
-  padding: 32px 24px 64px;
+  min-height: calc(100dvh - 52px);
+  padding: 44px 24px 64px;
   border-radius: 28px;
   background: var(--card);
 }
@@ -46,7 +110,7 @@ article {
 }
 
 article :is(h1, h2) {
-  font-family: 'Inter Tight Variable', sans-serif;
+  font-family: 'Inter Tight Variable', 'Inter Tight Fallback', system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.03em;
   text-wrap: balance;

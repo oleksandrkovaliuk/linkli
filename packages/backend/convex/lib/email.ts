@@ -70,10 +70,10 @@ function layout(input: {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px"><tr><td style="padding:28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="padding-bottom:20px"><div style="font-size:13px;font-weight:600;color:${MUTED}">Linkly</div>
+<tr><td style="padding-bottom:20px"><div style="font-size:13px;font-weight:600;color:${MUTED}">Linkli</div>
 <h1 style="margin:6px 0 0;font-size:24px;line-height:1.25;letter-spacing:-0.02em">${escape(input.title)}</h1></td></tr>
 ${input.body}
-<tr><td style="padding-top:20px;border-top:1px solid #ededed"><a href="${href(input.appUrl)}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 18px;border-radius:999px">Open Linkly</a></td></tr>
+<tr><td style="padding-top:20px;border-top:1px solid #ededed"><a href="${href(input.appUrl)}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 18px;border-radius:999px">Open Linkli</a></td></tr>
 </table></td></tr></table>
 <p style="font-size:12px;color:${MUTED};margin:16px 0 0"><a href="${href(input.offUrl)}" style="color:${MUTED}">${escape(input.offLabel)}</a></p>
 </td></tr></table></body></html>`
@@ -144,7 +144,7 @@ export function recapEmail({
             ].join('\n'),
           ]
         : []),
-      `Open Linkly: ${appUrl}`,
+      `Open Linkli: ${appUrl}`,
       `${offLabel}: ${offUrl}`,
     ].join('\n\n'),
   }
@@ -170,8 +170,8 @@ export function alertEmail({ group, appUrl, offUrl }: Links & { group: Group }):
 export function offPageHtml(state: 'ask' | 'done' | 'unknown', what: string): string {
   const inside = {
     ask: `<h1>Stop ${escape(what)}?</h1><form method="post"><button>Stop these emails</button></form>`,
-    done: `<h1>Done</h1><p>You won't get ${escape(what)} anymore. You can turn it back on in Linkly.</p>`,
-    unknown: `<h1>This link doesn't work anymore</h1><p>You can turn emails off in Linkly.</p>`,
+    done: `<h1>Done</h1><p>You won't get ${escape(what)} anymore. You can turn it back on in Linkli.</p>`,
+    unknown: `<h1>This link doesn't work anymore</h1><p>You can turn emails off in Linkli.</p>`,
   }[state]
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Linkly emails</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#efefef;color:${INK};font-family:${FONT}}main{background:#fff;border-radius:20px;padding:32px;margin:12px;max-width:380px}h1{font-size:22px;margin:0 0 12px;letter-spacing:-.02em}p{color:${MUTED};margin:0;line-height:1.5}button{font:600 14px ${FONT};background:${INK};color:#fff;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}</style></head><body><main>${inside}</main></body></html>`
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Linkli emails</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#efefef;color:${INK};font-family:${FONT}}main{background:#fff;border-radius:20px;padding:32px;margin:12px;max-width:380px}h1{font-size:22px;margin:0 0 12px;letter-spacing:-.02em}p{color:${MUTED};margin:0;line-height:1.5}button{font:600 14px ${FONT};background:${INK};color:#fff;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}</style></head><body><main>${inside}</main></body></html>`
 }

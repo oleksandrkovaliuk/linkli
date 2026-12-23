@@ -1,8 +1,8 @@
 import * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
 import { cn } from '@linkly/ui/cn'
-import { PERCH, StiltsPerch } from '@linkly/ui/stilts/perch'
-import { StiltsWrecker } from '@linkly/ui/stilts/wrecker'
+import { PERCH, StickPerch } from '@linkly/ui/stick/perch'
+import { StickWrecker } from '@linkly/ui/stick/wrecker'
 import { Kbd } from '@linkly/ui/web/kbd'
 import { browser } from 'wxt/browser'
 import { webUrl } from '@/lib/env'
@@ -26,7 +26,7 @@ const MORPH_MS = 300
 /** How long the saved pill stays before it fades. */
 const PILL_MS = 1000
 
-/** On Linkly itself there is nothing to save, so Stilts takes the card apart instead. */
+/** On Linkli itself there is nothing to save, so Stick takes the card apart instead. */
 const AT_HOME = location.origin === new URL(webUrl).origin
 /** Long enough to see the card before it goes. */
 const WRECK_AFTER_MS = 650
@@ -327,7 +327,7 @@ export function Overlay({
   const keys = splitShortcut(state.shortcut)
 
   return (
-    // Low enough for Stilts to sit on the card's edge.
+    // Low enough for Stick to sit on the card's edge.
     <div
       className={cn(
         'pointer-events-none fixed top-10 right-3 transition-[opacity,translate,scale] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
@@ -341,12 +341,12 @@ export function Overlay({
       <div
         ref={shell}
         role="dialog"
-        aria-label="Save to Linkly"
+        aria-label="Save to Linkli"
         onKeyDown={onKeyDown}
         style={box ? { width: box.width, height: box.height } : undefined}
         className={cn(
           'pointer-events-auto relative w-[352px] text-left',
-          // What Stilts throws has to leave the card.
+          // What Stick throws has to leave the card.
           wreck === 'no' ? 'overflow-hidden' : 'overflow-visible',
           'bg-card text-foreground rounded-[22px]',
           'shadow-[inset_0_1px_light-dark(rgb(255_255_255/0.9),rgb(255_255_255/0.08)),0_0_0_1px_light-dark(rgb(0_0_0/0.08),rgb(255_255_255/0.08)),0_2px_4px_rgb(0_0_0/0.06),0_18px_48px_-12px_rgb(0_0_0/0.35)]',
@@ -430,7 +430,7 @@ export function Overlay({
             <div data-toss className="sunken flex flex-col gap-1 rounded-[14px] px-3.5 py-3">
               <p className="text-[14px] font-medium">Sign in to save pages</p>
               <p className="text-muted-foreground text-[13px]">
-                Open Linkly, sign in, then press the shortcut again.
+                Open Linkli, sign in, then press the shortcut again.
               </p>
             </div>
           ) : (
@@ -474,7 +474,7 @@ export function Overlay({
             className="w-full"
           >
             <span className="truncate">
-              {state.signedIn === false ? 'Open Linkly' : `Save to ${newName || chosen.name}`}
+              {state.signedIn === false ? 'Open Linkli' : `Save to ${newName || chosen.name}`}
             </span>
           </Button>
 
@@ -528,7 +528,7 @@ export function Overlay({
       </div>
       {wreck === 'no' ? (
         <div className="absolute right-[52px]" style={{ top: -PERCH.seat }}>
-          <StiltsPerch mood={saved ? 'glad' : phase === 'saving' ? 'busy' : 'waiting'} />
+          <StickPerch mood={saved ? 'glad' : phase === 'saving' ? 'busy' : 'waiting'} />
         </div>
       ) : (
         <>
@@ -541,7 +541,7 @@ export function Overlay({
           >
             {wreck === 'done' ? 'You’re already home' : null}
           </p>
-          <StiltsWrecker card={shell} onDone={() => setWreck('done')} />
+          <StickWrecker card={shell} onDone={() => setWreck('done')} />
         </>
       )}
     </div>

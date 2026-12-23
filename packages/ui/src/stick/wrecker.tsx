@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '../cn'
 import { PERCH, RIM } from './perch'
-import { clamp, rand, smooth, Stilts } from './rig'
+import { clamp, rand, smooth, Stick } from './rig'
 
 type Point = [number, number]
 /** One landing: where its feet come down, and everything that goes flying when they do. */
@@ -16,10 +16,10 @@ const HOP = 30 // px it rises above the higher end of a jump
 const STOPS = 7 // landings at most, so a long list doesn't take all day
 
 /**
- * Stilts gets up from the card's edge and jumps through everything marked data-toss, which flies off the
+ * Stick gets up from the card's edge and jumps through everything marked data-toss, which flies off the
  * page. Then it settles down on the bottom of the empty card. Lay it over the card, in the same box.
  */
-export function StiltsWrecker({
+export function StickWrecker({
   card,
   onDone,
 }: {
@@ -48,7 +48,7 @@ function wreck(svg: SVGSVGElement, card: HTMLElement, onDone: () => void) {
   let ready = false
   let flight: ((dt: number) => void) | null = null
 
-  const rig = new Stilts(svg, {
+  const rig = new Stick(svg, {
     small: true,
     start: 'stand',
     follow: document.documentElement,

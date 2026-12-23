@@ -8,7 +8,7 @@ import { articleTitle, discoverFeed, isChallenge, isFeed, pageTitle } from './fe
 import { assertRoom } from './limits'
 import { canRender } from './render'
 
-export const USER_AGENT = 'LinklyBot/1.0 (+https://linkli.tech)'
+export const USER_AGENT = 'LinkliBot/1.0 (+https://linkli.tech)'
 
 type Kind = Infer<typeof sourceKind>
 export type Watch = { kind: Kind; watchUrl: string }
@@ -58,7 +58,7 @@ async function findSitemap(origin: string): Promise<string | undefined> {
   return listed && !/\.gz$/i.test(listed) && isSitemap(await read(listed)) ? listed : undefined
 }
 
-/** What Linkly can watch at `url`, best signal first: feed, then sitemap, then the page. */
+/** What Linkli can watch at `url`, best signal first: feed, then sitemap, then the page. */
 export async function detectSource(input: string) {
   const address = normalizeUrl(input)
   const page = await fetchPage(address)

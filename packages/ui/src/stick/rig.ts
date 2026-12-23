@@ -1,4 +1,4 @@
-/* Stilts, Linkly's mascot and logo: a tab that got up and walked. One SVG rig, no library.
+/* Stick, Linkli's mascot and logo: a tab that got up and walked. One SVG rig, no library.
  Body parts are springs, so any action can interrupt any other without a jump.
  Feet are planted and the knees are solved from them. Air time is plain gravity.
  The body is a solid in one flat colour: only its outline and the eyes show it turning.
@@ -343,7 +343,7 @@ function flyTabs(el: Parts, count: number, t: number, cy: number, roof: number) 
 /** A tab lying flat, centred on 0,0. */
 export const tabMarkup = (shade: number) =>
   `<rect x="-17" y="-11" width="34" height="22" rx="6.5" style="fill:${tabFill(shade)}"/><g fill="${EYE}"><circle cx="-8.5" r="3"/><rect x="-2.5" y="-1.6" width="13" height="3.2" rx="1.6"/></g>`
-export const EYE = 'var(--stilts-eye,#fff)'
+export const EYE = 'var(--stick-eye,#fff)'
 export const tabFill = (shade: number) => `color-mix(in srgb, currentColor ${shade}%, ${EYE})`
 /** How much bigger a tab is out in the world, or in its mouth, than on the circle of done(). */
 export const TAB = 1.25
@@ -375,7 +375,7 @@ let made = 0
 function parts(svg: SVGSVGElement): Parts {
   svg.setAttribute('viewBox', '0 0 120 120')
   svg.style.overflow = 'visible'
-  const clip = `stilts-bite-${++made}`
+  const clip = `stick-bite-${++made}`
   const tabs = SHADES.map((k) => `<g data-tab opacity="0">${tabMarkup(k)}</g>`).join('')
   const limb = 'fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"'
   svg.innerHTML = `
@@ -621,7 +621,7 @@ function setup(el: Parts, g: Geometry) {
   el.dot.setAttribute('r', `${DOT}`)
 }
 
-export type StiltsState =
+export type StickState =
   | 'asleep'
   | 'waking'
   | 'idle'
@@ -632,7 +632,7 @@ export type StiltsState =
   | 'reading'
   | 'celebrating'
   | 'roaming'
-export interface StiltsOptions {
+export interface StickOptions {
   /** Thicker and simpler, for sizes under about 32px. */
   small?: boolean
   /** Where hovering and pressing it works. */
@@ -647,17 +647,17 @@ export interface StiltsOptions {
   onpaint?: () => void
 }
 
-export class Stilts {
+export class Stick {
   readonly svg: SVGSVGElement
   readonly el: Parts
   readonly p: Pose
   readonly v: Pose
-  state: StiltsState
+  state: StickState
   /** Something that moves it about a page: called every step, true while it is busy. */
   rider: ((dt: number) => boolean) | null = null
   food: Food | null = null
   mouth: Point = [60, 57]
-  private o: StiltsOptions & { sleepAfter: number; trigger: Element }
+  private o: StickOptions & { sleepAfter: number; trigger: Element }
   private g: Geometry
   private to: Pose
   private air = 0
@@ -704,7 +704,7 @@ export class Stilts {
   private off = new AbortController()
   private seen?: IntersectionObserver
 
-  constructor(svg: SVGSVGElement, opts: StiltsOptions = {}) {
+  constructor(svg: SVGSVGElement, opts: StickOptions = {}) {
     const start = opts.start ?? 'sleep'
     this.o = { sleepAfter: 20, trigger: svg, ...opts }
     this.svg = svg
@@ -755,7 +755,7 @@ export class Stilts {
     let t = 0
     for (const [wait, fn] of beats) this.after((t += wait), fn)
   }
-  enter(state: StiltsState) {
+  enter(state: StickState) {
     this.timers.forEach(clearTimeout)
     this.timers.clear()
     this.trip = this.strike = this.onleave = null

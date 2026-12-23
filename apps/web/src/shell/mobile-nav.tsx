@@ -5,7 +5,7 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { cn } from '@linkly/ui/cn'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { StiltsMark } from '@/stilts'
+import { StickMark } from '@/stick'
 import { AccountMenu } from './account-menu'
 import { mobileMarkClass, NAV, tabItemClass } from './nav'
 import { useShell } from './shell-context'
@@ -14,8 +14,8 @@ import { useShell } from './shell-context'
 export function MobileMark() {
   const unread = useQuery(convexQuery(api.posts.unreadCount, {}))
   return (
-    <Link to="/" className={cn(mobileMarkClass, 'rounded-lg')} aria-label="Linkly home">
-      <StiltsMark roams unread={unread.data} className="size-9 [--stilts-eye:var(--card)]" />
+    <Link to="/" className={cn(mobileMarkClass, 'rounded-lg')} aria-label="Linkli home">
+      <StickMark roams unread={unread.data} className="size-9 [--stick-eye:var(--card)]" />
     </Link>
   )
 }

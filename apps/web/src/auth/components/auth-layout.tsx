@@ -21,7 +21,7 @@ export function AuthLayout({ ref, children }: AuthLayoutProps) {
             Fewer tabs. Nothing missed.
           </h1>
           <p className="text-muted-foreground max-w-sm">
-            Save what you'd keep open. Follow the people you read. Linkly checks them and tells you
+            Save what you'd keep open. Follow the people you read. Linkli checks them and tells you
             what's new.
           </p>
         </div>

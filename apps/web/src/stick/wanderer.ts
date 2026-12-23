@@ -1,6 +1,6 @@
 import { inkLines } from './ink-lines'
 import { LEAP, Mover, type Point, type Shelf, type Side } from './mover'
-import { clamp, rand } from '@linkly/ui/stilts/rig'
+import { clamp, rand } from '@linkly/ui/stick/rig'
 
 /* The logo, out for a walk around the app. It hops from its place in the sidebar onto whatever it can
    stand on: menu items, the page title, the titles in the list. Whatever is still unread draws it in: it

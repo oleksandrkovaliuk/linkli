@@ -1,0 +1,31 @@
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/inter-tight';
+
+/* Arial stretched to the size of Inter, so nothing moves when the real fonts arrive. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial');
+  font-weight: 100 500;
+  size-adjust: 107.05%;
+  ascent-override: 90.5%;
+  descent-override: 22.53%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 501 900;
+  size-adjust: 100.96%;
+  ascent-override: 95.96%;
+  descent-override: 23.9%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Inter Tight Fallback';
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  font-weight: 100 900;
+  size-adjust: 93.1%;
+  ascent-override: 104.05%;
+  descent-override: 25.91%;
+  line-gap-override: 0%;
+}
