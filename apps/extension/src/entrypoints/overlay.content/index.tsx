@@ -47,8 +47,7 @@ function isTyping(event: KeyboardEvent) {
 }
 
 export default defineContentScript({
-  // Injected on demand through activeTab, so this match only keeps WXT from asking for every site.
-  matches: ['http://localhost/*'],
+  // Injected on demand through activeTab, so it needs no site access of its own.
   registration: 'runtime',
   cssInjectionMode: 'manual',
   async main(ctx) {
