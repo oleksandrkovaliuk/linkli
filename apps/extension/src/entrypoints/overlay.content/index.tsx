@@ -4,7 +4,6 @@ import { browser } from 'wxt/browser'
 import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root'
 import { defineContentScript } from 'wxt/utils/define-content-script'
 import {
-  CACHE_KEY,
   type ExtensionMessage,
   type OverlayPush,
   type OverlayState,
@@ -64,6 +63,8 @@ export default defineContentScript({
     let undoable: { saveId: string; until: number } | null = null
     const ui = await createShadowRootUi(ctx, {
       name: 'linkly-overlay',
+      // The page must not read the collections or press the buttons.
+      mode: 'closed',
       position: 'inline',
       anchor: 'html',
       append: 'last',
@@ -102,8 +103,9 @@ export default defineContentScript({
 
     /** Opens the card with what was last known, read first so it never opens on the wrong collection. */
     async function open(words?: string) {
-      const stored = await browser.storage.local.get(CACHE_KEY).catch(() => ({}))
-      initial = (stored as Record<string, OverlayState | undefined>)[CACHE_KEY] ?? EMPTY
+      const message: ExtensionMessage = { type: 'overlay:cached' }
+      const cached: Promise<OverlayState> = browser.runtime.sendMessage(message)
+      initial = await cached.catch(() => EMPTY)
       notice = words
       if (!ui.mounted) ui.mount()
     }
@@ -113,7 +115,8 @@ export default defineContentScript({
       'keydown',
       (event) => {
         if (event.key.toLowerCase() !== 'z' || !(event.metaKey || event.ctrlKey)) return
-        if (event.shiftKey || event.altKey || isTyping(event)) return
+        if (!event.isTrusted || event.shiftKey || event.altKey || isTyping(event)) return
+        if (ui.mounted && ui.shadow.activeElement instanceof HTMLInputElement) return
         if (!undoable || Date.now() > undoable.until) return
         event.preventDefault()
         event.stopImmediatePropagation()

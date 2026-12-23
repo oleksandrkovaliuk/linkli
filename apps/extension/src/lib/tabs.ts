@@ -10,7 +10,7 @@ export function isSavable(url: string | undefined): url is string {
 }
 
 export function isLinkliTab(tab: Tab) {
-  return Boolean(tab.url?.startsWith(webUrl))
+  return Boolean(tab.url?.startsWith(`${webUrl}/`))
 }
 
 export function closableTabs(tabs: Tab[]): SavableTab[] {

@@ -20,10 +20,18 @@ import { closableTabs, isSavable } from '@/lib/tabs'
 const OVERLAY_SCRIPT = '/content-scripts/overlay.js'
 
 const convex = new ConvexHttpClient(convexUrl)
+/** Clerk reads the web app's session cookie before every request, so nothing keeps a copy of it. */
+const keepNothing = {
+  createKey: (...keys: string[]) => keys.join('|'),
+  get: () => Promise.resolve(undefined),
+  set: () => Promise.resolve(),
+  remove: () => Promise.resolve(),
+}
 const makeClerk = () =>
   createClerkClient({
     publishableKey: clerkPublishableKey,
     syncHost: clerkSyncHost,
+    storageCache: keepNothing,
     background: true,
   })
 let clerk: ReturnType<typeof makeClerk> | null = null
@@ -120,7 +128,8 @@ async function refresh(tabId: number | undefined, windowId: number | undefined) 
     console.warn('[linkly] refresh:', signedOut ? 'no Clerk session found on the web app' : error)
     // Only a missing session means signed out; a network or Clerk hiccup keeps what we knew.
     const cached = await readCache()
-    next = { ...cached, signedIn: signedOut ? false : cached.signedIn }
+    // Whoever uses this browser next should not see what the last person kept.
+    next = signedOut ? { ...cached, signedIn: false, collections: [], collectionId: null } : cached
   }
   next = { ...next, ...(await liveExtras(windowId)) }
   await writeCache(next)
@@ -247,6 +256,14 @@ async function toggleOverlay(
 }
 
 export default defineBackground(() => {
+  // Scripts in web pages, the card's own included, have to ask for what is stored.
+  void browser.storage.local.setAccessLevel({ accessLevel: 'TRUSTED_CONTEXTS' })
+  // Someone signed in or out on the web app: forget who it was.
+  browser.cookies.onChanged.addListener(({ cookie }) => {
+    if (!/^__(client|clerk_db_jwt)/.test(cookie.name)) return
+    clerk = null
+    synced = false
+  })
   browser.commands.onCommand.addListener((command, tab) => {
     if (command === 'open-linkly') void toggleOverlay(tab, 'shortcut')
   })
@@ -260,6 +277,8 @@ export default defineBackground(() => {
     const tabId = sender.tab?.id
     const windowId = sender.tab?.windowId
     switch (message.type) {
+      case 'overlay:cached':
+        return readCache()
       case 'overlay:state':
         return readCache().then(async (cached) => {
           void refresh(tabId, windowId)
