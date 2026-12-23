@@ -43,19 +43,14 @@ body {
   top: -28px;
   left: max(20px, calc(50% - 324px));
   overflow: visible;
+  /* On reload the browser scrolls back to what was on top. Not to Stick, who moves. */
+  overflow-anchor: none;
   animation: arrive 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
 @keyframes arrive {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #stick {
-    animation: none;
   }
 }
 
