@@ -1,0 +1,508 @@
+.nf {
+  position: relative;
+  height: 100dvh;
+  /* Not hidden: focus would still scroll that. */
+  overflow: clip;
+  color: var(--foreground);
+  --hall: light-dark(#e9dfd0, #262833);
+  --board: light-dark(#fbf8f2, #31333f);
+  --trim: light-dark(#fbf8f2, #111115);
+  --iron: light-dark(#1f1f21, #37373d);
+  --under: light-dark(#0b0b0c, #b9b9b5);
+  --rose: light-dark(#4b4b51, #d3d3cf);
+  --edge: light-dark(#d8ccba, #08080a);
+  background: light-dark(#f3ecdf, #343745);
+}
+.nf-room,
+.nf-room canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.nf-room {
+  animation: nf-in 260ms ease both;
+}
+@keyframes nf-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The hall you stand in, with a doorway cut out of it. Scaled up, you are in the doorway. */
+.nf-hall {
+  --h: min(80dvh, 900px);
+  --mid: 46%; /* of the doorway */
+  --w: min(calc(var(--h) * 0.54), 84vw);
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% var(--mid);
+}
+.nf-frame {
+  position: absolute;
+  left: 50%;
+  top: var(--mid);
+  width: var(--w);
+  height: var(--h);
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  perspective: calc(var(--w) * 2.2);
+  perspective-origin: 50% 46%;
+}
+/* Nothing shows past a shut door, however hard it was slammed. */
+.nf[data-shut='true'] .nf-frame {
+  background: var(--edge);
+}
+/* Trim, then wall. Drawn outside of it, so that the doorway stays open. */
+.nf-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    0 0 0 4px var(--edge),
+    0 0 0 16px var(--trim),
+    0 0 0 18px var(--edge);
+  clip-path: inset(-18px -18px 0);
+}
+.nf-hall::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: var(--mid);
+  width: var(--w);
+  height: var(--h);
+  translate: -50% -50%;
+  box-shadow: 0 0 0 200vmax var(--hall);
+}
+.nf-floor {
+  position: absolute;
+  inset: calc(var(--mid) + var(--h) / 2) -10vw -10vh;
+  background:
+    linear-gradient(var(--gap) 3px, transparent 0) 0 0 / 100% 46px,
+    linear-gradient(90deg, var(--gap) 3px, transparent 0) 13vw 0 / 37vw 46px no-repeat,
+    linear-gradient(90deg, var(--gap) 3px, transparent 0) 82vw 0 / 37vw 46px no-repeat,
+    linear-gradient(90deg, var(--gap) 3px, transparent 0) 34vw 46px / 41vw 46px no-repeat,
+    linear-gradient(90deg, var(--gap) 3px, transparent 0) 96vw 46px / 41vw 46px no-repeat,
+    linear-gradient(90deg, var(--gap) 3px, transparent 0) 21vw 92px / 50vw 46px no-repeat,
+    light-dark(#d9ae84, #4b3d3b);
+  --gap: light-dark(#c59a70, #3f3331);
+}
+/* Skirting, on both sides of the door. */
+.nf-floor::before,
+.nf-floor::after {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  width: 60vw;
+  height: calc(var(--h) * 0.055);
+  background: var(--board);
+  border-top: 3px solid light-dark(#e2d9ca, #2a2c37);
+}
+.nf-floor::before {
+  right: calc(50% + var(--w) / 2 + 18px);
+}
+.nf-floor::after {
+  left: calc(50% + var(--w) / 2 + 18px);
+}
+.nf-bricks::before,
+.nf-bricks::after {
+  content: '';
+  position: absolute;
+  width: 170px;
+  height: 100px;
+  background: light-dark(#dcb9a0, #35323e);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='130'><g fill='%23000'><rect x='50' width='92' height='34' rx='6'/><rect y='44' width='92' height='34' rx='6'/><rect x='102' y='44' width='92' height='34' rx='6'/><rect x='50' y='88' width='92' height='34' rx='6'/></g></svg>")
+    0 0 / contain no-repeat;
+}
+.nf-bricks::before {
+  right: calc(50% + var(--w) / 2 + var(--h) * 0.4);
+  top: 52%;
+}
+.nf-bricks::after {
+  left: calc(50% + var(--w) / 2 + var(--h) * 0.42);
+  top: 9%;
+}
+
+.nf-side {
+  position: absolute;
+  top: calc(var(--mid) - var(--h) / 2);
+  height: calc(var(--h) * 1.04);
+  overflow: visible;
+}
+.nf-left {
+  right: calc(50% + var(--w) / 2 + var(--h) * 0.02);
+}
+.nf-right {
+  left: calc(50% + var(--w) / 2 + var(--h) * 0.02);
+}
+.nf-iron {
+  fill: light-dark(#232326, #121216);
+}
+.nf-paper {
+  fill: light-dark(#cbd5cc, #5f6970);
+}
+.nf-me {
+  fill: light-dark(#1b1b1e, #f1f2f6);
+}
+.nf-eye {
+  fill: light-dark(#fff, #17171a);
+}
+.nf-hair {
+  stroke: light-dark(#1b1b1e, #f1f2f6);
+}
+.nf-hat {
+  fill: light-dark(#39393f, #17171c);
+}
+.nf-shade {
+  fill: #000;
+  opacity: 0.14;
+}
+.nf-cactus {
+  fill: light-dark(#7a9a5e, #617d50);
+}
+.nf-cactus.nf-back {
+  fill: light-dark(#5f7d49, #4a633d);
+}
+.nf-arm {
+  stroke: light-dark(#7a9a5e, #617d50);
+}
+.nf-arm.nf-back {
+  stroke: light-dark(#64824d, #4e6841);
+}
+.nf-rib {
+  stroke: light-dark(#5f7d49, #4a633d);
+}
+.nf-thorn {
+  stroke: light-dark(#eef0d2, #b9c69c);
+}
+.nf-soil {
+  fill: light-dark(#5b4334, #37292a);
+}
+.nf-pot {
+  fill: light-dark(#efe7da, #b9bac6);
+}
+.nf-rim {
+  fill: light-dark(#f6f0e5, #c6c7d2);
+}
+.nf-lip {
+  fill: light-dark(#fffdf8, #d8d9e2);
+}
+.nf-end {
+  fill: light-dark(#fffefb, #f4f3f5);
+}
+.nf-far {
+  fill: light-dark(#2a2a2f, #101014);
+}
+.nf-wood {
+  fill: light-dark(#b98658, #6d5549);
+}
+.nf-wood.nf-top {
+  fill: light-dark(#cf9d6d, #82675a);
+}
+.nf-hook {
+  stroke: light-dark(#232326, #121216);
+}
+.nf-spare {
+  fill: light-dark(#f7f4ec, #dddce1);
+}
+.nf-coil {
+  stroke: light-dark(#dcd7cb, #c9c8ce);
+}
+
+/* Planks, hung on the left and opening away from you. */
+.nf-door {
+  --shade: 0;
+  --plank: calc(100% / 5);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--w) * 0.075);
+  padding-top: calc(var(--h) * 0.21);
+  transform-origin: 0 50%;
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  background:
+    linear-gradient(90deg, light-dark(#a87b50, #0a0a0b) 3px, transparent 0) -1.5px 0 / var(--plank)
+      100%,
+    linear-gradient(
+      90deg,
+      light-dark(#d6ab7d, #222124) 20%,
+      light-dark(#cc9f70, #1c1b1e) 0 40%,
+      light-dark(#d9b084, #252427) 0 60%,
+      light-dark(#cfa375, #1e1d20) 0 80%,
+      light-dark(#d4a879, #222124) 0
+    );
+}
+.nf-door::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: calc(1 - var(--far, 0) * 0.8);
+  background: light-dark(#b98a5b, #343237);
+  mask: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 1490' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'><defs><g id='t'><path d='M22 0C18 90 34 150 24 260S16 440 22 620M50 40C46 120 60 170 56 250M52 330C44 420 58 500 50 590M136 0C142 100 128 190 138 300S130 500 136 620M112 20C108 80 118 120 112 190M114 420C108 480 120 540 114 610M84 0C80 120 58 190 60 260S82 380 84 620M88 0C92 120 114 190 110 260S90 380 88 620'/><ellipse cx='85' cy='258' rx='13' ry='30'/><ellipse cx='85' cy='258' rx='5' ry='14'/></g><g id='p'><use href='%23t'/><use href='%23t' y='620'/><use href='%23t' y='1240'/><use href='%23t' y='1860'/></g></defs><use href='%23p' transform='translate(0 -150) scale(1 1)'/><use href='%23p' transform='translate(320 -480) scale(-1 1)'/><use href='%23p' transform='translate(320 -560) scale(1 1)'/><use href='%23p' transform='translate(640 -260) scale(-1 1)'/><use href='%23p' transform='translate(640 -40) scale(1 1)'/></svg>")
+    0 0 / 100% 100%;
+}
+.nf-door > * {
+  position: relative;
+}
+.nf-door::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--shade);
+  pointer-events: none;
+}
+.nf-door > .nf-strap {
+  position: absolute;
+  left: 0;
+  top: 8%;
+  width: 56%;
+  height: calc(var(--w) * 0.075);
+  border-radius: 0 99px 99px 0;
+  background:
+    radial-gradient(circle, light-dark(#6a6a70, #6d6d76) 3.5px, transparent 4px) 0 0 / 33.3% 100%,
+    var(--iron);
+}
+.nf-door > .nf-strap + .nf-strap {
+  top: auto;
+  bottom: 8%;
+}
+.nf-404 {
+  font-family: 'Inter Tight Variable', sans-serif;
+  font-size: calc(var(--w) * 0.4);
+  font-weight: 650;
+  line-height: 0.76;
+  letter-spacing: -0.05em;
+  margin-left: -0.05em;
+}
+
+.nf-door > .nf-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+/* Squeezed this thin, lettering breaks up unless it is soft to begin with. */
+.nf-door[data-far] > .nf-404,
+.nf-door[data-far] > a {
+  filter: url(#nf-soften);
+}
+.nf-door[data-far] > a {
+  color: transparent;
+}
+
+.nf-door > .nf-handle {
+  position: absolute;
+  right: 3.5%;
+  top: 50%;
+  width: calc(var(--w) * 0.27);
+  cursor: pointer;
+  border-radius: 16px;
+  outline-offset: 6px;
+}
+.nf-door > .nf-handle:disabled {
+  cursor: default;
+}
+.nf-handle:focus-visible {
+  outline: 2px solid var(--ring);
+}
+.nf-door > .nf-handle,
+.nf-lock,
+.nf-lever,
+.nf-turn {
+  transform-style: preserve-3d;
+}
+.nf-handle {
+  --u: calc(var(--w) * 0.0018);
+  --dim: calc(var(--shade) * 100%);
+  height: calc(var(--u) * 200);
+}
+.nf-lock,
+.nf-lever,
+.nf-turn {
+  position: absolute;
+  inset: 0;
+}
+.nf-bar {
+  --glint: light-dark(#4a4a50, #fff);
+  --lit: light-dark(#37373c, #fff);
+  --side: light-dark(#1c1c1f, #cfcfcb);
+  --under-side: light-dark(#09090a, #9c9c98);
+  --top: light-dark(#29292d, #f2f2f0);
+}
+.nf-bar,
+.nf-bar i {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.nf-bar {
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--wide) * var(--u));
+  height: calc(var(--high) * var(--u));
+  transform: translateZ(calc(var(--from) * var(--u)));
+  transform-style: preserve-3d;
+}
+.nf-bar i {
+  --deep-u: calc(var(--deep) * var(--u));
+  inset: 0;
+  background: color-mix(in srgb, #000 var(--dim), var(--face));
+}
+.nf-bar i:nth-child(1),
+.nf-bar i:nth-child(2) {
+  bottom: auto;
+  height: var(--deep-u);
+  transform: rotateX(90deg);
+  --face: var(--lit);
+}
+.nf-bar i:nth-child(2) {
+  top: 100%;
+  --face: var(--under-side);
+}
+.nf-bar i:nth-child(3),
+.nf-bar i:nth-child(4) {
+  right: auto;
+  width: var(--deep-u);
+  transform: rotateY(-90deg);
+  --face: var(--side);
+}
+.nf-bar i:nth-child(4) {
+  left: 100%;
+}
+.nf-bar i:nth-child(5) {
+  transform: translateZ(var(--deep-u));
+  --face: var(--top);
+  background-image: linear-gradient(
+    color-mix(in srgb, #000 var(--dim), var(--glint)) 22%,
+    transparent 0
+  );
+}
+.nf-neck {
+  --x: 103;
+  --y: 35;
+  --wide: 18;
+  --high: 18;
+  --from: 5;
+  --deep: 22;
+}
+.nf-grip {
+  --x: 10;
+  --y: 32;
+  --wide: 115;
+  --high: 24;
+  --from: 27;
+  --deep: 12;
+}
+.nf-knob {
+  --x: 94;
+  --y: 153.5;
+  --wide: 36;
+  --high: 12;
+  --from: 5;
+  --deep: 11;
+  --lit: light-dark(#c4c4ca, #fff);
+  --side: light-dark(#8b8b92, #cfcfcb);
+  --under-side: light-dark(#66666c, #9c9c98);
+  --top: light-dark(#b0b0b7, #f6f6f4);
+}
+.nf-rose {
+  --x: 82;
+  --y: 14;
+  --size: 60;
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--size) * var(--u));
+  height: calc(var(--size) * var(--u));
+  border-radius: 50%;
+  transform: translateZ(calc(var(--z) * var(--u)));
+  background: color-mix(in srgb, #000 var(--dim), light-dark(#2c2c30, #a2a29e));
+}
+.nf-rose.nf-face {
+  background: color-mix(in srgb, #000 var(--dim), var(--rose));
+}
+.nf-rose.nf-low {
+  --x: 74;
+  --y: 116;
+  --size: 76;
+}
+.nf-window {
+  position: absolute;
+  left: calc(var(--u) * 74);
+  top: calc(var(--u) * 116);
+  width: calc(var(--u) * 76);
+  transform: translateZ(calc(var(--u) * 5.2));
+}
+.nf-under {
+  fill: var(--under);
+}
+.nf-lever {
+  transform-origin: calc(var(--u) * 112) calc(var(--u) * 44);
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.nf-handle:active:enabled .nf-lever,
+.nf[data-shut='false'] .nf-lever {
+  transform: rotate(-24deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nf-handle:hover:enabled:not(:active) .nf-lever {
+    transform: rotate(-7deg);
+  }
+}
+/* It locks up after you: the knob turns, and the window goes from green to red. */
+.nf-wheel,
+.nf-turn {
+  transition: transform 260ms cubic-bezier(0.77, 0, 0.175, 1) 420ms;
+}
+.nf-wheel {
+  transform-origin: 112px 154px;
+}
+.nf-turn {
+  transform-origin: calc(var(--u) * 112) calc(var(--u) * 159.5);
+}
+.nf[data-shut='false'] .nf-wheel {
+  transform: rotate(180deg);
+  transition-delay: 0ms;
+}
+.nf[data-shut='false'] .nf-turn {
+  transform: rotate(90deg);
+  transition-delay: 0ms;
+}
+
+/* The glass between you, for toilet paper to land on. */
+.nf-glass {
+  --roll: 0px;
+  position: absolute;
+  inset: 50% 0 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.nf-glass > * {
+  position: absolute;
+  left: 50%;
+  width: var(--roll);
+  margin-left: calc(var(--roll) / -2);
+}
+.nf-roll {
+  top: calc(var(--roll) * -0.55);
+}
+.nf-strip {
+  top: 0;
+  width: calc(var(--roll) * 0.8);
+  margin-left: calc(var(--roll) * -0.32);
+  height: 0;
+  background:
+    repeating-linear-gradient(
+      #0000 0 calc(var(--roll) * 0.7 - 3px),
+      #dedad1 0 calc(var(--roll) * 0.7)
+    ),
+    #f6f4ee;
+  transform-origin: 50% 0;
+}
+.nf-burst {
+  top: calc(var(--roll) * -1.1);
+  scale: 2.2;
+  translate: 0 27%;
+  fill: light-dark(#1f1f21, #fff);
+}

@@ -11,6 +11,8 @@ export const router = createRouter({
   defaultPendingMs: 400,
   defaultPendingMinMs: 0,
   scrollRestoration: true,
+  // Any address that leads nowhere gets the whole screen, not a hole in the app's frame.
+  notFoundMode: 'root',
 })
 
 router.subscribe('onRendered', removeBootShell)
