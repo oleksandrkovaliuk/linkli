@@ -78,6 +78,8 @@ export function HallLeft() {
       {/* Not the plant from inside: this one keeps people off. */}
       <ellipse cx="506" cy="1010" rx="130" ry="17" fill="url(#nf-pool)" />
       {/* The pot: a rim you look down into, and a saucer. */}
+      <ellipse cx="500" cy="994" rx="96" ry="12" className="nf-rim" />
+      <ellipse cx="500" cy="995" rx="88" ry="9.5" className="nf-shade" />
       <Round d="M404 994a96 12 0 0 0 192 0l-6 12a90 10 0 0 1-180 0z" className="nf-pot" />
       <Round d="M420 872h160l-18 122a62 11 0 0 1-124 0z" className="nf-pot" />
       <path d="M421 880a80 13 0 0 0 158 0l-2 14a78 13 0 0 1-154 0z" className="nf-shade" />
@@ -126,22 +128,21 @@ export function HallLeft() {
   )
 }
 
-/** A spare, standing on its end, seen a little from above. */
+/** A spare, standing on its end, seen a little from above. The same paper as the roll that gets thrown. */
 const Roll = ({ x, y, flap = 14 }: { x: number; y: number; flap?: number }) => (
   <g transform={`translate(${x} ${y})`}>
-    <Round d="M-42-70V0a42 9 0 0 0 84 0v-70z" className="nf-spare" />
-    {/* where the last sheet ends */}
+    <path d="M-41-70V0a41 9 0 0 0 82 0v-70z" fill="#fcfbf7" />
+    <path d={`M${flap}-70V${9 - flap * flap * 0.0025}Q41 7 41 0v-70z`} fill="#ebe8e1" />
     <path
-      d={`M${flap}-61V${8.4 - flap * flap * 0.0025}`}
-      fill="none"
+      d={`M${flap}-59V${9 - flap * flap * 0.0025}`}
+      stroke="#d3cec3"
       strokeWidth="2"
-      className="nf-coil"
+      strokeDasharray="6 4"
     />
-    <ellipse cy="-70" rx="42" ry="10" className="nf-end" />
-    <ellipse cy="-70" rx="34" ry="8" fill="none" strokeWidth="1.2" className="nf-coil" />
-    <ellipse cy="-70" rx="25" ry="5.9" fill="none" strokeWidth="1.2" className="nf-coil" />
-    <ellipse cy="-70" rx="15" ry="3.8" fill="#b98f68" />
-    <ellipse cy="-69.4" rx="12.5" ry="2.8" fill="#5f4531" />
+    <ellipse cy="-70" rx="41" ry="11" fill="#ebe7dd" />
+    <ellipse cy="-70" rx="28" ry="7.5" fill="none" stroke="#d6d0c2" strokeWidth="1.6" />
+    <ellipse cy="-70" rx="16" ry="4.4" fill="#c39a72" />
+    <ellipse cy="-69.4" rx="12" ry="3" fill="#7d5d42" />
   </g>
 )
 

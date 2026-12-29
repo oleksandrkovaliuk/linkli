@@ -1,4 +1,5 @@
 import { clamp, mix } from '@linkly/ui/stick/rig'
+import type { Flight } from './splat'
 import { FRAGMENT, SMOOTH, VERTEX } from './room.glsl'
 
 type Vec = [number, number, number]
@@ -13,7 +14,6 @@ const AJAR = 95 // degrees: open, with the door still in view on the left
 const FLIGHT = 0.4 // seconds the paper is in the air
 const FAR = Math.hypot(7, 1.75) // from you to the toilet
 const EYE = 5.9 // where the glass is that it hits
-const NEAR = (FAR * (7 - EYE)) / 7 // and how far that is from you
 const ROLL: Vec = [0.92, 0.86, -0.52] // where the paper hangs
 
 class Spring {
@@ -64,7 +64,8 @@ export class Caught {
     private stage: HTMLElement,
     private hall: HTMLElement,
     private door: HTMLElement,
-    private onhit: (width: number) => void,
+    private onfly: (at: Flight) => void,
+    private onhit: () => void,
     private onshut: (shut: boolean) => void,
   ) {
     const gl = this.canvas.getContext('webgl', {
@@ -124,6 +125,7 @@ export class Caught {
       for (let left = Math.min(dt, 0.25); left > 0; left -= 1 / 240)
         this.step(Math.min(left, 1 / 240))
       this.hang()
+      if (this.thrown === 2) this.onfly(this.seen())
       if (this.state !== 'shut') this.draw()
       if (
         this.state !== 'shut' ||
@@ -325,8 +327,7 @@ export class Caught {
   }
   private hit() {
     this.thrown = 3
-    const across = (1.6 * 0.1 * this.stage.clientHeight) / (2 * this.tall() * (NEAR / FAR))
-    this.onhit(across)
+    this.onhit()
   }
   /** Something funny on the phone, until it looks up. */
   private giggle(): Take {
@@ -415,12 +416,30 @@ export class Caught {
       this.spin += dt * 15
       for (let i = 0; i < 3; i++) this.roll[i]! += this.rollV[i]! * dt
     } else this.roll = [0, -9, 0] // on the glass now
-    const loose = this.thrown === 2 ? Math.min(0.24, (this.spin / 15) * 0.8) : 0
+    // The loose end trails behind, and catches up as the roll lands.
+    const air = this.spin / 15
+    const loose = this.thrown === 2 ? Math.min(0.24, air * 0.8, Math.max(0, FLIGHT - air)) : 0
     this.tail = [
       this.roll[0] - this.rollV[0] * loose,
       this.roll[1] - this.rollV[1] * loose - loose * 0.5,
       this.roll[2] - this.rollV[2] * loose,
     ]
+  }
+
+  /** Where the flying roll is on your screen. Undoes what the shader does to a point. */
+  private seen(): Flight {
+    const { clientHeight } = this.stage
+    const [x, y, z] = this.roll
+    const dy = y - (0.66 + 0.15 * (this.tall() - 0.9)) - 1.75
+    const dz = z - 7
+    const depth = (-1.75 * dy - 7 * dz) / FAR
+    const metre = (clientHeight * FAR) / (2 * this.tall() * depth)
+    return {
+      x: x * metre,
+      y: ((-7 * dy + 1.75 * dz) / FAR) * metre,
+      width: 0.2 * metre,
+      done: Math.min(1, this.spin / 15 / FLIGHT),
+    }
   }
 
   /* ---- the door ---- */
@@ -581,6 +600,7 @@ export class Caught {
     vec('paper', this.roll)
     vec('tail', this.tail)
     gl.uniform1f(this.at.get('spin')!, this.spin)
+    gl.uniform1f(this.at.get('flown')!, this.thrown > 1 ? 1 : 0)
     gl.uniform1f(this.at.get('flash')!, Math.max(0, s.flash.x))
     gl.uniform1f(this.at.get('light')!, Math.max(0, s.light.x))
     gl.uniform2f(this.at.get('eyes')!, s.gx.x, s.gy.x)

@@ -4,7 +4,7 @@ import { REDUCED } from '@linkly/ui/stick/rig'
 import { Button } from '@linkly/ui/web/button'
 import { Caught } from './caught'
 import { HallLeft, HallRight } from './hall'
-import { splat } from './splat'
+import { fly, splat } from './splat'
 import './not-found.css'
 
 /** You walk in on Stick, on the toilet with its phone. It sees you and shuts the door, and the door is the 404 page.
@@ -25,7 +25,8 @@ export function NotFound() {
         room.current!,
         hall.current!,
         door.current!,
-        (width) => splat(room.current!, glass.current!, width),
+        (at) => fly(glass.current!, at),
+        () => splat(room.current!, glass.current!),
         setShut,
       )
     } catch (error) {
@@ -102,7 +103,6 @@ export function NotFound() {
           ))}
         </svg>
         <svg className="nf-roll" viewBox="0 0 200 220">
-          <path d="M36 4h132c16 0 28 47 28 106v96H64V110z" fill="#f6f4ee" />
           <path d="M36 4h132c16 0 28 47 28 106s-12 104-28 104H36z" fill="#fcfbf7" />
           <path d="M66 150h130v64H66z" fill="#ebe8e1" />
           <path d="M66 150h130" stroke="#d3cec3" strokeWidth="3" strokeDasharray="9 7" />
