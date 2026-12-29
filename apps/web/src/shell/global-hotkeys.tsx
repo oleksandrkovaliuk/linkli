@@ -16,7 +16,7 @@ export function GlobalHotkeys() {
     c: () => shell.open('add-source'),
     'g u': () => void navigate({ to: '/' }),
     'g l': () => void navigate({ to: '/later' }),
-    'g c': () => void navigate({ to: '/collections' }),
+    'g f': () => void navigate({ to: '/folders' }),
     'g s': () => void navigate({ to: '/sources' }),
     'mod+shift+l': toggleTheme,
   })

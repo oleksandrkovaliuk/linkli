@@ -33,8 +33,8 @@ const updatesRouteRoute = updatesRouteRouteImport.update({
   getParentRoute: () => shellRoutesAppRoute,
 } as any)
 const collectionsRouteRoute = collectionsRouteRouteImport.update({
-  id: '/collections',
-  path: '/collections',
+  id: '/folders',
+  path: '/folders',
   getParentRoute: () => shellRoutesAppRoute,
 } as any)
 const savesRouteRoute = savesRouteRouteImport.update({
@@ -53,69 +53,69 @@ const authRoutesSignInRoute = authRoutesSignInRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const collectionsDetailRouteRoute = collectionsDetailRouteRouteImport.update({
-  id: '/collections/$collectionId',
-  path: '/collections/$collectionId',
+  id: '/folders/$collectionId',
+  path: '/folders/$collectionId',
   getParentRoute: () => shellRoutesAppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof updatesRouteRoute
   '/sso-callback': typeof authRoutesSsoCallbackRoute
-  '/collections': typeof collectionsRouteRoute
+  '/folders': typeof collectionsRouteRoute
   '/later': typeof savesRouteRoute
   '/sources': typeof sourcesRouteRoute
   '/sign-in/$': typeof authRoutesSignInRoute
-  '/collections/$collectionId': typeof collectionsDetailRouteRoute
+  '/folders/$collectionId': typeof collectionsDetailRouteRoute
 }
 export interface FileRoutesByTo {
   '/sso-callback': typeof authRoutesSsoCallbackRoute
   '/': typeof updatesRouteRoute
-  '/collections': typeof collectionsRouteRoute
+  '/folders': typeof collectionsRouteRoute
   '/later': typeof savesRouteRoute
   '/sources': typeof sourcesRouteRoute
   '/sign-in/$': typeof authRoutesSignInRoute
-  '/collections/$collectionId': typeof collectionsDetailRouteRoute
+  '/folders/$collectionId': typeof collectionsDetailRouteRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof shellRoutesAppRouteWithChildren
   '/sso-callback': typeof authRoutesSsoCallbackRoute
   '/_app/': typeof updatesRouteRoute
-  '/_app/collections': typeof collectionsRouteRoute
+  '/_app/folders': typeof collectionsRouteRoute
   '/_app/later': typeof savesRouteRoute
   '/_app/sources': typeof sourcesRouteRoute
   '/sign-in/$': typeof authRoutesSignInRoute
-  '/_app/collections/$collectionId': typeof collectionsDetailRouteRoute
+  '/_app/folders/$collectionId': typeof collectionsDetailRouteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/sso-callback'
-    | '/collections'
+    | '/folders'
     | '/later'
     | '/sources'
     | '/sign-in/$'
-    | '/collections/$collectionId'
+    | '/folders/$collectionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sso-callback'
     | '/'
-    | '/collections'
+    | '/folders'
     | '/later'
     | '/sources'
     | '/sign-in/$'
-    | '/collections/$collectionId'
+    | '/folders/$collectionId'
   id:
     | '__root__'
     | '/_app'
     | '/sso-callback'
     | '/_app/'
-    | '/_app/collections'
+    | '/_app/folders'
     | '/_app/later'
     | '/_app/sources'
     | '/sign-in/$'
-    | '/_app/collections/$collectionId'
+    | '/_app/folders/$collectionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -147,10 +147,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof updatesRouteRouteImport
       parentRoute: typeof shellRoutesAppRoute
     }
-    '/_app/collections': {
-      id: '/_app/collections'
-      path: '/collections'
-      fullPath: '/collections'
+    '/_app/folders': {
+      id: '/_app/folders'
+      path: '/folders'
+      fullPath: '/folders'
       preLoaderRoute: typeof collectionsRouteRouteImport
       parentRoute: typeof shellRoutesAppRoute
     }
@@ -175,10 +175,10 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof authRoutesSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/collections/$collectionId': {
-      id: '/_app/collections/$collectionId'
-      path: '/collections/$collectionId'
-      fullPath: '/collections/$collectionId'
+    '/_app/folders/$collectionId': {
+      id: '/_app/folders/$collectionId'
+      path: '/folders/$collectionId'
+      fullPath: '/folders/$collectionId'
       preLoaderRoute: typeof collectionsDetailRouteRouteImport
       parentRoute: typeof shellRoutesAppRoute
     }

@@ -15,6 +15,6 @@ export function errorCode(error: unknown) {
 export function describeError(error: unknown) {
   const code = errorCode(error)
   if (code === 'UNAUTHENTICATED') return 'Sign in to Linkli first'
-  if (code === 'NOT_FOUND') return 'That collection no longer exists'
+  if (code === 'NOT_FOUND') return 'That folder no longer exists'
   return 'Couldn’t save. Try again'
 }

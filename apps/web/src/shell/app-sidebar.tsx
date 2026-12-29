@@ -66,13 +66,13 @@ export function AppSidebar() {
       {collections.data && collections.data.length > 0 ? (
         <nav
           className="-mx-1.5 -my-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1.5 py-1"
-          aria-label="Collections"
+          aria-label="Folders"
         >
-          <p className="text-faint px-2.5 pb-1 text-xs font-medium">Collections</p>
+          <p className="text-faint px-2.5 pb-1 text-xs font-medium">Folders</p>
           {collections.data.map((collection) => (
             <div key={collection._id} className="group/item relative">
               <Link
-                to="/collections/$collectionId"
+                to="/folders/$collectionId"
                 params={{ collectionId: collection._id }}
                 className={navItemClass}
               >
@@ -83,7 +83,7 @@ export function AppSidebar() {
                   onEditingChange={(editing) => setEditingId(editing ? collection._id : null)}
                   onOpen={() =>
                     void navigate({
-                      to: '/collections/$collectionId',
+                      to: '/folders/$collectionId',
                       params: { collectionId: collection._id },
                     })
                   }
@@ -113,7 +113,7 @@ export function AppSidebar() {
         target={deleting}
         onClose={() => setDeleting(null)}
         onDeleted={() => {
-          if (openId === deleting?.id) void navigate({ to: '/collections' })
+          if (openId === deleting?.id) void navigate({ to: '/folders' })
         }}
       />
       <div className="mt-auto px-1 pb-1">

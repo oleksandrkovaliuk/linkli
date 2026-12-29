@@ -21,10 +21,10 @@ Bookmarks never tell you when a page changes, and not every blog has a newslette
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/collections-dark.webp">
-  <img alt="Stick holds up the collections page: “i've got it, i've got it…”" src="docs/images/collections-light.webp">
+  <img alt="Stick holds up the folders page: “i've got it, i've got it…”" src="docs/images/collections-light.webp">
 </picture>
 
-- **Read it later.** Sort links into collections, or leave them in one list.
+- **Read it later.** Sort links into folders, or leave them in one list.
 
 The one doing all the work is Stick.
 

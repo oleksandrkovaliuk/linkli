@@ -24,7 +24,7 @@ const SECTIONS: ReadonlyArray<{ title: string; rows: ReadonlyArray<Row> }> = [
     rows: [
       ['Updates', 'G U'],
       ['Read later', 'G L'],
-      ['Collections', 'G C'],
+      ['Folders', 'G F'],
       ['Sources', 'G S'],
     ],
   },
