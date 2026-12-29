@@ -3,6 +3,8 @@
   height: 100dvh;
   /* Not hidden: focus would still scroll that. */
   overflow: clip;
+  /* Clicking at it should startle it, not select the 404. */
+  user-select: none;
   color: var(--foreground);
   --hall: light-dark(#e9dfd0, #262833);
   --board: light-dark(#fbf8f2, #31333f);
