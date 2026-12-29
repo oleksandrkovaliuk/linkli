@@ -1,13 +1,7 @@
 import * as React from 'react'
 import type { api } from '@linkly/backend/api'
-import { shortAgo } from '@linkly/shared'
-import {
-  Clock01Icon,
-  Delete02Icon,
-  Tick02Icon,
-  ViewIcon,
-  ViewOffSlashIcon,
-} from '@hugeicons/core-free-icons'
+import { LIMITS, shortAgo, type Follow } from '@linkly/shared'
+import { Clock01Icon, Delete02Icon, RssIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import type { FunctionReturnType } from 'convex/server'
 import { createMenuController } from '@linkly/ui/web/menu'
 import { createHoverCardController } from '@linkly/ui/web/hover-card'
@@ -19,6 +13,7 @@ import { ItemMenu } from '@/components/item-menu'
 import { ItemRow } from '@/components/item-row'
 import { RowList } from '@/components/row-list'
 import { RowAction, RowActions, RowHints } from '@/components/row-actions'
+import { followLabel } from '@/sources'
 import { DockAction, useDockSelection } from '@/shell'
 import { useListKeys } from '@/lib/list-keys'
 import {
@@ -26,16 +21,27 @@ import {
   useRemoveSavesMutation,
   useSetSavesReadMutation,
   useSnoozeSavesMutation,
-  useUnwatchSavesMutation,
-  useWatchSavesMutation,
+  useFollowSavesMutation,
+  useUnfollowSavesMutation,
 } from '../api/mutations'
+import { FollowMenu } from './follow-menu'
 
 type Save = FunctionReturnType<typeof api.saves.list>['page'][number]
 
-function watchLabel(save: Save): string | null {
-  if (!save.watch) return null
-  if (save.watch.muted) return 'Watching, muted'
-  return save.watch.newCount > 0 ? `${save.watch.newCount} new` : 'Watching'
+const NOT_FOLLOWED: Record<NonNullable<Save['follow_failed']>, string> = {
+  full: `Not followed: you’re at ${LIMITS.following} of ${LIMITS.following}`,
+  closed: 'Not followed: Linkli can’t open it',
+  'no-posts': 'Not followed: no feed or sitemap',
+}
+
+/** What the link follows, and why not when that was asked for. New posts name their site themselves. */
+function followNote({ watch, follow_failed: failed }: Save): string | null {
+  if (!watch) return failed ? NOT_FOLLOWED[failed] : null
+  const what = followLabel(watch.follow, watch.url)
+  if (watch.muted) return `${what}, off`
+  // It still follows what it did before.
+  if (failed) return `${what} · Couldn’t change it`
+  return watch.newCount > 0 ? `${what} · ${watch.newCount} unread` : what
 }
 
 /** `kept`: links in a collection are kept for reference, so they carry no unread state. */
@@ -46,12 +52,18 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
   const snoozeMutation = useSnoozeSavesMutation()
   const removeMutation = useRemoveSavesMutation()
   const moveMutation = useMoveSavesMutation()
-  const watchMutation = useWatchSavesMutation()
-  const unwatchMutation = useUnwatchSavesMutation()
-  const toggleWatch = (save: Save) =>
-    save.watch
-      ? unwatchMutation.mutate({ ids: [save._id] })
-      : watchMutation.mutate({ ids: [save._id] })
+  const followMutation = useFollowSavesMutation()
+  const unfollowMutation = useUnfollowSavesMutation()
+  const [followMenu] = React.useState(() => createMenuController())
+  const [choosingId, setChoosingId] = React.useState<string | null>(null)
+
+  /** The first time we pick; after that there is something to change. */
+  function onFollow(save: Save) {
+    if (!save.watch && !save.follow_failed) return followMutation.mutate({ ids: [save._id] })
+    setChoosingId(save._id)
+    const anchor = document.querySelector<HTMLElement>(`#row-${save._id} [data-follow]`)
+    void followMenu.open({ anchor: anchor ?? undefined })
+  }
 
   const openMenu = (save: Save) => {
     const anchor = document.querySelector<HTMLElement>(`#row-${save._id} [data-snooze]`)
@@ -71,7 +83,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
             read: items.some((s) => !s.read_at),
           }),
     onSave: openMenu,
-    onWatch: toggleWatch,
+    onFollow,
     onSnooze: openMenu,
     onRemove: (items) => removeMutation.mutate({ ids: items.map((s) => s._id) }),
   })
@@ -117,16 +129,16 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
               thumbnail={<PageThumbnail page={save} />}
               card={{ controller: preview, payload: save }}
               meta={
-                save.watch ? (
-                  <SiteLine url={save.url} host={save.host}>
-                    {' · '}
-                    <span className={save.watch.newCount > 0 ? 'text-foreground' : undefined}>
-                      {watchLabel(save)}
-                    </span>
-                  </SiteLine>
-                ) : (
-                  <SiteLine url={save.url} host={save.host} />
-                )
+                <SiteLine url={save.url} host={save.watch?.follow === 'posts' ? '' : save.host}>
+                  {followNote(save) ? (
+                    <>
+                      {save.watch?.follow === 'posts' ? null : ' · '}
+                      <span className={save.watch?.newCount ? 'text-foreground' : undefined}>
+                        {followNote(save)}
+                      </span>
+                    </>
+                  ) : null}
+                </SiteLine>
               }
               time={shortAgo(save.created_at)}
               unread={!kept && !save.read_at}
@@ -149,10 +161,11 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
                     />
                   )}
                   <RowAction
-                    icon={save.watch ? ViewOffSlashIcon : ViewIcon}
-                    label={save.watch ? 'Stop watching' : 'Watch for updates'}
+                    icon={RssIcon}
+                    label={save.watch ? 'Change what you follow' : 'Follow'}
                     keys="w"
-                    onClick={() => toggleWatch(save)}
+                    data-follow
+                    onClick={() => onFollow(save)}
                   />
                   <RowAction
                     icon={Clock01Icon}
@@ -174,6 +187,12 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
         </RowList>
       </RowHints>
       <PagePreview controller={preview} />
+      <FollowMenu
+        controller={followMenu}
+        save={saves.find((save) => save._id === choosingId)}
+        onFollow={(save, want: Follow) => followMutation.mutate({ ids: [save._id], want })}
+        onUnfollow={(save) => unfollowMutation.mutate({ ids: [save._id] })}
+      />
       <ItemMenu
         controller={menu}
         saveLabel="Move to Read later"

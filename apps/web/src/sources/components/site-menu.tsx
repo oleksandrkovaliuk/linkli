@@ -36,8 +36,8 @@ export function SiteMenu({ site, onUnfollow }: { site: Site; onUnfollow: () => v
   const checkMutation = useCheckSourceMutation()
   const alertMutation = useSetSourceAlertMutation()
   const everyMutation = useSetSourceEveryMutation()
-  const ids = site.watches.map((w) => w._id)
-  const page = site.watches.find((w) => w.kind === 'page')
+  const ids = site.sources.map((w) => w._id)
+  const page = site.sources.find((w) => w.kind === 'page')
 
   function onAction(value: string) {
     if (value === 'check') checkMutation.mutate({ ids })
@@ -59,7 +59,7 @@ export function SiteMenu({ site, onUnfollow }: { site: Site; onUnfollow: () => v
             <MenuItem value="check">Check now</MenuItem>
             <MenuCheckboxItem
               value="alert"
-              checked={site.watches.some((w) => w.alert)}
+              checked={site.sources.some((w) => w.alert)}
               onCheckedChange={(alert: boolean) => alertMutation.mutate({ ids, alert })}
             >
               Email me at once

@@ -76,7 +76,7 @@ function UpdatesPage() {
         description={
           collection ? (
             <span className="inline-flex items-center gap-1">
-              From links watched in {collectionName ?? 'this folder'}
+              From links followed in {collectionName ?? 'this folder'}
               <button
                 type="button"
                 aria-label="Show all updates"
@@ -225,7 +225,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
   if (entries.length === 0 && done)
     return (
       <EmptyState title="All caught up">
-        Nothing new from your sources.{' '}
+        Nothing new from what you follow.{' '}
         <button
           type="button"
           className="text-foreground underline underline-offset-4"

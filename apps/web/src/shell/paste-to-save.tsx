@@ -5,16 +5,16 @@ import { toast } from '@linkly/ui/web/toast'
 import { useRouterState } from '@tanstack/react-router'
 import { useAddLinksMutation } from '@/saves'
 
-type Target = { collectionId?: Id<'collections'>; watch: boolean; label: string }
+type Target = { collectionId?: Id<'collections'>; follow: boolean; label: string }
 
 /** Where a link pasted on the current page goes. */
 function pasteTarget(pathname: string): Target {
   const collection = pathname.match(/^\/folders\/([^/]+)/)?.[1]
   if (collection)
-    return { collectionId: collection as Id<'collections'>, watch: false, label: 'this folder' }
-  if (pathname === '/' || pathname.startsWith('/sources'))
-    return { watch: true, label: 'Read later, watching for updates' }
-  return { watch: false, label: 'Read later' }
+    return { collectionId: collection as Id<'collections'>, follow: false, label: 'this folder' }
+  if (pathname.startsWith('/following'))
+    return { follow: true, label: 'Read later. Looking for what to follow' }
+  return { follow: false, label: 'Read later' }
 }
 
 function isEditable(target: EventTarget | null): boolean {
@@ -43,7 +43,7 @@ export function PasteToSave() {
         {
           tabs: urls.map((url) => ({ url })),
           collectionId: target.collectionId,
-          watch: target.watch,
+          watch: target.follow,
         },
         {
           onSuccess: () =>

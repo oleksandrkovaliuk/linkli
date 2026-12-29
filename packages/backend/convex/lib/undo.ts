@@ -2,7 +2,7 @@ import type { FunctionReference } from 'convex/server'
 import { getFunctionName } from 'convex/server'
 import type { Doc, Id, TableNames } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
-import { removeSource } from './follow'
+import { isFollowedBy, removeSource } from './follow'
 
 /* Undo works on what a mutation did to the database, not on what it meant: every write is noted with
    what was there before, and undoing plays the notes backwards. */
@@ -130,7 +130,7 @@ export async function revert(ctx: MutationCtx, entry: Doc<'undos'>) {
       const job = await ctx.db.system.get(step.id)
       if (job?.state.kind === 'pending' || job?.state.kind === 'inProgress')
         await ctx.scheduler.cancel(step.id)
-      if (step.watched) await stopWatching(ctx, step.watched)
+      if (step.watched) await stopFollowing(ctx, step.watched)
     }
   }
   if (renamed.size === 0) return
@@ -160,28 +160,34 @@ async function takeBack(ctx: MutationCtx, id: string, table: Undoable) {
   if (!doc) return
   await ctx.db.delete(doc._id)
   if (table === 'saves') {
-    const { user_id, source_url } = doc as Doc<'saves'>
-    if (source_url) await releaseSource(ctx, user_id, source_url)
+    await releaseSource(ctx, doc as Doc<'saves'>)
   }
 }
 
-export async function stopWatching(ctx: MutationCtx, id: Id<'saves'>) {
+export async function stopFollowing(ctx: MutationCtx, id: Id<'saves'>) {
   const save = await ctx.db.get(id)
   if (!save?.source_url) return
-  await ctx.db.patch(id, { source_url: undefined })
-  await releaseSource(ctx, save.user_id, save.source_url)
+  await ctx.db.patch(id, { source_url: undefined, follow: undefined })
+  await releaseSource(ctx, save)
 }
 
-/** Drops sources that exist only for watched links once no saved link watches them. */
-export async function releaseSource(ctx: MutationCtx, userId: Id<'users'>, sourceUrl: string) {
+/** Once a link no longer follows them, drops the sources that were there only for links, if no other link does. */
+export async function releaseSource(ctx: MutationCtx, released: Doc<'saves'>) {
+  const { user_id, source_url } = released
+  if (!source_url) return
   const saves = await ctx.db
     .query('saves')
-    .withIndex('by_user', (q) => q.eq('user_id', userId))
+    .withIndex('by_user', (q) => q.eq('user_id', user_id))
     .collect()
-  if (saves.some((s) => s.source_url === sourceUrl)) return
   const sources = await ctx.db
     .query('sources')
-    .withIndex('by_user_url', (q) => q.eq('user_id', userId).eq('url', sourceUrl))
+    .withIndex('by_user_url', (q) => q.eq('user_id', user_id).eq('url', source_url))
     .collect()
-  for (const source of sources) if (source.from_save) await removeSource(ctx, source._id)
+  for (const source of sources)
+    if (
+      source.from_save &&
+      isFollowedBy(source, released) &&
+      !saves.some((save) => save._id !== released._id && isFollowedBy(source, save))
+    )
+      await removeSource(ctx, source._id)
 }

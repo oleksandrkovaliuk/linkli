@@ -1,6 +1,7 @@
 import * as React from 'react'
+import type { api } from '@linkly/backend/api'
+import { followOf, type Follow } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
-import { Checkbox, CheckboxGroup } from '@linkly/ui/web/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -9,12 +10,45 @@ import {
   DialogTitle,
 } from '@linkly/ui/web/dialog'
 import { Input } from '@linkly/ui/web/input'
+import { Radio, RadioGroup } from '@linkly/ui/web/radio'
 import { useQuery } from '@tanstack/react-query'
+import type { FunctionReturnType } from 'convex/server'
 import { Favicon } from '@/components/favicon'
 import { useShell } from '@/shell'
 import { useAddSourceMutation, useDetectSourceMutation } from '../api/mutations'
 import { sourcesQuery } from '../api/queries'
-import { WATCH_COPY, type Kind } from '../watch-copy'
+import { followLabel } from '../follow-copy'
+
+type Detected = FunctionReturnType<typeof api.sources.detect>
+type Source = FunctionReturnType<typeof api.sources.list>[number]
+
+/** Both always show, so that one a site can't offer says why. */
+function choicesFor(detected: Detected, sources: Source[]) {
+  return (['posts', 'changes'] as const).map((value) => {
+    const found = detected[value]
+    const followed =
+      !!found &&
+      sources.some(
+        (s) =>
+          followOf(s.kind) === value &&
+          s.watch_url === found.watchUrl &&
+          (s.kind === 'rss' || s.url === found.url),
+      )
+    return {
+      value,
+      title: followLabel(value, found?.url ?? detected.url),
+      body: !found
+        ? 'This site has no feed or sitemap to read them from.'
+        : value === 'posts'
+          ? 'When the site publishes something.'
+          : detected.browser
+            ? 'Which lines came and went. It only opens in a browser: about 2 checks now, then 4–5 a month.'
+            : 'Which lines of its text came and went, once a day.',
+      followed,
+      disabled: followed || !found,
+    }
+  })
+}
 
 export function AddSourceDialog() {
   const shell = useShell()
@@ -22,16 +56,14 @@ export function AddSourceDialog() {
   const detectMutation = useDetectSourceMutation()
   const addMutation = useAddSourceMutation()
   const [url, setUrl] = React.useState('')
-  const [kinds, setKinds] = React.useState<Kind[]>([])
+  const [want, setWant] = React.useState<Follow | null>(null)
   const detected = detectMutation.data
   const sources = useQuery({ ...sourcesQuery(), enabled: open })
-  const followed = new Set(
-    (sources.data ?? []).filter((s) => s.url === detected?.url).map((s) => s.kind),
-  )
+  const choices = detected ? choicesFor(detected, sources.data ?? []) : []
 
   function reset() {
     setUrl('')
-    setKinds([])
+    setWant(null)
     detectMutation.reset()
   }
 
@@ -39,14 +71,10 @@ export function AddSourceDialog() {
     event.preventDefault()
     detectMutation.mutate(
       { url },
-      // Feeds are the cleanest signal; fall back to the page itself when there's no feed.
       {
         onSuccess: (result) => {
-          const already = new Set(
-            (sources.data ?? []).filter((s) => s.url === result.url).map((s) => s.kind),
-          )
-          const first = result.options.find((o) => !already.has(o.kind))
-          setKinds(first ? [first.kind] : [])
+          const free = choicesFor(result, sources.data ?? []).filter((c) => !c.disabled)
+          setWant((free.find((c) => c.value === result.pick) ?? free[0])?.value ?? null)
         },
       },
     )
@@ -54,12 +82,11 @@ export function AddSourceDialog() {
 
   function onFollow(event: React.FormEvent) {
     event.preventDefault()
-    if (!detected || kinds.length === 0) return
-    const watches = detected.options
-      .filter((option) => kinds.includes(option.kind) && !followed.has(option.kind))
-      .map((option) => ({ kind: option.kind, watchUrl: option.watchUrl }))
+    const found = want && detected?.[want]
+    if (!found) return
+    const { url, title, kind, watchUrl } = found
     addMutation.mutate(
-      { url: detected.url, title: detected.title, watches },
+      { url, title, watches: [{ kind, watchUrl }] },
       {
         onSuccess: () => {
           shell.close()
@@ -76,7 +103,7 @@ export function AddSourceDialog() {
           <DialogTitle>Follow a site</DialogTitle>
           <DialogDescription>
             {detected
-              ? 'Pick what Linkli should watch. New things land in Updates.'
+              ? 'We picked what fits this page best. Change it if you meant the other.'
               : 'Paste a blog, an author’s page or any page you want to keep an eye on.'}
           </DialogDescription>
         </DialogHeader>
@@ -118,38 +145,30 @@ export function AddSourceDialog() {
                 <span className="text-muted-foreground truncate text-[13px]">{detected.host}</span>
               </span>
             </div>
-            <CheckboxGroup
-              aria-label="What to watch"
-              value={[...kinds, ...followed]}
-              onValueChange={(value: string[]) =>
-                setKinds((value as Kind[]).filter((kind) => !followed.has(kind)))
-              }
-              className="ring-border flex flex-col rounded-[16px] p-1 ring-1"
+            <RadioGroup
+              aria-label="What to follow"
+              value={want}
+              onValueChange={(value) => value && setWant(value as Follow)}
+              className="ring-border flex flex-col gap-0 rounded-[16px] p-1 ring-1"
             >
-              {detected.options.map((option) => (
+              {choices.map((choice) => (
                 <label
-                  key={option.kind}
+                  key={choice.value}
                   className="hover:bg-secondary has-disabled:hover:bg-transparent flex cursor-pointer items-start gap-3 rounded-[12px] p-3 transition-colors has-disabled:cursor-default"
                 >
-                  <Checkbox
-                    value={option.kind}
-                    disabled={followed.has(option.kind)}
-                    className="mt-0.5"
-                  />
-                  <span className="flex flex-1 flex-col gap-0.5">
+                  <Radio value={choice.value} disabled={choice.disabled} className="mt-0.5" />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex items-center justify-between gap-2 font-medium">
-                      {WATCH_COPY[option.kind].title}
-                      {followed.has(option.kind) ? (
+                      <span className="min-w-0 break-words">{choice.title}</span>
+                      {choice.followed ? (
                         <span className="text-faint text-xs font-normal">Following</span>
                       ) : null}
                     </span>
-                    <span className="text-muted-foreground text-[13px]">
-                      {WATCH_COPY[option.kind].body}
-                    </span>
+                    <span className="text-muted-foreground text-[13px]">{choice.body}</span>
                   </span>
                 </label>
               ))}
-            </CheckboxGroup>
+            </RadioGroup>
             <div className="flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={reset}>
                 Back
@@ -157,7 +176,7 @@ export function AddSourceDialog() {
               <Button
                 type="submit"
                 autoFocus
-                disabled={kinds.length === 0}
+                disabled={want === null}
                 loading={addMutation.isPending}
               >
                 Follow

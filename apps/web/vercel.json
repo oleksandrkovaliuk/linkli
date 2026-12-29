@@ -4,7 +4,10 @@
   "installCommand": "pnpm install --frozen-lockfile --filter @linkly/web...",
   "buildCommand": "sh vercel-build.sh",
   "outputDirectory": "dist",
-  "redirects": [{ "source": "/collections/:path*", "destination": "/folders/:path*" }],
+  "redirects": [
+    { "source": "/collections/:path*", "destination": "/folders/:path*" },
+    { "source": "/sources", "destination": "/following" }
+  ],
   "rewrites": [
     { "source": "/:page(privacy|terms)", "destination": "/:page.html" },
     { "source": "/((?!.*\\.).*)", "destination": "/index.html" }

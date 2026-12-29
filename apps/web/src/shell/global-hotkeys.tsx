@@ -17,7 +17,7 @@ export function GlobalHotkeys() {
     'g u': () => void navigate({ to: '/' }),
     'g l': () => void navigate({ to: '/later' }),
     'g f': () => void navigate({ to: '/folders' }),
-    'g s': () => void navigate({ to: '/sources' }),
+    'g s': () => void navigate({ to: '/following' }),
     'mod+shift+l': toggleTheme,
   })
   return null

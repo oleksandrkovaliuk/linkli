@@ -26,7 +26,7 @@ const HOME: Record<string, QueryKey> = {
 }
 
 /** The number goes up when what the queries give changes shape. */
-const STORAGE_KEY = 'linkly-home-2'
+const STORAGE_KEY = 'linkly-home-3'
 type Copy = { session: string; data: Record<string, unknown> }
 
 let restored = false

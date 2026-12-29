@@ -21,6 +21,7 @@ import type * as lib_follow from "../lib/follow.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_open from "../lib/open.js";
 import type * as lib_pages from "../lib/pages.js";
+import type * as lib_pick from "../lib/pick.js";
 import type * as lib_render from "../lib/render.js";
 import type * as lib_rows from "../lib/rows.js";
 import type * as lib_undo from "../lib/undo.js";
@@ -52,6 +53,7 @@ declare const fullApi: ApiFromModules<{
   "lib/limits": typeof lib_limits;
   "lib/open": typeof lib_open;
   "lib/pages": typeof lib_pages;
+  "lib/pick": typeof lib_pick;
   "lib/render": typeof lib_render;
   "lib/rows": typeof lib_rows;
   "lib/undo": typeof lib_undo;

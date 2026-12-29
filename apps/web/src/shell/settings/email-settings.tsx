@@ -30,7 +30,7 @@ export function EmailSettings() {
     <div className="divide-border divide-y">
       <SettingRow
         title="Morning recap"
-        description="At 8:00, what your sources brought and three old links from Read later. Nothing new, no email."
+        description="At 8:00, what the sites you follow brought and three old links from Read later. Nothing new, no email."
       >
         <Switch
           aria-label="Morning recap"
@@ -56,7 +56,7 @@ export function EmailSettings() {
         </Button>
       </SettingRow>
       <p className="text-muted-foreground pt-4 text-[13px]">
-        To hear about one site at once, turn on its emails in Sources.
+        To hear about one site at once, turn on its emails in Following.
       </p>
     </div>
   )

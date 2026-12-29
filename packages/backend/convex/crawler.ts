@@ -22,7 +22,7 @@ import {
   underAddress,
   visibleLines,
 } from './lib/feed'
-import { fetchPage, readText } from './lib/follow'
+import { fetchPage, readText, size, THIN } from './lib/follow'
 import { openUrl } from './lib/open'
 import { canRender, renderPage } from './lib/render'
 import { BATCH_MIN } from './lib/rows'
@@ -38,8 +38,6 @@ const MAX_ENTRIES = 300
 const MAX_FRESH = 30
 const MAX_ADDRESSES = 50_000
 const MAX_TITLES = 10
-/** Less text than that and the page may be waiting for its JavaScript. */
-const THIN = 200
 const MAX_TEXT = 250_000
 
 const entry = v.object({
@@ -173,7 +171,7 @@ async function readFeed(_ctx: ActionCtx, source: Doc<'sources'>): Promise<Outcom
 }
 
 /** New addresses only. That a page was edited can't be read off a sitemap: many sites date every
- * page anew each time they are built. Watching the page itself is for that. */
+ * page anew each time they are built. Following the page itself is for that. */
 async function readSitemap(
   _ctx: ActionCtx,
   source: Doc<'sources'>,
@@ -231,8 +229,6 @@ async function withTitles(entries: Entry[]): Promise<Entry[]> {
   )
   return [...titled, ...entries.slice(MAX_TITLES)]
 }
-
-const size = (lines: string[]) => lines.reduce((sum, line) => sum + line.length, 0)
 
 async function readPage(
   ctx: ActionCtx,

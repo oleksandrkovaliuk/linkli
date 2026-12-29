@@ -8,6 +8,6 @@ export default rootRoute('shell/routes/root.tsx', [
     route('/later', 'saves/route.tsx'),
     route('/folders', 'collections/route.tsx'),
     route('/folders/$collectionId', 'collections/detail-route.tsx'),
-    route('/sources', 'sources/route.tsx'),
+    route('/following', 'sources/route.tsx'),
   ]),
 ])
