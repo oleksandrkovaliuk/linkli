@@ -1,4 +1,4 @@
-import type * as React from 'react'
+import * as React from 'react'
 import { cn } from '@linkly/ui/cn'
 import { HoverCardTrigger, type HoverCardController } from '@linkly/ui/web/hover-card'
 import { CheckMark, EmptyCheckbox, Favicon } from './favicon'
@@ -159,15 +159,34 @@ export function ItemRow({
 }
 
 export function DayHeading({ label, first }: { label: string; first: boolean }) {
+  const ref = React.useRef<HTMLLIElement>(null)
+  const [covers, setCovers] = React.useState(false)
+  React.useEffect(() => {
+    const el = ref.current!
+    // A later heading slides over the one stuck before it, so it needs its backdrop that much sooner.
+    const edge = (parseFloat(getComputedStyle(el).top) || 0) + (first ? 1 : HEADING_HEIGHT.rest)
+    const watch = new IntersectionObserver(
+      ([entry]) => setCovers(entry!.boundingClientRect.top < edge),
+      // Everything below the screen counts as in sight, or a jump from there to the top goes unnoticed.
+      { rootMargin: `${-edge}px 0px 99999px`, threshold: 1 },
+    )
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [first])
+
   return (
     <li
+      ref={ref}
       style={{ height: first ? HEADING_HEIGHT.first : HEADING_HEIGHT.rest }}
       className="sticky top-[env(safe-area-inset-top)] z-10 flex shrink-0 items-end px-3 pb-2"
     >
-      {/* Fades out below, so rows slide under it without an edge. */}
+      {/* Fades out below, so rows slide under it without an edge. Off while nothing is under it. */}
       <span
         aria-hidden="true"
-        className="bg-card/90 pointer-events-none absolute -inset-x-3 top-0 -bottom-2.5 mask-b-from-60% mask-b-to-100% backdrop-blur-md"
+        className={cn(
+          'bg-card/90 pointer-events-none absolute -inset-x-3 top-0 -bottom-2.5 mask-b-from-60% mask-b-to-100% backdrop-blur-md transition-opacity duration-150',
+          !covers && 'opacity-0',
+        )}
       />
       <span className="text-faint relative text-xs font-medium">{label}</span>
     </li>
