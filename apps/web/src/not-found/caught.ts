@@ -44,6 +44,7 @@ export class Caught {
   private at = new Map<string, WebGLUniformLocation | null>()
   private s = pose()
   private clock = 0
+  private breath = 0 // its own time, as a noise makes the clock jump
   private next = 0
   private raf = 0
   // A phone gets fewer from the start: its screen is small, and so is its battery.
@@ -146,7 +147,8 @@ export class Caught {
   /** You made a noise. */
   hurry() {
     if (this.state === 'shut' || this.clock >= this.take.noticed) return
-    this.s.y.v += 0.9
+    // One start upwards, that the stare settles.
+    this.s.y.to = 0.055
     this.clock = this.take.noticed
     this.next = this.take.cues.findIndex(([at]) => at >= this.take.noticed)
   }
@@ -368,6 +370,7 @@ export class Caught {
 
   private step(dt: number) {
     this.clock += dt
+    this.breath += dt
     const { cues, noticed } = this.take
     for (; this.next < cues.length && cues[this.next]![0] <= this.clock; this.next++)
       cues[this.next]![1]()
@@ -510,7 +513,7 @@ export class Caught {
     const right = lean([cy, 0, -sy]),
       up = lean([sy * sp, cp, cy * sp]),
       front = lean([sy * cp, -sp, cy * cp])
-    const breath = Math.sin(this.clock * 2.6) * 0.004
+    const breath = Math.sin(this.breath * 2.6) * 0.004
     const seat: Vec = [s.x.x, 0.5 + s.y.x + breath, 0]
     const vec = (name: string, v: Vec) => gl.uniform3f(this.at.get(name)!, ...v)
     gl.uniform2f(this.at.get('size')!, this.canvas.width, this.canvas.height)
