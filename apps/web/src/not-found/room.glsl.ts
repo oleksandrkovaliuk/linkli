@@ -21,6 +21,9 @@ uniform float flown;    // 1 once the roll has left the room: then it is drawn o
 uniform vec3 tail;      // the loose end of the paper, once it is thrown
 uniform float light;
 uniform float flash;
+uniform float live;     // 1 while the phone is turned round, and its screen shows what its camera sees
+uniform float big;      // the phone, held out towards you
+uniform float dim;      // how far the lights are turned down
 uniform vec2 eyes;      // where they look
 uniform vec4 lids;      // how open left and right are, how cross, how pleased
 uniform float span;     // how far it reaches from its middle
@@ -112,8 +115,8 @@ float leaves(vec3 p){
   float d=min(leaf(p,.0,.34),min(leaf(p+vec3(0.,0.,-.03),.5,.29),leaf(p+vec3(0.,0.,-.03),-.5,.29)));
   return min(d,min(leaf(p+vec3(0.,0.,-.06),1.02,.21),leaf(p+vec3(0.,0.,-.06),-1.02,.21)));
 }
-vec3 inPhone(vec3 p){return hold*(p-phone);}
-float handset(vec3 p){vec3 q=inPhone(p);return both(vec2(rect(q.xy,vec2(.070,.144),.026),abs(q.z)-.007))-.003;}
+vec3 inPhone(vec3 p){return hold*(p-phone)/big;}
+float handset(vec3 p){vec3 q=inPhone(p);return both(vec2(rect(q.xy,vec2(.070,.144),.026),abs(q.z)-.007))*big-.003*big;}
 /* Far from a thing, the distance to a plain shape around it will do. */
 float map(vec3 p){
   float d=length(p-seat-vec3(0.,.1,.1))-span;
@@ -211,16 +214,31 @@ void main(){
   vec3 to=vec3(0.,.66+.15*(tall-.90),0.),ro=to+vec3(0.,1.75,7.);
   vec3 f=normalize(to-ro),r=vec3(1.,0.,0.),u=cross(r,f);
   float far=length(to-ro);
-  vec3 rd=normalize(f+(uv.x*r+uv.y*u)*tall/far);
+  vec3 rd=normalize(f+(uv.x*r+uv.y*u)*tall/far),you=ro;
   px=1.2*tall/size.y;
   // Floor and wall are planes: no need to march to them.
   float down=rd.y<0.?-ro.y/rd.y:99.,back=(-.68-ro.z)/rd.z,end=min(down,back);
+  bool seen=false; // through the phone's camera
+  vec2 at=vec2(0.);
   float t=(front-ro.z)/rd.z,past=9.;
   bool hit=false;
-  for(int i=0;i<110;i++){
+  for(int i=0;i<200;i++){
+    if(i>109&&!seen)break;
     float d=map(ro+rd*t);
     past=min(past,reach);
-    if(d<.0004*t){hit=true;break;}
+    if(d<max(.0004*t,seen?.0008:0.)){
+      vec3 q=inPhone(ro+rd*t);
+      if(live>.5&&!seen&&q.z<-.004&&handset(ro+rd*t)<.004&&rect(q.xy,vec2(.0665,.1405),.0225)<0.){
+        // The same scene again, from where the lens is.
+        seen=true;at=q.xy;
+        ro=phone+vec3(-.030,.100,.022)*hold*big;
+        rd=normalize(vec3(at-vec2(0.,.040),.110))*hold;
+        down=rd.y<0.?-ro.y/rd.y:99.;back=rd.z<0.?(-.68-ro.z)/rd.z:99.;end=min(down,back);
+        t=0.;past=9.;px*=8.;
+        continue;
+      }
+      hit=true;break;
+    }
     t+=d*.95;
     if(t>end)break;
   }
@@ -239,7 +257,7 @@ void main(){
     col=mix(col,vec3(.62,.63,.655),ink(lens-.0122));
     col=mix(col,vec3(.07,.07,.085),ink(lens-.0098));
     col=mix(col,vec3(.98,.95,.86),ink(length(m-vec2(.0150,.0225))-.0042));
-    if(q.z<-.004)col=vec3(.86,.93,1.);
+    if(q.z<-.004)col=live>.5?mix(vec3(.60,.61,.635),vec3(.04,.04,.05),ink(rect(q.xy,vec2(.0705,.1445),.0265))):vec3(.86,.93,1.);
   }else if(s<e){
     vec3 mine=tone(vec3(.105,.107,.118),vec3(.945,.95,.965));
     col=mine;
@@ -259,7 +277,7 @@ void main(){
       float d=rect(vec2(in_,c.y),vec2(.050,high),.050);
       d=max(d,c.y-mix(-high+.022,high+.004,min(open,1.))-lids.z*(in_*.75-.030));
       d=max(d,-high-.004+lids.w*(high*1.05-in_*in_*22.)-c.y);
-      col=mix(col,tone(vec3(1.),vec3(.09,.09,.10)),ink(d));
+      if(open>.15)col=mix(col,tone(vec3(1.),vec3(.09,.09,.10)),ink(d));
     }
   }
   else if(cover(p)<e){
@@ -275,10 +293,27 @@ void main(){
   else if(holder(p)<e)col=tone(vec3(.12,.12,.13),vec3(.06,.06,.075));
   else if(pot(p)<e)col=clay(p,n);
   else col=mix(vec3(.36,.49,.41),vec3(.43,.56,.47),smoothstep(-.005,.005,sin(atan(p.x+1.12,p.y-.28)*6.2+1.57)))*tone(vec3(1.),vec3(.78));
-  // the phone's flash
-  vec3 led=phone+vec3(-.015,.1225,.012)*hold;
-  float star=length(ro+rd*max(dot(led-ro,rd),0.)-led);
-  col=mix(col,vec3(1.),clamp(flash*(.45+.07/(star+.03)),0.,1.));
+  // The phone's flash: it lights what is in front of it, and blinds you only if that is you.
+  vec3 led=phone+vec3(-.015,.1225,.012)*hold*big;
+  if(!hit){p=ro+rd*end;n=down<back?vec3(0.,1.,0.):vec3(0.,0.,1.);}
+  vec3 ray=led-p;
+  float off=length(ray);
+  float lit=flash*smoothstep(-.1,.35,dot(n,ray)/off)*smoothstep(-.5,.3,inPhone(p-led+phone).z/off)/(.55+off*off*.55);
+  float dark=dim*(seen?.45:1.);
+  bool glass=!seen&&hit&&handset(p)<e&&inPhone(p).z<-.004;
+  if(!glass)col*=mix(vec3(1.),tone(vec3(.50,.52,.62),vec3(.56,.58,.70)),dark*(1.-clamp(lit,0.,1.)));
+  col=mix(col,vec3(1.),clamp(lit-.55,0.,.55)*(hit&&s<e?.3:.8));
+  if(!seen){
+    float star=length(ro+rd*max(dot(led-ro,rd),0.)-led);
+    float facing=smoothstep(-.1,.4,inPhone(you-led+phone).z/distance(you,led));
+    col=mix(col,vec3(1.),clamp(flash*facing*(.45+.07/(star+.03)),0.,1.));
+  }else{
+    px/=8.;
+    col=mix(col,vec3(.05,.05,.06),.72*ink(at.y+.094));
+    float button=length(at-vec2(0.,-.1165));
+    col=mix(col,vec3(1.),max(ink(button-.0105),ink(abs(button-.0145)-.0014)));
+    col=mix(col,vec3(.03),ink(rect(at-vec2(0.,.1265),vec2(.018,.0055),.0055)));
+  }
   gl_FragColor=vec4(col,1.);
 }`
 

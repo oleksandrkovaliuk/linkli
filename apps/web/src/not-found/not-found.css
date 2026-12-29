@@ -493,8 +493,8 @@
   height: 0;
   background:
     repeating-linear-gradient(
-      #0000 0 calc(var(--roll) * 0.7 - 3px),
-      #dedad1 0 calc(var(--roll) * 0.7)
+      #0000 0 calc(var(--roll) * 0.6 - 3px),
+      #dedad1 0 calc(var(--roll) * 0.6)
     ),
     #f6f4ee;
   transform-origin: 50% 0;

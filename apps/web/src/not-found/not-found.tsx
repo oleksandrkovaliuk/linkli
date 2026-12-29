@@ -108,7 +108,7 @@ export function NotFound() {
           <path d="M66 150h130v64H66z" fill="#ebe8e1" />
           <path d="M66 150h130" stroke="#d3cec3" strokeWidth="3" strokeDasharray="9 7" />
           <ellipse cx="36" cy="109" rx="32" ry="105" fill="#ebe7dd" />
-          <ellipse cx="36" cy="109" rx="22" ry="74" fill="none" stroke="#dcd7cb" strokeWidth="3" />
+          <path fill="none" stroke="#d3cdbf" strokeWidth="3" />
           <ellipse cx="36" cy="109" rx="13" ry="42" fill="#c39a72" />
           <ellipse cx="38" cy="109" rx="9" ry="34" fill="#7d5d42" />
         </svg>
