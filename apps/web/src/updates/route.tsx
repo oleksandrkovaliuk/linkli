@@ -76,7 +76,7 @@ function UpdatesPage() {
         description={
           collection ? (
             <span className="inline-flex items-center gap-1">
-              From links watched in {collectionName ?? 'this collection'}
+              From links watched in {collectionName ?? 'this folder'}
               <button
                 type="button"
                 aria-label="Show all updates"

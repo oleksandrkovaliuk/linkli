@@ -5,14 +5,14 @@ import { useMutation } from '@tanstack/react-query'
 export function useCreateCollectionMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.collections.create),
-    meta: { errorMessage: "Couldn't create the collection" },
+    meta: { errorMessage: "Couldn't create the folder" },
   })
 }
 
 export function useRemoveCollectionMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.collections.remove),
-    meta: { successMessage: 'Collection removed', errorMessage: "Couldn't remove it" },
+    meta: { successMessage: 'Folder removed', errorMessage: "Couldn't remove it" },
   })
 }
 

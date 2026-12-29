@@ -6,8 +6,8 @@ export default rootRoute('shell/routes/root.tsx', [
   layout('_app', 'shell/routes/app.tsx', [
     index('updates/route.tsx'),
     route('/later', 'saves/route.tsx'),
-    route('/collections', 'collections/route.tsx'),
-    route('/collections/$collectionId', 'collections/detail-route.tsx'),
+    route('/folders', 'collections/route.tsx'),
+    route('/folders/$collectionId', 'collections/detail-route.tsx'),
     route('/sources', 'sources/route.tsx'),
   ]),
 ])

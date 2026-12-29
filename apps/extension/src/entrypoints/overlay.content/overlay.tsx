@@ -607,7 +607,7 @@ function NewBox({
       >
         {tile}
         <span className="text-muted-foreground group-hover:text-foreground truncate px-0.5 text-[12px] leading-4 font-medium transition-colors">
-          New collection
+          New folder
         </span>
       </button>
     )
@@ -619,7 +619,7 @@ function NewBox({
       {tile}
       <input
         autoFocus
-        aria-label="Collection name"
+        aria-label="Folder name"
         placeholder="Stick's picks"
         value={name}
         readOnly={busy}

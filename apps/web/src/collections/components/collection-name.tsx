@@ -57,7 +57,7 @@ export function CollectionName({
   return (
     <input
       autoFocus
-      aria-label="Collection name"
+      aria-label="Folder name"
       value={draft}
       onFocus={(event) => event.currentTarget.select()}
       onChange={(event) => setDraft(event.target.value)}

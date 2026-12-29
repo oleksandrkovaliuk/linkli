@@ -19,7 +19,7 @@ import { CollectionName } from './components/collection-name'
 import { DeleteCollectionDialog, type DeleteTarget } from './components/delete-collection-dialog'
 import { collectionNewsQuery, collectionsQuery } from './api/queries'
 
-export const Route = createFileRoute('/_app/collections/$collectionId')({
+export const Route = createFileRoute('/_app/folders/$collectionId')({
   loader: async ({ context, params }) => {
     const id = params.collectionId as Id<'collections'>
     void context.queryClient.prefetchQuery(firstSavesQuery(id))
@@ -40,7 +40,7 @@ function CollectionPage() {
   const collection = collections.find((c) => c._id === collectionId)
   useHotkeys({ a: () => setAdding(true) })
 
-  if (!collection) return <EmptyState title="Collection not found" />
+  if (!collection) return <EmptyState title="Folder not found" />
 
   return (
     <>
@@ -79,7 +79,7 @@ function CollectionPage() {
       <DeleteCollectionDialog
         target={deleting}
         onClose={() => setDeleting(null)}
-        onDeleted={() => void navigate({ to: '/collections' })}
+        onDeleted={() => void navigate({ to: '/folders' })}
       />
       <Loading key={collectionId} skeleton={<SampleRows />}>
         <Links collectionId={collectionId} />

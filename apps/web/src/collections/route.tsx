@@ -15,7 +15,7 @@ import { CollectionName } from './components/collection-name'
 import { DeleteCollectionDialog, type DeleteTarget } from './components/delete-collection-dialog'
 import { collectionsQuery } from './api/queries'
 
-export const Route = createFileRoute('/_app/collections')({
+export const Route = createFileRoute('/_app/folders')({
   loader: ({ context }) => void context.queryClient.prefetchQuery(collectionsQuery()),
   component: CollectionsPage,
 })
@@ -26,7 +26,7 @@ function CollectionsPage() {
 
   return (
     <>
-      <PageHeader title="Collections">
+      <PageHeader title="Folders">
         <form
           className="flex items-center gap-2"
           onSubmit={(event) => {
@@ -38,7 +38,7 @@ function CollectionsPage() {
             value={name}
             onChange={(event) => setName(event.target.value)}
             placeholder="Stick's favorites"
-            aria-label="New collection name"
+            aria-label="New folder name"
             className="w-48"
           />
           <Button type="submit" disabled={!name.trim()} loading={createMutation.isPending}>
@@ -59,7 +59,7 @@ const tileClass = 'raised flex h-full flex-col gap-4 rounded-[20px] p-2'
 function SampleTiles() {
   return (
     <ul className={gridClass}>
-      {['A collection', 'Another one', 'A third'].map((name) => (
+      {['A folder', 'Another one', 'A third'].map((name) => (
         <li key={name} className={tileClass}>
           <div skullet-block="" className="aspect-[16/9] rounded-[12px]" />
           <div className="flex h-8 items-center pb-1 pl-2">
@@ -79,15 +79,13 @@ function Tiles() {
   return (
     <>
       {collections.length === 0 ? (
-        <EmptyState title="No collections yet">
-          Group saved links by project, topic or trip.
-        </EmptyState>
+        <EmptyState title="No folders yet">Group saved links by project, topic or trip.</EmptyState>
       ) : (
         <ul className={gridClass}>
           {collections.map((collection) => (
             <li key={collection._id} className="group/card relative">
               <Link
-                to="/collections/$collectionId"
+                to="/folders/$collectionId"
                 params={{ collectionId: collection._id }}
                 className={cn(tileClass, 'transition-transform duration-150 active:scale-[.98]')}
               >

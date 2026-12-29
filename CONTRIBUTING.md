@@ -24,14 +24,14 @@ For example `kovaliuk/updates/group-first-posts`.
 ```
 
 - `type` is one of `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `chore`, `revert`.
-- `area` is the part of the product or repo: `updates`, `sources`, `collections`, `extension`, `emails`, `backend`, `ui`, `legal`, `ci`, `repo`.
+- `area` is the part of the product or repo: `updates`, `sources`, `folders`, `extension`, `emails`, `backend`, `ui`, `legal`, `ci`, `repo`.
 - The summary is lower case and imperative, with no full stop. A body, when there is one, says why.
 - One reason per commit. Keep renames, moves and formatting apart from changes in behaviour.
 
 Examples:
 
 - `feat(updates): show a new site's first posts as one row`
-- `fix(extension): clear collection names after sign-out`
+- `fix(extension): clear folder names after sign-out`
 - `docs(repo): add contribution rules`
 
 A git hook and CI check the title.

@@ -35,11 +35,11 @@ export const list = authedQuery({
 })
 
 export const create = undoableMutation({
-  undo: () => 'new collection',
+  undo: () => 'new folder',
   args: { name: v.string() },
   handler: async (ctx, { name }) => {
     const trimmed = name.trim()
-    if (!trimmed) throw new ConvexError({ code: 'INVALID', message: 'Give the collection a name' })
+    if (!trimmed) throw new ConvexError({ code: 'INVALID', message: 'Give the folder a name' })
     return ctx.db.insert('collections', {
       user_id: ctx.user._id,
       name: trimmed,
@@ -58,7 +58,7 @@ export const rename = undoableMutation({
 })
 
 export const remove = undoableMutation({
-  undo: () => 'removed collection',
+  undo: () => 'removed folder',
   args: { id: v.id('collections') },
   handler: async (ctx, { id }) => {
     assertOwner(await ctx.db.get(id), ctx.user._id)

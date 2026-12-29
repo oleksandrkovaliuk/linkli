@@ -9,9 +9,9 @@ type Target = { collectionId?: Id<'collections'>; watch: boolean; label: string 
 
 /** Where a link pasted on the current page goes. */
 function pasteTarget(pathname: string): Target {
-  const collection = pathname.match(/^\/collections\/([^/]+)/)?.[1]
+  const collection = pathname.match(/^\/folders\/([^/]+)/)?.[1]
   if (collection)
-    return { collectionId: collection as Id<'collections'>, watch: false, label: 'this collection' }
+    return { collectionId: collection as Id<'collections'>, watch: false, label: 'this folder' }
   if (pathname === '/' || pathname.startsWith('/sources'))
     return { watch: true, label: 'Read later, watching for updates' }
   return { watch: false, label: 'Read later' }

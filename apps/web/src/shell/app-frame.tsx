@@ -60,7 +60,7 @@ export function AppFrame({ path }: { path?: string }) {
             {title}
           </span>
         </div>
-        {section === '/collections' ? null : (
+        {section === '/folders' ? null : (
           <div data-rows className="flex flex-col">
             {ROWS.map((width, i) => (
               <div key={i} className="flex h-14 items-center gap-3 pl-0.5">

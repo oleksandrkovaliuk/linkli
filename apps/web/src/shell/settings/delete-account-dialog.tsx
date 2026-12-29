@@ -82,7 +82,7 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
         <AlertDialogHeader>
           <AlertDialogTitle>Delete your account?</AlertDialogTitle>
           <AlertDialogDescription>
-            This erases your links, collections and sources, and your sign-in. It can’t be undone.
+            This erases your links, folders and sources, and your sign-in. It can’t be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

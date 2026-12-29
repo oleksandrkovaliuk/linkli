@@ -20,7 +20,7 @@ const GROUPS = [
     items: [
       { value: 'go-updates', label: 'Updates', keys: 'G U' },
       { value: 'go-later', label: 'Read later', keys: 'G L' },
-      { value: 'go-collections', label: 'Collections', keys: 'G C' },
+      { value: 'go-folders', label: 'Folders', keys: 'G F' },
       { value: 'go-sources', label: 'Sources', keys: 'G S' },
     ],
   },
@@ -46,7 +46,7 @@ export function CommandMenu() {
     shell.close()
     if (value === 'go-updates') void navigate({ to: '/' })
     if (value === 'go-later') void navigate({ to: '/later' })
-    if (value === 'go-collections') void navigate({ to: '/collections' })
+    if (value === 'go-folders') void navigate({ to: '/folders' })
     if (value === 'go-sources') void navigate({ to: '/sources' })
     if (value === 'add-source') shell.open('add-source')
     if (value === 'settings') shell.open('settings/general')

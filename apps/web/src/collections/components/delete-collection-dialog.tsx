@@ -59,7 +59,7 @@ export function DeleteCollectionDialog({
               )
             }
           >
-            Delete collection
+            Delete folder
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
