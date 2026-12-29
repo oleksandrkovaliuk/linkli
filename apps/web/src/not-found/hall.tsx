@@ -27,8 +27,8 @@ const Round = ({ d, className }: { d: string; className: string }) => (
 
 const THORNS = [
   ...[556, 622, 688, 754, 820].flatMap((y) => [
-    [469, y],
-    [531, y],
+    [468, y],
+    [532, y],
   ]),
   ...[526, 590, 656, 722, 788].map((y) => [500, y]),
   [416, 676],
@@ -77,6 +77,14 @@ export function HallLeft() {
       </Portrait>
       {/* Not the plant from inside: this one keeps people off. */}
       <ellipse cx="506" cy="1010" rx="130" ry="17" fill="url(#nf-pool)" />
+      {/* The pot: a rim you look down into, and a saucer. */}
+      <Round d="M404 994a96 12 0 0 0 192 0l-6 12a90 10 0 0 1-180 0z" className="nf-pot" />
+      <Round d="M420 872h160l-18 122a62 11 0 0 1-124 0z" className="nf-pot" />
+      <path d="M421 880a80 13 0 0 0 158 0l-2 14a78 13 0 0 1-154 0z" className="nf-shade" />
+      <Round d="M406 846v28a94 15 0 0 0 188 0v-28z" className="nf-rim" />
+      <ellipse cx="500" cy="846" rx="94" ry="15" className="nf-lip" />
+      <ellipse cx="500" cy="847" rx="82" ry="11" className="nf-soil" />
+      <ellipse cx="506" cy="849" rx="70" ry="8" fill="url(#nf-pool)" />
       {['M476 742H442Q418 742 418 716V664', 'M524 694H562Q586 694 586 668V598'].map((d) => (
         <g key={d} fill="none" strokeLinecap="round">
           <path d={d} strokeWidth="46" className="nf-arm nf-back" />
@@ -84,11 +92,11 @@ export function HallLeft() {
         </g>
       ))}
       <Round
-        d="M448 852C438 770 438 630 446 562C452 510 472 486 500 486S548 510 554 562C562 630 562 770 552 852z"
+        d="M450 846C438 770 438 630 446 562C452 510 472 486 500 486S548 510 554 562C562 630 562 770 550 846Q526 854 500 854T450 846z"
         className="nf-cactus"
       />
       <path
-        d="M478 496C466 560 464 750 472 850M500 488V850M522 496C534 560 536 750 528 850"
+        d="M478 496C466 560 464 750 473 850M500 488V853M522 496C534 560 536 750 527 850"
         fill="none"
         strokeWidth="3"
         className="nf-rib"
@@ -96,7 +104,7 @@ export function HallLeft() {
       {THORNS.map(([x, y]) => (
         <path
           key={`${x} ${y}`}
-          d={`M${x - 6} ${y - 5}L${x} ${y}L${x + 6} ${y - 5}M${x} ${y}V${y - 8}`}
+          d={`M${x - 6} ${y}h12M${x - 4} ${y - 5}l8 10M${x + 4} ${y - 5}l-8 10`}
           fill="none"
           strokeWidth="2"
           strokeLinecap="round"
@@ -114,14 +122,6 @@ export function HallLeft() {
         ))}
         <circle cy="-7" r="7" fill="#f0c25c" />
       </g>
-      {/* The pot: a rim you look down into, and a saucer. */}
-      <Round d="M404 994a96 12 0 0 0 192 0l-6 12a90 10 0 0 1-180 0z" className="nf-pot" />
-      <Round d="M420 872h160l-18 122a62 11 0 0 1-124 0z" className="nf-pot" />
-      <path d="M421 880a80 13 0 0 0 158 0l-2 14a78 13 0 0 1-154 0z" className="nf-shade" />
-      <Round d="M406 846v28a94 15 0 0 0 188 0v-28z" className="nf-rim" />
-      <ellipse cx="500" cy="846" rx="94" ry="15" className="nf-lip" />
-      <ellipse cx="500" cy="847" rx="82" ry="11" className="nf-soil" />
-      <path d="M449 838h102l1 14a52 6 0 0 1-104 0z" className="nf-cactus nf-back" />
     </svg>
   )
 }
