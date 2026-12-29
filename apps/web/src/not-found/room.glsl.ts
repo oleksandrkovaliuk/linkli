@@ -247,10 +247,11 @@ void main(){
       // A hairline on the body along the edge of an arm that passes in front of it.
     float hair=ink(past-.009)*smoothstep(.012,.016,arms(p))*smoothstep(.12,.2,distance(vec3(abs(q.x),q.yz),vec3(.45,.16,0.)));
     col=mix(col,tone(vec3(.215,.22,.24),vec3(.80,.81,.85)),hair);
+    // Lit by the screen: whatever is near it, in front of it and turned towards it.
+    float off=distance(p,phone);
+    float glow=light*(1.-smoothstep(.0,.52,off))*smoothstep(-.1,.6,dot(n,phone-p)/off)*smoothstep(-.1,.5,-inPhone(p).z/off);
+    col=mix(col,tone(vec3(.25,.30,.42),vec3(.80,.87,1.)),glow*.6);
     if(q.z>.1&&body(p)<.02&&arms(p)>.012){
-      // the screen on its face
-      float glow=light*(1.-smoothstep(.0,.42,distance(p,phone)));
-      col=mix(col,tone(vec3(.25,.30,.42),vec3(.80,.87,1.)),glow*.55);
       float high=.096*max(1.,max(lids.x,lids.y));
       vec2 c=vec2(q.x-eyes.x*.075,q.y-.325-eyes.y*.045);
       float side=sign(c.x),open=side<0.?lids.x:lids.y;
@@ -275,8 +276,9 @@ void main(){
   else if(pot(p)<e)col=clay(p,n);
   else col=mix(vec3(.36,.49,.41),vec3(.43,.56,.47),smoothstep(-.005,.005,sin(atan(p.x+1.12,p.y-.28)*6.2+1.57)))*tone(vec3(1.),vec3(.78));
   // the phone's flash
-  float star=length(ro+rd*max(dot(phone-ro,rd),0.)-phone);
-  col=mix(col,vec3(1.),clamp(flash*(.55+.10/(star+.05)),0.,1.));
+  vec3 led=phone+vec3(-.015,.1225,.012)*hold;
+  float star=length(ro+rd*max(dot(led-ro,rd),0.)-led);
+  col=mix(col,vec3(1.),clamp(flash*(.45+.07/(star+.03)),0.,1.));
   gl_FragColor=vec4(col,1.);
 }`
 

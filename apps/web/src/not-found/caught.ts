@@ -47,6 +47,7 @@ export class Caught {
   private breath = 0 // its own time, as a noise makes the clock jump
   private next = 0
   private raf = 0
+  private frames = 0
   // A phone gets fewer from the start: its screen is small, and so is its battery.
   private scale = matchMedia('(pointer: coarse)').matches ? 0.3 : 1
   private slow = 0
@@ -106,10 +107,19 @@ export class Caught {
     gl.uniform1f(this.at.get('night')!, isDark(stage) ? 1 : 0)
 
     stage.append(this.canvas)
+    // The browser keeps the hall as one picture, at the size it first saw it. Letting it
+    // redraw that while it is scaled up takes so long that the hall drops out for a moment,
+    // so it gets to see it at its real size first, behind the room.
+    hall.style.willChange = 'transform'
+    stage.style.zIndex = '1'
     this.angle = AJAR
     this.take = this.firstVisit()
     this.fit()
-    this.sizes = new ResizeObserver(() => this.fit())
+    this.sizes = new ResizeObserver(() => {
+      this.fit()
+      // Resizing wipes it.
+      this.draw()
+    })
     this.sizes.observe(stage)
     this.hang()
     this.draw()
@@ -125,6 +135,7 @@ export class Caught {
       this.pace(dt)
       for (let left = Math.min(dt, 0.25); left > 0; left -= 1 / 240)
         this.step(Math.min(left, 1 / 240))
+      if (++this.frames === 4) this.stage.style.zIndex = ''
       this.hang()
       if (this.thrown === 2) this.onfly(this.seen())
       if (this.state !== 'shut') this.draw()
@@ -143,6 +154,7 @@ export class Caught {
     this.sizes.disconnect()
     this.gl.getExtension('WEBGL_lose_context')?.loseContext()
     this.canvas.remove()
+    this.hall.style.willChange = this.hall.style.transform = this.stage.style.zIndex = ''
   }
   /** You made a noise. */
   hurry() {
@@ -171,6 +183,8 @@ export class Caught {
     this.take = visits[this.visits++ % visits.length]!()
     this.state = 'opening'
     this.swing = 0
+    this.draw()
+    this.canvas.style.visibility = ''
     this.onshut(false)
     this.run()
   }
@@ -394,6 +408,7 @@ export class Caught {
     this.swing = 0
     if (this.state !== 'closing') return
     this.state = 'shut'
+    this.canvas.style.visibility = 'hidden'
     this.s.jolt.v = 200
     this.onshut(true)
   }
@@ -450,9 +465,10 @@ export class Caught {
     const { hall, door, stage, s } = this
     // Up close the doorway is as wide as the window, and its trim is out of sight.
     const close = Math.max(1, (stage.clientWidth * 1.05) / door.offsetWidth)
-    hall.style.willChange = door.style.willChange =
-      this.state === 'opening' || this.state === 'closing' ? 'transform' : ''
-    hall.style.transform = `translateX(${s.jolt.x}px) scale(${close ** (1 - s.back.x)})`
+    const back = this.frames < 3 ? 1 : s.back.x
+    // Sharp when it hangs still, one picture while it moves.
+    door.style.willChange = Math.abs(s.back.to - s.back.x) > 0.001 ? 'transform' : ''
+    hall.style.transform = `translateX(${s.jolt.x}px) scale(${close ** (1 - back)})`
     door.style.transform = `rotateY(${this.angle}deg)`
     // Seen nearly edge on, fine grain is only noise.
     door.toggleAttribute('data-far', this.angle > 82)
@@ -554,7 +570,7 @@ export class Caught {
     vec('b1', [0.24 + s.x.x * 0.5, 0.53, 0.52])
     vec('b2', [0.25, 0.06, 0.5])
     vec('b3', [0.23, 0.055, 0.63])
-    const phone: Vec = [s.px.x + s.x.x * 0.6, s.py.x + s.y.x * 0.5, s.pz.x]
+    const phone: Vec = [s.px.x + s.x.x, s.py.x + s.y.x * 0.8, s.pz.x]
     vec('phone', phone)
     // The screen faces its eyes.
     const f = unit([phone[0] - seat[0], phone[1] - seat[1] - 0.42, phone[2] - 0.05])

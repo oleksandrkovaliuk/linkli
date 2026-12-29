@@ -18,7 +18,8 @@ export function NotFound() {
   const [shut, setShut] = React.useState(REDUCED.matches)
   const [works, setWorks] = React.useState(!REDUCED.matches)
 
-  React.useEffect(() => {
+  // Before the first paint: that would show the hall.
+  React.useLayoutEffect(() => {
     if (REDUCED.matches) return
     try {
       scene.current = new Caught(
