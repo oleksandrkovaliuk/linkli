@@ -178,16 +178,13 @@
   fill: light-dark(#5b4334, #37292a);
 }
 .nf-pot {
-  fill: light-dark(#efe7da, #b9bac6);
+  fill: light-dark(#cc8f70, #8f665c);
 }
 .nf-rim {
-  fill: light-dark(#f6f0e5, #c6c7d2);
+  fill: light-dark(#d89877, #986d62);
 }
 .nf-lip {
-  fill: light-dark(#fffdf8, #d8d9e2);
-}
-.nf-end {
-  fill: light-dark(#fffefb, #f4f3f5);
+  fill: light-dark(#eda682, #a6776b);
 }
 .nf-far {
   fill: light-dark(#2a2a2f, #101014);
@@ -200,12 +197,6 @@
 }
 .nf-hook {
   stroke: light-dark(#232326, #121216);
-}
-.nf-spare {
-  fill: light-dark(#f7f4ec, #dddce1);
-}
-.nf-coil {
-  stroke: light-dark(#dcd7cb, #c9c8ce);
 }
 
 /* Planks, hung on the left and opening away from you. */
@@ -501,6 +492,7 @@
   transform-origin: 50% 0;
 }
 .nf-burst {
+  opacity: 0;
   top: calc(var(--roll) * -1.1);
   scale: 2.2;
   translate: 0 27%;

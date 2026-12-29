@@ -17,6 +17,7 @@ uniform vec3 phone;
 uniform mat3 hold;      // from the world into the phone
 uniform vec3 paper;     // the toilet roll, and how far it has rolled
 uniform float spin;
+uniform float flown;    // 1 once the roll has left the room: then it is drawn on the glass
 uniform vec3 tail;      // the loose end of the paper, once it is thrown
 uniform float light;
 uniform float flash;
@@ -75,6 +76,7 @@ float cover(vec3 p){
   return min(ring,both(vec2(oval(q.xy*vec2(1.,1.04)),abs(q.z)-.008))-.014);
 }
 float roll(vec3 p){
+  if(flown>.5)return 9.;
   vec3 q=p-paper;
   float c=cos(spin),s=sin(spin);q.yz=mat2(c,s,-s,c)*q.yz;
   float d=both(vec2(abs(length(q.yz)-.066)-.036,abs(q.x)-.09))-.006;
@@ -93,11 +95,15 @@ float holder(vec3 p){
   return min(rod(q,vec3(-.14,0.,0.),vec3(.14,0.,0.),.018),rod(q,vec3(.14,0.,0.),vec3(.14,0.,-.2),.018));
 }
 float pot(vec3 p){
-  p-=vec3(-1.12,.15,-.34);
-  return both(vec2(length(p.xz)-.125-p.y*.18,abs(p.y)-.13))-.02;
+  p-=vec3(-1.12,0.,-.34);
+  float r=length(p.xz);
+  float d=both(vec2(r-.092-p.y*.16,abs(p.y-.12)-.10))-.008;
+  d=min(d,both(vec2(r-.148,abs(p.y-.245)-.027))-.008);
+  d=min(d,both(vec2(r-.135-p.y*.8,abs(p.y-.012)-.005))-.006);
+  return max(d,-max(r-.136,.258-p.y));
 }
 float leaf(vec3 p,float a,float l){
-  p-=vec3(-1.12,.28,-.34);
+  p-=vec3(-1.12,.25,-.34);
   float c=cos(a),s=sin(a);p.xy=mat2(c,s,-s,c)*p.xy;
   p.y-=l;
   return (length(p/vec3(.085,l,.035))-1.)*.035;
@@ -161,6 +167,31 @@ vec3 wall(vec2 p){
   // skirting
   return mix(col,tone(vec3(.99,.98,.96),vec3(.29,.30,.36)),ink(p.y-.085));
 }
+/* The colours of the rolls in the hall, and of the one on the glass. */
+vec3 sheet(vec3 p){
+  vec3 q=p-paper,white=vec3(.988,.984,.969);
+  if(roll(p)>.006)return white;
+  float c=cos(spin),s=sin(spin);q.yz=mat2(c,s,-s,c)*q.yz;
+  float r=length(q.yz);
+  if(abs(q.x)>.0935&&r<.106){
+    if(r<.042)return vec3(.765,.604,.447);
+    return mix(vec3(.922,.906,.867),vec3(.863,.843,.796),ink(abs(r-.074)-.0015));
+  }
+  if(q.z<.05||q.y>.008)return white;
+  return mix(vec3(.922,.910,.882),vec3(.827,.808,.765),ink(abs(q.y-.005)-.002)*step(fract(q.x/.016),.56));
+}
+/* The same pot as the one in the hall. */
+vec3 clay(vec3 p,vec3 n){
+  p-=vec3(-1.12,0.,-.34);
+  float r=length(p.xz);
+  if(r<.139&&p.y>.24)return tone(vec3(.357,.263,.204),vec3(.216,.161,.165));
+  vec3 col=tone(vec3(.80,.56,.44),vec3(.56,.40,.36));
+  if(p.y>.272&&n.y>.6)return col*1.16;
+  float u=p.x/max(r,.01);
+  col*=1.+.10*exp(-pow((u+.5)*3.5,2.))-.22*smoothstep(0.,1.,u)-.06*smoothstep(-.7,-1.,u);
+  if(p.y>.21)return col*1.06;
+  return col*mix(.86,1.,smoothstep(.186,.188,.374-p.y));
+}
 vec3 ground(vec2 p){
   vec3 col=tone(vec3(.865,.700,.530),vec3(.330,.270,.265));
   float row=floor(p.y/.21);
@@ -170,7 +201,8 @@ vec3 ground(vec2 p){
   float rug=length((p-vec2(0.,.42))/vec2(.80,.48))-1.;
   col=mix(col,tone(vec3(.93,.90,.86),vec3(.42,.43,.52)),ink(rug*.5));
   col=mix(col,tone(vec3(.45,.60,.56),vec3(.30,.32,.42)),ink(abs(rug*.5+.055)-.012));
-  float under=min(length((p-vec2(0.,.02))/vec2(.31,.40))-1.,length((p-vec2(-1.10,-.32))/vec2(.21,.16))-1.);
+  col*=1.-.30*smoothstep(1.,.45,length((p-vec2(-1.10,-.31))/vec2(.27,.21)));
+  float under=length((p-vec2(0.,.02))/vec2(.31,.40))-1.;
   return col*mix(1.,.86,ink(under*.3));
 }
 
@@ -238,9 +270,9 @@ void main(){
     if(p.y<.465&&p.y>.2&&length((p.xz-vec2(0.,.13))/vec2(.215,.285))<1.&&n.y>0.)col=tone(vec3(.62,.80,.86),vec3(.16,.18,.24));
   }
   else if(cistern(p)<e)col=tone(vec3(.905,.895,.88),vec3(.27,.285,.355))*mix(.96,1.04,smoothstep(.3,.36,n.y));
-  else if(min(roll(p),ribbon(p))<e)col=vec3(.99,.985,.97)*mix(.93,1.,smoothstep(.2,.26,n.y+n.z*.3));
+  else if(min(roll(p),ribbon(p))<e)col=sheet(p);
   else if(holder(p)<e)col=tone(vec3(.12,.12,.13),vec3(.06,.06,.075));
-  else if(pot(p)<e)col=tone(vec3(.80,.56,.44),vec3(.56,.40,.36))*(p.y>.245?1.07:1.);
+  else if(pot(p)<e)col=clay(p,n);
   else col=mix(vec3(.36,.49,.41),vec3(.43,.56,.47),smoothstep(-.005,.005,sin(atan(p.x+1.12,p.y-.28)*6.2+1.57)))*tone(vec3(1.),vec3(.78));
   // the phone's flash
   float star=length(ro+rd*max(dot(phone-ro,rd),0.)-phone);
