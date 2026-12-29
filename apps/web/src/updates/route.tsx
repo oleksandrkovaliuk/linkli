@@ -224,15 +224,15 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
 
   if (entries.length === 0 && done)
     return (
-      <EmptyState title="All caught up">
-        Nothing new from what you follow.{' '}
-        <button
-          type="button"
-          className="text-foreground underline underline-offset-4"
-          onClick={() => shell.open('add-source')}
-        >
-          Follow another site
-        </button>
+      <EmptyState
+        title="All caught up"
+        action={
+          <Button variant="line" onClick={() => shell.open('add-source')}>
+            Follow another site
+          </Button>
+        }
+      >
+        Nothing new from what you follow.
       </EmptyState>
     )
 
