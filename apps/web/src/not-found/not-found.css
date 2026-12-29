@@ -23,6 +23,9 @@
   height: 100%;
 }
 .nf-room {
+  background: light-dark(#f3ecdf, #343745);
+}
+.nf-room canvas {
   animation: nf-in 260ms ease both;
 }
 @keyframes nf-in {
@@ -51,6 +54,9 @@
   perspective-origin: 50% 46%;
 }
 /* Nothing shows past a shut door, however hard it was slammed. */
+.nf[data-shut='true'] .nf-room {
+  background: var(--hall);
+}
 .nf[data-shut='true'] .nf-frame {
   background: var(--edge);
 }
