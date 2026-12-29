@@ -208,7 +208,7 @@ export class Caught {
   }
   /** Both hands back on the phone, in its lap. */
   private lap() {
-    this.aim({ px: 0, py: 0.695, pz: 0.5, holdL: 1, holdR: 1, wide: 0 })
+    this.aim({ px: 0, py: 0.695, pz: 0.5, holdL: 1, holdR: 1, wide: 0, flip: 0, dim: 0 })
   }
   private stare(at: number, cross: number): Cue[] {
     return [
@@ -249,13 +249,15 @@ export class Caught {
   }
 
   /* ---- the visits ---- */
+  /** With the good camera, so the phone is the wrong way round, and with the lights down, for the flash. */
   private pout() {
-    this.aim({ px: 0.52, py: 1.13, pz: 0.5, holdL: 0, lx: -0.66, ly: 1.02, lz: 0.22 })
+    this.aim({ flip: 1, dim: 1 })
+    this.aim({ px: 0.5, py: 1.12, pz: 0.8, holdL: 0, lx: -0.66, ly: 1.02, lz: 0.22 })
     this.aim({ yaw: 0.24, pitch: -0.08, tilt: 0.1, gx: 0.75, gy: 0.4, cheek: 0.5 })
     this.lids(1)
   }
   private firstVisit(): Take {
-    const noticed = 2.5
+    const noticed = 3
     return {
       noticed,
       cues: [
@@ -267,9 +269,9 @@ export class Caught {
         [1.04, () => this.aim({ yaw: 0.4, tilt: 0.05 })],
         // Nobody about: selfie.
         [1.36, () => this.pout()],
-        [1.95, () => this.aim({ right: 0 })],
-        [2.1, () => this.snap(0.7)],
-        [2.35, () => this.aim({ right: 1 })],
+        [2.2, () => this.aim({ right: 0 })],
+        [2.4, () => this.snap(1.6)],
+        [2.75, () => this.aim({ right: 1 })],
         ...this.stare(noticed, 0),
         [noticed + 0.2, () => this.lap()],
         ...this.kick(noticed + 0.8),
@@ -367,14 +369,14 @@ export class Caught {
     }
   }
   private selfie(): Take {
-    const noticed = 1.75
+    const noticed = 2.3
     return {
       noticed,
       cues: [
         [0.05, () => this.pout()],
-        [0.75, () => this.snap(0.7)],
-        [0.95, () => this.aim({ tilt: -0.14, yaw: 0.35, left: 0, ly: 0.9 })],
-        [1.35, () => this.snap(0.7)],
+        [0.95, () => this.snap(1.6)],
+        [1.25, () => this.aim({ tilt: -0.14, yaw: 0.35, left: 0, ly: 0.9 })],
+        [1.8, () => this.snap(1.6)],
         ...this.stare(noticed, 1),
         [noticed + 0.15, () => this.lap()],
         ...this.kick(noticed + 0.75),
@@ -579,27 +581,38 @@ export class Caught {
     // Held upright, or on its side for a video.
     const cw = Math.cos((s.wide.x * Math.PI) / 2),
       sw = Math.sin((s.wide.x * Math.PI) / 2)
-    const x = flat.map((v, i) => v * cw + up_[i]! * sw) as Vec
+    const across = flat.map((v, i) => v * cw + up_[i]! * sw) as Vec
     const y = up_.map((v, i) => v * cw - flat[i]! * sw) as Vec
+    // Turned round, its back is to the eyes.
+    const cf = Math.cos(s.flip.x * Math.PI),
+      sf = Math.sin(s.flip.x * Math.PI)
+    const x = across.map((v, i) => v * cf + f[i]! * sf) as Vec
+    const z = f.map((v, i) => v * cf - across[i]! * sf) as Vec
     gl.uniformMatrix3fv(this.at.get('hold')!, false, [
       x[0],
       y[0],
-      f[0],
+      z[0],
       x[1],
       y[1],
-      f[1],
+      z[1],
       x[2],
       y[2],
-      f[2],
+      z[2],
     ])
+    const big = 1 + 0.35 * s.flip.x
     for (const [side, name, free, hold] of [
       [-1, 'l', [s.lx.x, s.ly.x, s.lz.x], s.holdL.x],
       [1, 'r', [s.rx.x, s.ry.x, s.rz.x], s.holdR.x],
     ] as const) {
       const hand: Vec = [
-        mix(free[0], phone[0] + side * (0.092 + 0.07 * s.wide.x), hold),
-        mix(free[1], phone[1] - 0.06 + 0.045 * s.wide.x + (side > 0 ? s.swipe.x : 0), hold),
-        mix(free[2], phone[2], hold),
+        mix(free[0], phone[0] + side * (0.092 + 0.07 * s.wide.x + 0.018 * s.flip.x), hold),
+        mix(
+          free[1],
+          phone[1] - 0.06 + 0.045 * s.wide.x - 0.09 * s.flip.x + (side > 0 ? s.swipe.x : 0),
+          hold,
+        ),
+        // Behind it, out of the way of the screen.
+        mix(free[2], phone[2] - 0.07 * s.flip.x, hold),
       ]
       const [sx, sy, sz] = [
         seat[0] + side * 0.45 * ct,
@@ -621,6 +634,9 @@ export class Caught {
     gl.uniform1f(this.at.get('spin')!, this.spin)
     gl.uniform1f(this.at.get('flown')!, this.thrown > 1 ? 1 : 0)
     gl.uniform1f(this.at.get('flash')!, Math.max(0, s.flash.x))
+    gl.uniform1f(this.at.get('live')!, s.flip.x > 0.05 ? 1 : 0)
+    gl.uniform1f(this.at.get('big')!, big)
+    gl.uniform1f(this.at.get('dim')!, clamp(s.dim.x, 0, 1))
     gl.uniform1f(this.at.get('light')!, Math.max(0, s.light.x))
     gl.uniform2f(this.at.get('eyes')!, s.gx.x, s.gy.x)
     gl.uniform4f(
@@ -656,6 +672,8 @@ const pose = () => ({
   py: new Spring(0.695, 3.4, 0.75),
   pz: new Spring(0.5, 3.4, 0.75),
   wide: new Spring(0, 3, 0.8),
+  flip: new Spring(0, 2.6, 0.85), // 1 with its back camera to Stick
+  dim: new Spring(0, 2.2),
   swipe: new Spring(0, 3.4, 0.6),
   holdL: new Spring(1, 4),
   holdR: new Spring(1, 4),
