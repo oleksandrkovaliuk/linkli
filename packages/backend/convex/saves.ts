@@ -1,6 +1,6 @@
-import { hostOf, isSecretLink, normalizeUrl } from '@linkly/shared'
+import { followOf, hostOf, isSecretLink, normalizeUrl } from '@linkly/shared'
 import { paginationOptsValidator } from 'convex/server'
-import { ConvexError, v } from 'convex/values'
+import { ConvexError, v, type Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import {
@@ -12,11 +12,11 @@ import {
 } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { articleTitle, pageTitle } from './lib/feed'
-import { detectSource, fetchPage, followSource } from './lib/follow'
+import { detectSource, fetchPage, followSource, isFollowedBy, sameSource } from './lib/follow'
 import { assertRoomToSave } from './lib/limits'
 import { storedPreview } from './lib/pages'
-import { releaseSource, stopWatching } from './lib/undo'
-import { sourceKind } from './schema'
+import { releaseSource, stopFollowing } from './lib/undo'
+import { follow, followFailure, sourceKind } from './schema'
 
 /** Counts are shown as 99+ beyond that. */
 const COUNT_LIMIT = 300
@@ -58,15 +58,17 @@ async function upsert(ctx: MutationCtx, userId: Id<'users'>, input: SaveInput) {
   return id
 }
 
-/** Unread updates from the sources a save watches, or null when it isn't watched. */
+/** What a save follows, with how much of it is unread, or null when it follows nothing. */
 async function watchState(ctx: QueryCtx, save: Doc<'saves'>, now: number) {
   const sourceUrl = save.source_url
   if (!sourceUrl) return null
-  const sources = await ctx.db
+  const atUrl = await ctx.db
     .query('sources')
     .withIndex('by_user_url', (q) => q.eq('user_id', save.user_id).eq('url', sourceUrl))
     .collect()
-  if (sources.length === 0) return null
+  const sources = atUrl.filter((source) => isFollowedBy(source, save))
+  const [first] = sources
+  if (!first) return null
   let newCount = 0
   for (const source of sources) {
     const posts = await ctx.db
@@ -75,7 +77,12 @@ async function watchState(ctx: QueryCtx, save: Doc<'saves'>, now: number) {
       .take(COUNT_LIMIT)
     newCount += posts.filter((p) => !(p.snoozed_until && p.snoozed_until > now)).length
   }
-  return { newCount, muted: sources.every((s) => s.muted) }
+  return {
+    follow: followOf(first.kind),
+    url: first.url,
+    newCount,
+    muted: sources.every((s) => s.muted),
+  }
 }
 
 /** The links of a collection, or without one, of Read later. */
@@ -207,30 +214,36 @@ export const remove = undoableMutation({
       const save = await ctx.db.get(id)
       assertOwner(save, ctx.user._id)
       await ctx.db.delete(id)
-      if (save.source_url) await releaseSource(ctx, ctx.user._id, save.source_url)
+      await releaseSource(ctx, save)
     }
   },
 })
 
 export const watch = undoableMutation({
-  undo: () => 'watching',
-  args: { ids: v.array(v.id('saves')) },
-  handler: async (ctx, { ids }) => {
+  undo: () => 'following',
+  args: {
+    ids: v.array(v.id('saves')),
+    /** Without it, we pick. */
+    want: v.optional(follow),
+  },
+  handler: async (ctx, { ids, want }) => {
     for (const id of ids) {
       assertOwner(await ctx.db.get(id), ctx.user._id)
-      await ctx.scheduler.runAfter(0, internal.saves.track, { saveId: id })
+      await ctx.db.patch(id, { follow_failed: undefined })
+      await ctx.scheduler.runAfter(0, internal.saves.track, { saveId: id, want })
     }
   },
 })
 
-/** Stops watching. A site followed from Sources stays followed. */
+/** Stops following. A site followed on its own stays followed. */
 export const unwatch = undoableMutation({
-  undo: () => 'stopped watching',
+  undo: () => 'unfollowed',
   args: { ids: v.array(v.id('saves')) },
   handler: async (ctx, { ids }) => {
     for (const id of ids) {
       assertOwner(await ctx.db.get(id), ctx.user._id)
-      await stopWatching(ctx, id)
+      await ctx.db.patch(id, { follow_failed: undefined })
+      await stopFollowing(ctx, id)
     }
   },
 })
@@ -262,32 +275,37 @@ export const enrich = internalAction({
 })
 
 export const track = internalAction({
-  args: { saveId: v.id('saves') },
-  handler: async (ctx, { saveId }) => {
+  args: { saveId: v.id('saves'), want: v.optional(follow) },
+  handler: async (ctx, { saveId, want }): Promise<void> => {
     const save = await ctx.runQuery(internal.saves.get, { saveId })
-    if (!save || isSecretLink(save.url)) return
-    const detected = await detectSource(save.url)
-    if (!detected) return
-    // An article page rarely changes; its site's feed or sitemap is what's worth watching.
-    const origin = new URL(detected.url).origin
-    const site =
-      detected.options[0]?.kind === 'page' && detected.url !== origin
-        ? await detectSource(origin)
-        : null
-    const target = site && site.options[0]?.kind !== 'page' ? site : detected
-    const best = target.options[0]
-    if (!best) return
-    await ctx.runMutation(internal.saves.link, {
-      saveId,
-      url: target.url,
-      title: target.title,
-      watch: best,
-    })
+    if (!save) return
+    const failed = async (why: Infer<typeof followFailure>): Promise<void> => {
+      await ctx.runMutation(internal.saves.notFollowed, { saveId, why })
+    }
+    const detected = isSecretLink(save.url) ? null : await detectSource(save.url)
+    if (!detected) return failed('closed')
     if (detected.articleTitle)
       await ctx.runMutation(internal.saves.setTitle, { saveId, title: detected.articleTitle })
+    const found = detected[want ?? detected.pick]
+    if (!found) return failed('no-posts')
+    const { url, title, kind, watchUrl } = found
+    try {
+      await ctx.runMutation(internal.saves.link, { saveId, url, title, watch: { kind, watchUrl } })
+    } catch (error) {
+      if (!(error instanceof ConvexError)) throw error
+      await failed('full')
+    }
   },
 })
 
+export const notFollowed = internalMutation({
+  args: { saveId: v.id('saves'), why: followFailure },
+  handler: async (ctx, { saveId, why }) => {
+    if (await ctx.db.get(saveId)) await ctx.db.patch(saveId, { follow_failed: why })
+  },
+})
+
+/** Makes a save follow this and nothing else. When there is no room, it throws and all stays as it was. */
 export const link = internalMutation({
   args: {
     saveId: v.id('saves'),
@@ -298,21 +316,21 @@ export const link = internalMutation({
   handler: async (ctx, { saveId, url, title, watch }) => {
     const save = await ctx.db.get(saveId)
     if (!save) return
-    // A post and its blog share one feed: reuse the source already watching it.
     const sources = await ctx.db
       .query('sources')
       .withIndex('by_user', (q) => q.eq('user_id', save.user_id))
       .collect()
-    const existing = sources.find((s) => s.watch_url === watch.watchUrl)
-    if (!existing) {
-      try {
-        await followSource(ctx, save.user_id, { url, title, watches: [watch], fromSave: true })
-      } catch (error) {
-        // No room for another source: the link stays saved, just not watched.
-        if (error instanceof ConvexError) return
-        throw error
-      }
-    }
-    await ctx.db.patch(saveId, { source_url: existing?.url ?? normalizeUrl(url) })
+    // A post and its blog share one feed: reuse the source already reading it.
+    const existing = sources.find((source) => sameSource(source, { ...watch, url }))
+    if (existing && isFollowedBy(existing, save)) return
+    const { user_id } = save
+    await stopFollowing(ctx, saveId)
+    if (!existing)
+      await followSource(ctx, user_id, { url, title, watches: [watch], fromSave: true })
+    await ctx.db.patch(saveId, {
+      source_url: existing?.url ?? normalizeUrl(url),
+      follow: followOf(watch.kind),
+      follow_failed: undefined,
+    })
   },
 })

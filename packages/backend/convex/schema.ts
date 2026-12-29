@@ -12,7 +12,17 @@ export const change = v.object({
   more: v.number(),
 })
 
+export const follow = v.union(v.literal('posts'), v.literal('changes'))
 export const spent = v.union(v.literal('own'), v.literal('shared'))
+
+export const followFailure = v.union(
+  /** Following as much as one person can. */
+  v.literal('full'),
+  /** The page can't be opened, or shouldn't be. */
+  v.literal('closed'),
+  /** No feed or sitemap to read new posts from. */
+  v.literal('no-posts'),
+)
 
 export default defineSchema({
   users: defineTable({
@@ -61,7 +71,7 @@ export default defineSchema({
     paused_by: v.optional(spent),
     /** Emails about it at once, without waiting for the recap. */
     alert: v.optional(v.boolean()),
-    /** Followed only because a saved link was watched; unwatching it removes the source. */
+    /** Followed only because a saved link is; unfollowing it removes the source. */
     from_save: v.optional(v.boolean()),
     created_at: v.number(),
   })
@@ -119,8 +129,12 @@ export default defineSchema({
     host: v.string(),
     collection_id: v.optional(v.id('collections')),
     post_id: v.optional(v.id('posts')),
-    /** Set while the link is watched: the `url` of its sources rows. */
+    /** Set while the link is followed: the `url` of its sources rows. */
     source_url: v.optional(v.string()),
+    /** Which of those rows. All of them, for links followed before there was a choice. */
+    follow: v.optional(follow),
+    /** Why the last try to follow it came to nothing. */
+    follow_failed: v.optional(followFailure),
     read_at: v.optional(v.number()),
     snoozed_until: v.optional(v.number()),
     /** When a recap last brought it up. */

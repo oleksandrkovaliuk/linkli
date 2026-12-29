@@ -2,7 +2,7 @@
 
 **Close the tab. Linkli tells you when there's something new.** → [linkli.tech](https://linkli.tech)
 
-Bookmarks never tell you when a page changes, and not every blog has a newsletter. Linkli keeps your links and watches the sites behind them, so new posts and changed pages come to you.
+Bookmarks never tell you when a page changes, and not every blog has a newsletter. Linkli keeps your links and follows the sites behind them, so new posts and changed pages come to you.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/updates-dark.webp">

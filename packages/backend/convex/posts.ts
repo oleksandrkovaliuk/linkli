@@ -4,6 +4,7 @@ import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { internalMutation, type QueryCtx } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
+import { isFollowedBy } from './lib/follow'
 import { storedPreview } from './lib/pages'
 import { BATCH_MIN, pageOfRows } from './lib/rows'
 
@@ -12,27 +13,25 @@ const COUNT_LIMIT = 200
 /** As many as one mutation can change and still take back. */
 const MARK_LIMIT = 4000
 
-async function watchedUrls(ctx: QueryCtx, userId: Id<'users'>, collectionId: Id<'collections'>) {
-  const saves = await ctx.db
-    .query('saves')
-    .withIndex('by_collection', (q) => q.eq('collection_id', collectionId))
-    .collect()
-  return new Set(saves.flatMap((s) => (s.user_id === userId && s.source_url ? [s.source_url] : [])))
-}
-
-/** The sources a collection's links watch. */
-async function watchedSources(
+/** The sources a collection's links follow. */
+async function followedSources(
   ctx: QueryCtx,
   userId: Id<'users'>,
   collectionId: Id<'collections'>,
 ): Promise<ReadonlySet<Id<'sources'>>> {
-  const urls = await watchedUrls(ctx, userId, collectionId)
-  if (urls.size === 0) return new Set()
+  const saves = await ctx.db
+    .query('saves')
+    .withIndex('by_collection', (q) => q.eq('collection_id', collectionId))
+    .collect()
+  const following = saves.filter((save) => save.user_id === userId && save.source_url)
+  if (following.length === 0) return new Set()
   const sources = await ctx.db
     .query('sources')
     .withIndex('by_user', (q) => q.eq('user_id', userId))
     .collect()
-  return new Set(sources.filter((s) => urls.has(s.url)).map((s) => s._id))
+  return new Set(
+    sources.filter((s) => following.some((save) => isFollowedBy(s, save))).map((s) => s._id),
+  )
 }
 
 function unread(ctx: QueryCtx, userId: Id<'users'>) {
@@ -77,7 +76,7 @@ export const feed = authedQuery({
   },
   handler: async (ctx, { filter, collectionId, offset, paginationOpts }) => {
     const now = Date.now()
-    const watched = collectionId ? await watchedSources(ctx, ctx.user._id, collectionId) : null
+    const watched = collectionId ? await followedSources(ctx, ctx.user._id, collectionId) : null
     const sources = new Map<Id<'sources'>, Doc<'sources'> | null>()
 
     async function* posts(before = Infinity) {
@@ -174,12 +173,12 @@ export const unreadCount = authedQuery({
   },
 })
 
-/** What the links of a collection have brought in, or null when none is watched. */
+/** What the links of a collection have brought in, or null when none is followed. */
 export const collectionNews = authedQuery({
   args: { collectionId: v.id('collections') },
   handler: async (ctx, { collectionId }) => {
     const now = Date.now()
-    const watched = await watchedSources(ctx, ctx.user._id, collectionId)
+    const watched = await followedSources(ctx, ctx.user._id, collectionId)
     if (watched.size === 0) return null
     let count = 0
     for (const id of watched) {
@@ -208,7 +207,7 @@ export const markAllRead = undoableMutation({
   args: { collectionId: v.optional(v.id('collections')) },
   handler: async (ctx, { collectionId }) => {
     const now = Date.now()
-    const watched = collectionId ? await watchedSources(ctx, ctx.user._id, collectionId) : null
+    const watched = collectionId ? await followedSources(ctx, ctx.user._id, collectionId) : null
     const posts = await unread(ctx, ctx.user._id).take(MARK_LIMIT)
     await Promise.all(
       posts

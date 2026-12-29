@@ -8,7 +8,7 @@ type ListActions<T> = {
   onSave?: (item: T) => void
   onSnooze?: (item: T) => void
   onRemove?: (items: T[]) => void
-  onWatch?: (item: T) => void
+  onFollow?: (item: T) => void
 }
 
 export type ListKeys = {
@@ -70,7 +70,7 @@ export function useListKeys<T extends { _id: string }>(items: T[], actions: List
     },
     s: () => active && actions.onSave?.(active),
     b: () => active && actions.onSnooze?.(active),
-    w: () => active && actions.onWatch?.(active),
+    w: () => active && actions.onFollow?.(active),
     '#': () => {
       if (targets.length === 0 || !actions.onRemove) return
       actions.onRemove(targets)

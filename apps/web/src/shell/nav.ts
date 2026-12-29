@@ -15,7 +15,7 @@ export const NAV = [
     keys: 'G F',
     icon: Folder01Icon,
   },
-  { to: '/sources', label: 'Sources', short: 'Sources', keys: 'G S', icon: RssIcon },
+  { to: '/following', label: 'Following', short: 'Following', keys: 'G S', icon: RssIcon },
 ] as const
 
 export const navItemClass =

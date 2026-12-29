@@ -72,22 +72,27 @@ export function useAddLinksMutation() {
   })
 }
 
-export function useWatchSavesMutation() {
+export function useFollowSavesMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.saves.watch),
     meta: {
-      successMessage: 'Looking for updates. New posts land in Updates.',
-      errorMessage: "Couldn't start watching",
+      successMessage: 'Looking for what to follow',
+      errorMessage: "Couldn't follow it",
     },
   })
 }
 
-export function useUnwatchSavesMutation() {
+export function useUnfollowSavesMutation() {
   const fn = useConvexMutation(api.saves.unwatch).withOptimisticUpdate((store, { ids }) =>
-    patchLists(store, ids, (s) => ({ ...s, source_url: undefined, watch: null })),
+    patchLists(store, ids, (s) => ({
+      ...s,
+      source_url: undefined,
+      follow_failed: undefined,
+      watch: null,
+    })),
   )
   return useMutation({
     mutationFn: fn,
-    meta: { successMessage: 'Stopped watching', errorMessage: "Couldn't stop watching" },
+    meta: { successMessage: 'Unfollowed', errorMessage: "Couldn't unfollow it" },
   })
 }

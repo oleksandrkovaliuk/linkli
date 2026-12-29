@@ -22,6 +22,10 @@ export function hostOf(url: string): string {
   }
 }
 
+/** An address as people say it: github.com/vercel/next.js */
+export const placeOf = (url: string) =>
+  URL.canParse(url) ? `${hostOf(url)}${new URL(url).pathname.replace(/\/$/, '')}` : url
+
 export function faviconOf(url: string, size = 32): string {
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(hostOf(url))}&sz=${size}`
 }
