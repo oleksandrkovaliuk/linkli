@@ -2,6 +2,7 @@ import * as React from 'react'
 import { MoreHorizontalIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon } from '@hugeicons/react'
 import type { Doc } from '@linkly/backend/data-model'
+import { everyOf } from '@linkly/shared'
 import {
   createMenuController,
   Menu,
@@ -68,7 +69,7 @@ export function SiteMenu({ site, onUnfollow }: { site: Site; onUnfollow: () => v
             <>
               <MenuSeparator />
               <MenuRadioGroup
-                value={page.every ?? 'day'}
+                value={everyOf(page)}
                 onValueChange={(every: string) =>
                   everyMutation.mutate({ id: page._id, every: every as Every })
                 }

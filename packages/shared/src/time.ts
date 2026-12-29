@@ -71,3 +71,11 @@ export function nextLocalHour(hour: number, timezone: string, now: number): numb
     if (at > now) return at
   }
 }
+
+/** The calendar month limits count in, the same for everyone: 2026-12. */
+export const monthOf = (now: number) => new Date(now).toISOString().slice(0, 7)
+
+export function nextMonth(now: number): number {
+  const date = new Date(now)
+  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1)
+}

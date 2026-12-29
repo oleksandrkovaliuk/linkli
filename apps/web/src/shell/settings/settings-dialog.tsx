@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { Mail01Icon, Settings01Icon, UserIcon } from '@hugeicons/core-free-icons'
+import { ChartBarLineIcon, Mail01Icon, Settings01Icon, UserIcon } from '@hugeicons/core-free-icons'
 import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
 import { Dialog, DialogContent, DialogTitle } from '@linkly/ui/web/dialog'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@linkly/ui/web/tabs'
@@ -7,6 +7,7 @@ import { settingsPanel, useShell, type SettingsSection } from '../shell-context'
 import { AccountSettings } from './account-settings'
 import { EmailSettings } from './email-settings'
 import { GeneralSettings } from './general-settings'
+import { UsageSettings } from './usage-settings'
 
 const SECTIONS: {
   value: SettingsSection
@@ -16,6 +17,7 @@ const SECTIONS: {
 }[] = [
   { value: 'general', label: 'General', icon: Settings01Icon, Panel: GeneralSettings },
   { value: 'emails', label: 'Emails', icon: Mail01Icon, Panel: EmailSettings },
+  { value: 'usage', label: 'Usage', icon: ChartBarLineIcon, Panel: UsageSettings },
   { value: 'account', label: 'Account', icon: UserIcon, Panel: AccountSettings },
 ]
 

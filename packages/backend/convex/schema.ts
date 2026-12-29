@@ -12,6 +12,8 @@ export const change = v.object({
   more: v.number(),
 })
 
+export const spent = v.union(v.literal('own'), v.literal('shared'))
+
 export default defineSchema({
   users: defineTable({
     clerk_id: v.nullable(v.string()),
@@ -49,12 +51,14 @@ export default defineSchema({
     last_modified: v.optional(v.string()),
     /** Of what was last read, to tell quickly that nothing is new. */
     content_hash: v.optional(v.string()),
-    /** Pages only; daily when missing. */
+    /** Pages only. When missing, daily, or weekly for one that needs a browser. */
     every: v.optional(cadence),
     /** Whether the page has to be opened in a browser. Unknown until the first check. */
     rendered: v.optional(v.boolean()),
-    /** Out of page renders until then. */
+    /** Out of browser checks until then. */
     paused_until: v.optional(v.number()),
+    /** Whose ran out: this person's own, or the ones everyone shares. */
+    paused_by: v.optional(spent),
     /** Emails about it at once, without waiting for the recap. */
     alert: v.optional(v.boolean()),
     /** Followed only because a saved link was watched; unwatching it removes the source. */
@@ -138,6 +142,13 @@ export default defineSchema({
     video: v.optional(v.string()),
     fetched_at: v.number(),
   }).index('by_url', ['url']),
+
+  /** Pages opened in a browser each month. The row without a person is everyone's together. */
+  browser_checks: defineTable({
+    user_id: v.optional(v.id('users')),
+    month: v.string(),
+    used: v.number(),
+  }).index('by_user_month', ['user_id', 'month']),
 
   /** What each person did lately, and how to take it back. See lib/undo. */
   undos: defineTable({

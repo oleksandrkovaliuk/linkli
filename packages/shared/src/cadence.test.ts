@@ -10,6 +10,11 @@ describe('nextCheckAt', () => {
     expect(nextCheckAt({ kind: 'page', every: 'hour' }, 0, 0)).toBe(HOUR)
   })
 
+  it('opens pages that need a browser weekly unless asked otherwise', () => {
+    expect(nextCheckAt({ kind: 'page', rendered: true }, 0, 0)).toBe(168 * HOUR)
+    expect(nextCheckAt({ kind: 'page', every: 'day', rendered: true }, 0, 0)).toBe(24 * HOUR)
+  })
+
   it('never renders a page more than once a day', () => {
     expect(nextCheckAt({ kind: 'page', every: 'hour', rendered: true }, 0, 0)).toBe(24 * HOUR)
   })

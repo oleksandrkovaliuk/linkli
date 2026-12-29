@@ -22,11 +22,11 @@ import {
   underAddress,
   visibleLines,
 } from './lib/feed'
-import { fetchPage, readText, USER_AGENT } from './lib/follow'
-import { limits } from './lib/limits'
+import { fetchPage, readText } from './lib/follow'
+import { openUrl } from './lib/open'
 import { canRender, renderPage } from './lib/render'
 import { BATCH_MIN } from './lib/rows'
-import { change } from './schema'
+import { change, spent } from './schema'
 
 const BATCH = 100
 const CLAIM_MS = 10 * 60 * 1000
@@ -65,8 +65,11 @@ type Outcome = Infer<typeof outcome>
 
 /** Not a failure: the page is fine, we have run out of ways to open it. */
 class Paused extends Error {
-  constructor(readonly until: number) {
-    super('Out of page renders')
+  constructor(
+    readonly until: number,
+    readonly by: Infer<typeof spent>,
+  ) {
+    super('Out of browser checks')
   }
 }
 
@@ -113,20 +116,6 @@ export const forget = internalMutation({
   },
 })
 
-/** Takes one page render, or says when there will be more. */
-export const takeRender = internalMutation({
-  args: { userId: v.id('users') },
-  handler: async (ctx, { userId }) => {
-    const everyone = await limits.check(ctx, 'renders')
-    const each = await limits.check(ctx, 'rendersEach', { key: userId })
-    if (!everyone.ok || !each.ok)
-      return { ok: false, retryAfter: Math.max(everyone.retryAfter ?? 0, each.retryAfter ?? 0) }
-    await limits.limit(ctx, 'renders')
-    await limits.limit(ctx, 'rendersEach', { key: userId })
-    return { ok: true, retryAfter: 0 }
-  },
-})
-
 type Snapshot = Doc<'snapshots'> | null
 
 export const check = internalAction({
@@ -143,7 +132,7 @@ export const check = internalAction({
       await ctx.runMutation(
         internal.crawler.fail,
         error instanceof Paused
-          ? { sourceId, error: error.message, pausedUntil: error.until }
+          ? { sourceId, error: error.message, pausedUntil: error.until, pausedBy: error.by }
           : { sourceId, error: error instanceof Error ? error.message : String(error) },
       )
     }
@@ -152,10 +141,10 @@ export const check = internalAction({
 
 /** Null when the site says nothing is new since last time. */
 async function open(source: Doc<'sources'>, conditional: boolean) {
-  const headers: Record<string, string> = { 'user-agent': USER_AGENT }
+  const headers: Record<string, string> = {}
   if (conditional && source.etag) headers['if-none-match'] = source.etag
   if (conditional && source.last_modified) headers['if-modified-since'] = source.last_modified
-  const response = await fetch(source.watch_url, { headers, redirect: 'follow' })
+  const { response } = await openUrl(source.watch_url, { headers })
   if (response.status === 304) return null
   return {
     status: response.status,
@@ -312,19 +301,26 @@ function clip(lines: string[]): string {
 }
 
 async function render(ctx: ActionCtx, source: Doc<'sources'>): Promise<string> {
-  const { ok, retryAfter } = await ctx.runMutation(internal.crawler.takeRender, {
-    userId: source.user_id,
-  })
-  if (!ok) throw new Paused(Date.now() + retryAfter)
+  const userId = source.user_id
+  const taken = await ctx.runMutation(internal.usage.takeCheck, { userId })
+  if (!taken.ok) throw new Paused(taken.until, taken.spent)
   const page = await renderPage(source.watch_url)
   if (page.ok) return page.html
-  if (page.empty) throw new Paused(Date.now() + 24 * 60 * 60 * 1000)
+  if (page.empty) {
+    await ctx.runMutation(internal.usage.returnCheck, { userId })
+    throw new Paused(Date.now() + 24 * 60 * 60 * 1000, 'shared')
+  }
   throw new Error(page.error)
 }
 
 export const fail = internalMutation({
-  args: { sourceId: v.id('sources'), error: v.string(), pausedUntil: v.optional(v.number()) },
-  handler: async (ctx, { sourceId, error, pausedUntil }) => {
+  args: {
+    sourceId: v.id('sources'),
+    error: v.string(),
+    pausedUntil: v.optional(v.number()),
+    pausedBy: v.optional(spent),
+  },
+  handler: async (ctx, { sourceId, error, pausedUntil, pausedBy }) => {
     const source = await ctx.db.get(sourceId)
     if (!source) return
     const now = Date.now()
@@ -334,6 +330,7 @@ export const fail = internalMutation({
       last_error: pausedUntil ? undefined : error,
       last_checked_at: now,
       paused_until: pausedUntil,
+      paused_by: pausedBy,
       next_check_at: pausedUntil ?? nextCheckAt(source, now, errorCount),
     })
   },
@@ -412,6 +409,7 @@ export const record = internalMutation({
       error_count: 0,
       last_error: undefined,
       paused_until: undefined,
+      paused_by: undefined,
       last_checked_at: now,
       next_check_at:
         result.snapshot?.settled === false

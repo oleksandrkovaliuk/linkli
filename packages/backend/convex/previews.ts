@@ -1,3 +1,4 @@
+import { isSecretLink } from '@linkly/shared'
 import { v } from 'convex/values'
 import { api, internal } from './_generated/api'
 import { action, internalMutation } from './_generated/server'
@@ -30,6 +31,7 @@ export const read = action({
   handler: async (ctx, args): Promise<PagePreview | null> => {
     const { url, preview } = await ctx.runQuery(api.previews.stored, args)
     if (preview && Date.now() - preview.fetched_at < FRESH_FOR) return preview
+    if (isSecretLink(url)) return preview
 
     const abort = new AbortController()
     const timer = setTimeout(() => abort.abort(), TIMEOUT)

@@ -11,11 +11,14 @@ const MAX_BACKOFF = 7 * DAY
 
 type Checked = { kind: SourceKind; every?: Cadence; rendered?: boolean }
 
-export function checkInterval({ kind, every = 'day', rendered }: Checked): number {
+/** Pages that need a browser use up its checks, so they start out slower. */
+export const everyOf = ({ every, rendered }: Pick<Checked, 'every' | 'rendered'>): Cadence =>
+  every ?? (rendered ? 'week' : 'day')
+
+export function checkInterval({ kind, every, rendered }: Checked): number {
   if (kind === 'rss') return HOUR
   if (kind === 'sitemap') return 6 * HOUR
-  // Pages that need a browser cost money each time.
-  return Math.max(EVERY[every], rendered ? DAY : 0)
+  return Math.max(EVERY[everyOf({ every, rendered })], rendered ? DAY : 0)
 }
 
 export function nextCheckAt(source: Checked, now: number, errorCount: number): number {

@@ -1,6 +1,6 @@
 import * as React from 'react'
 
-export type SettingsSection = 'general' | 'emails' | 'account'
+export type SettingsSection = 'general' | 'emails' | 'usage' | 'account'
 type Panel = 'command' | 'shortcuts' | 'add-source' | `settings/${SettingsSection}` | null
 
 export const settingsPanel = <T extends SettingsSection>(section: T) =>

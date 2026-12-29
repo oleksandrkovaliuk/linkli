@@ -1,7 +1,7 @@
 import { cn } from '@linkly/ui/cn'
 import * as React from 'react'
 import type { Doc } from '@linkly/backend/data-model'
-import { timeAgo } from '@linkly/shared'
+import { ASKED_NOT_TO, timeAgo } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
 import {
   AlertDialog,
@@ -37,13 +37,16 @@ export const Route = createFileRoute('/_app/sources')({
   component: SourcesPage,
 })
 
-const dayMonth = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short' })
+const dayMonth = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 
 function status(watches: Doc<'sources'>[]) {
   const paused = watches.find((w) => w.paused_until)
   if (paused)
-    return `Paused until ${dayMonth.format(paused.paused_until)}: out of browser visits this month`
+    return paused.paused_by === 'shared'
+      ? 'Paused: Linkli is out of browser checks. That’s on us, it will carry on by itself'
+      : `Paused until ${dayMonth.format(paused.paused_until)}: you’re out of browser checks this month`
   const failing = watches.find((w) => w.last_error)
+  if (failing?.last_error === ASKED_NOT_TO) return ASKED_NOT_TO
   if (failing) return `Can’t reach it, retrying ${timeAgo(failing.next_check_at)}`
   const checked = Math.max(...watches.map((w) => w.last_checked_at ?? 0))
   return checked ? `Checked ${timeAgo(checked)}` : 'Checking…'
