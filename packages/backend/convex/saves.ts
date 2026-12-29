@@ -1,4 +1,4 @@
-import { hostOf, normalizeUrl } from '@linkly/shared'
+import { hostOf, isSecretLink, normalizeUrl } from '@linkly/shared'
 import { paginationOptsValidator } from 'convex/server'
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
@@ -13,6 +13,7 @@ import {
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { articleTitle, pageTitle } from './lib/feed'
 import { detectSource, fetchPage, followSource } from './lib/follow'
+import { assertRoomToSave } from './lib/limits'
 import { storedPreview } from './lib/pages'
 import { releaseSource, stopWatching } from './lib/undo'
 import { sourceKind } from './schema'
@@ -135,6 +136,7 @@ export const save = undoableMutation({
       assertOwner(post, ctx.user._id)
       await ctx.db.patch(post._id, { read_at: Date.now() })
     }
+    await assertRoomToSave(ctx, ctx.user._id, 1)
     return upsert(ctx, ctx.user._id, args)
   },
 })
@@ -151,6 +153,7 @@ export const saveMany = undoableMutation({
   },
   handler: async (ctx, { tabs, collectionId, watch }) => {
     if (collectionId) assertOwner(await ctx.db.get(collectionId), ctx.user._id)
+    await assertRoomToSave(ctx, ctx.user._id, tabs.length)
     const ids = []
     for (const tab of tabs) {
       if (!/^https?:/i.test(tab.url)) continue
@@ -251,7 +254,7 @@ export const enrich = internalAction({
   args: { saveId: v.id('saves') },
   handler: async (ctx, { saveId }) => {
     const save = await ctx.runQuery(internal.saves.get, { saveId })
-    if (!save) return
+    if (!save || isSecretLink(save.url)) return
     const page = await fetchPage(save.url)
     const title = page && (articleTitle(page.body) ?? pageTitle(page.body))
     if (title) await ctx.runMutation(internal.saves.setTitle, { saveId, title })
@@ -262,7 +265,7 @@ export const track = internalAction({
   args: { saveId: v.id('saves') },
   handler: async (ctx, { saveId }) => {
     const save = await ctx.runQuery(internal.saves.get, { saveId })
-    if (!save) return
+    if (!save || isSecretLink(save.url)) return
     const detected = await detectSource(save.url)
     if (!detected) return
     // An article page rarely changes; its site's feed or sitemap is what's worth watching.

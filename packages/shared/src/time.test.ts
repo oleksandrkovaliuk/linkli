@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { nextLocalHour } from './time'
+import { monthOf, nextLocalHour, nextMonth } from './time'
 
 const next = (timezone: string, now: string) =>
   new Date(nextLocalHour(8, timezone, Date.parse(now))).toISOString()
@@ -18,5 +18,14 @@ describe('nextLocalHour', () => {
   it('stays at the hour when the clocks change', () => {
     expect(next('Europe/Kyiv', '2026-03-28T12:00:00Z')).toBe('2026-03-29T05:00:00.000Z')
     expect(next('Europe/Kyiv', '2026-10-24T12:00:00Z')).toBe('2026-10-25T06:00:00.000Z')
+  })
+})
+
+describe('months', () => {
+  it('counts to the first of the next one, also over New Year', () => {
+    const now = Date.parse('2026-12-31T23:59:59Z')
+    expect(monthOf(now)).toBe('2026-12')
+    expect(new Date(nextMonth(now)).toISOString()).toBe('2027-01-01T00:00:00.000Z')
+    expect(monthOf(nextMonth(now))).toBe('2027-01')
   })
 })

@@ -19,6 +19,7 @@ import type * as lib_email from "../lib/email.js";
 import type * as lib_feed from "../lib/feed.js";
 import type * as lib_follow from "../lib/follow.js";
 import type * as lib_limits from "../lib/limits.js";
+import type * as lib_open from "../lib/open.js";
 import type * as lib_pages from "../lib/pages.js";
 import type * as lib_render from "../lib/render.js";
 import type * as lib_rows from "../lib/rows.js";
@@ -28,6 +29,7 @@ import type * as previews from "../previews.js";
 import type * as saves from "../saves.js";
 import type * as sources from "../sources.js";
 import type * as undo from "../undo.js";
+import type * as usage from "../usage.js";
 import type * as users from "../users.js";
 
 import type {
@@ -48,6 +50,7 @@ declare const fullApi: ApiFromModules<{
   "lib/feed": typeof lib_feed;
   "lib/follow": typeof lib_follow;
   "lib/limits": typeof lib_limits;
+  "lib/open": typeof lib_open;
   "lib/pages": typeof lib_pages;
   "lib/render": typeof lib_render;
   "lib/rows": typeof lib_rows;
@@ -57,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   saves: typeof saves;
   sources: typeof sources;
   undo: typeof undo;
+  usage: typeof usage;
   users: typeof users;
 }>;
 

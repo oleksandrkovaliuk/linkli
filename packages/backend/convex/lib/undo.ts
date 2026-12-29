@@ -11,7 +11,7 @@ const KEEP = 50
 /** A Convex document holds 1 MB. */
 const MAX_BYTES = 900_000
 
-type Undoable = Exclude<TableNames, 'users' | 'undos' | 'snapshots'>
+type Undoable = Exclude<TableNames, 'users' | 'undos' | 'snapshots' | 'browser_checks'>
 type Fields = Record<string, unknown>
 export type Step =
   | { op: 'insert'; table: Undoable; id: string }

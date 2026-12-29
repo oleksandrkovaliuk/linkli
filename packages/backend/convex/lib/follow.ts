@@ -5,10 +5,9 @@ import type { Id } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import type { sourceKind } from '../schema'
 import { articleTitle, discoverFeed, isChallenge, isFeed, pageTitle } from './feed'
-import { assertRoom } from './limits'
+import { assertRoomToFollow } from './limits'
+import { openUrl, refusal } from './open'
 import { canRender } from './render'
-
-export const USER_AGENT = 'LinkliBot/1.0 (+https://linkli.tech)'
 
 type Kind = Infer<typeof sourceKind>
 export type Watch = { kind: Kind; watchUrl: string }
@@ -35,21 +34,17 @@ export async function fetchPage(
   url: string,
   signal?: AbortSignal,
 ): Promise<{ url: string; body: string } | null> {
-  const response = await fetch(url, {
-    headers: { 'user-agent': USER_AGENT },
-    redirect: 'follow',
-    signal,
-  }).catch(() => null)
-  if (!response?.ok) return null
-  const body = await readText(response).catch(() => null)
-  return body === null ? null : { url: normalizeUrl(response.url || url), body }
+  const opened = await openUrl(url, { signal }).catch(() => null)
+  if (!opened?.response.ok) return null
+  const body = await readText(opened.response).catch(() => null)
+  return body === null ? null : { url: normalizeUrl(opened.url), body }
 }
 
 /** Where the site lists its pages, if it does: in the usual place, or where robots.txt says. */
 async function findSitemap(origin: string): Promise<string | undefined> {
   const read = (url: string) =>
-    fetch(url, { headers: { 'user-agent': USER_AGENT } })
-      .then((r) => (r.ok ? readText(r) : ''))
+    openUrl(url)
+      .then(({ response }) => (response.ok ? readText(response) : ''))
       .catch(() => '')
   const isSitemap = (body: string) => /<(urlset|sitemapindex)\b/i.test(body)
   const usual = `${origin}/sitemap.xml`
@@ -61,6 +56,7 @@ async function findSitemap(origin: string): Promise<string | undefined> {
 /** What Linkli can watch at `url`, best signal first: feed, then sitemap, then the page. */
 export async function detectSource(input: string) {
   const address = normalizeUrl(input)
+  if (refusal(address)) return null
   const page = await fetchPage(address)
   const shut = !page || isChallenge(page.body)
   // Closed to robots, but a browser may still get in.
@@ -96,8 +92,7 @@ export async function followSource(
     .withIndex('by_user_url', (q) => q.eq('user_id', userId).eq('url', url))
     .collect()
   const watches = input.watches.filter((w) => !existing.some((e) => e.kind === w.kind))
-  if (watches.length > 0)
-    await assertRoom(ctx, userId, watches.filter((w) => w.kind === 'page').length)
+  if (watches.length > 0) await assertRoomToFollow(ctx, userId, watches.length)
   const now = Date.now()
   for (const watch of watches) {
     const id = await ctx.db.insert('sources', {

@@ -5,6 +5,7 @@ import { action, internalMutation } from './_generated/server'
 import { assertOwner, authedMutation, authedQuery, undoableMutation } from './lib/auth'
 import { detectSource, followSource, removeSource } from './lib/follow'
 import { storedPreview } from './lib/pages'
+import { refusal } from './lib/open'
 import { limits, MAX_HOURLY, minutes, tooMany } from './lib/limits'
 import { cadence, sourceKind } from './schema'
 
@@ -32,7 +33,7 @@ export const detect = action({
     if (!detected)
       throw new ConvexError({
         code: 'UNREACHABLE',
-        message: `Couldn't open ${hostOf(normalizeUrl(url))}`,
+        message: refusal(normalizeUrl(url)) ?? `Couldn't open ${hostOf(normalizeUrl(url))}`,
       })
     const { articleTitle: _, ...rest } = detected
     return rest
