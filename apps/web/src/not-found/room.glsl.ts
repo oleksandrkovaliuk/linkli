@@ -105,15 +105,29 @@ float pot(vec3 p){
   d=min(d,both(vec2(r-.135-p.y*.8,abs(p.y-.012)-.005))-.006);
   return max(d,-max(r-.136,.258-p.y));
 }
-float leaf(vec3 p,float a,float l){
-  p-=vec3(-1.12,.25,-.34);
-  float c=cos(a),s=sin(a);p.xy=mat2(c,s,-s,c)*p.xy;
-  p.y-=l;
-  return (length(p/vec3(.085,l,.035))-1.)*.035;
+vec4 blade; // of the nearest leaf: across it, along it (0 to 1), its tone, how far away it is
+/* Grows up from the pot and bends over outwards, folded along the middle. */
+void leaf(vec3 p,float a,float lean,float bow,float l,float wide,float shade){
+  float c=cos(a),s=sin(a);
+  p=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);
+  float h=clamp(p.y,0.,l),k=h/l;
+  float w=wide*pow(max(sin(3.1416*(.07+.93*pow(k,.92))),0.),.72);
+  float off=p.x-lean*h-bow*h*h+.30*sqrt(p.z*p.z+.00006);
+  float slope=lean+2.*bow*h;
+  float d=(both(vec2(length(vec2(max(abs(p.z)-w,0.),p.y-h)),abs(off)/sqrt(1.+slope*slope)-.002))-.004)*.62;
+  if(d<blade.w)blade=vec4(p.z,k,shade,d);
 }
 float leaves(vec3 p){
-  float d=min(leaf(p,.0,.34),min(leaf(p+vec3(0.,0.,-.03),.5,.29),leaf(p+vec3(0.,0.,-.03),-.5,.29)));
-  return min(d,min(leaf(p+vec3(0.,0.,-.06),1.02,.21),leaf(p+vec3(0.,0.,-.06),-1.02,.21)));
+  p-=vec3(-1.12,.24,-.34);
+  blade=vec4(0.,0.,0.,9.);
+  leaf(p,-1.75,.10,.15,.64,.098,.30);
+  leaf(p,-.72,.24,.62,.54,.098,.08);
+  leaf(p,-2.45,.26,.60,.53,.098,.14);
+  leaf(p,.50,.42,1.20,.37,.094,.60);
+  leaf(p,2.62,.42,1.20,.38,.094,.50);
+  leaf(p,1.12,.24,1.00,.40,.090,1.);
+  leaf(p,2.05,.16,.72,.48,.092,.78);
+  return blade.w;
 }
 vec3 inPhone(vec3 p){return hold*(p-phone)/big;}
 float handset(vec3 p){vec3 q=inPhone(p);return both(vec2(rect(q.xy,vec2(.070,.144),.026),abs(q.z)-.007))*big-.003*big;}
@@ -292,7 +306,15 @@ void main(){
   else if(min(roll(p),ribbon(p))<e)col=sheet(p);
   else if(holder(p)<e)col=tone(vec3(.12,.12,.13),vec3(.06,.06,.075));
   else if(pot(p)<e)col=clay(p,n);
-  else col=mix(vec3(.36,.49,.41),vec3(.43,.56,.47),smoothstep(-.005,.005,sin(atan(p.x+1.12,p.y-.28)*6.2+1.57)))*tone(vec3(1.),vec3(.78));
+  else{
+    leaves(p);
+    // Older leaves at the back are darker, and all of them are down in the pot.
+    col=mix(vec3(.31,.46,.39),vec3(.50,.66,.52),blade.z);
+    col*=mix(.74,1.12,smoothstep(-.35,.85,dot(n,vec3(-.45,.70,.55))));
+    col*=mix(.62,1.,smoothstep(0.,.42,blade.y));
+    col=mix(col,col*1.22+.02,ink(abs(blade.x)-.0035*(1.-blade.y))*step(.0,n.z+.4));
+    col*=tone(vec3(1.),vec3(.80));
+  }
   // The phone's flash: it lights what is in front of it, and blinds you only if that is you.
   vec3 led=phone+vec3(-.015,.1225,.012)*hold*big;
   if(!hit){p=ro+rd*end;n=down<back?vec3(0.,1.,0.):vec3(0.,0.,1.);}
