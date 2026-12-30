@@ -62,7 +62,7 @@ export class Wanderer extends Mover {
   protected override outside([x, y]: Point): Side | undefined {
     const far = this.size
     if (y > innerHeight + far) return 'bottom'
-    if (y < -far) return 'top'
+    if (y < -far) return // gravity brings it back
     return x < -far ? 'left' : x > innerWidth + far ? 'right' : undefined
   }
   private homeShelf(): Shelf {
@@ -272,7 +272,6 @@ export class Wanderer extends Mover {
     const from: Point = {
       left: [innerWidth + out, to[1]] as Point,
       right: [-out, to[1]] as Point,
-      top: [home.x0 + 60, innerHeight + out] as Point,
       bottom: [home.x0, -out] as Point,
     }[side]
     const rise = side === 'bottom' ? 0 : side === 'left' ? 90 : 40,

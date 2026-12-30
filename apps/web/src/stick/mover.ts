@@ -2,7 +2,8 @@ import { clamp, mix, REDUCED, smooth, Stick } from '@linkly/ui/stick/rig'
 
 /* Lets Stick loose on a page. It obeys one rule: once its feet leave something, gravity decides the rest.
    So it stands only on top of things, and the sides of the window are walls it can kick off, not walk on.
-   Anyone can pick it up and throw it: out on one side of the page, it comes back from the other. */
+   Anyone can pick it up and throw it: out on one side of the page, it comes back from the other. Thrown up,
+   it comes back down, unless that was hard enough to carry it up the whole page once more, from the bottom. */
 
 // In Stick's own units: heights above the sole.
 export const GRAVITY = 1700
@@ -18,7 +19,7 @@ export interface Shelf {
   x1: number
 }
 export type Point = [number, number]
-export type Side = 'left' | 'right' | 'top' | 'bottom'
+export type Side = 'left' | 'right' | 'bottom'
 /** Something to catch on the way. */
 export interface Prey {
   x: number
@@ -48,10 +49,15 @@ interface Held {
   t: number
   kick: number
 }
-/** Thrown: its middle, on its way down to a shelf. */
-interface Toss {
+/** Its middle, falling freely. */
+interface Loose {
   at: Point
   v: Point
+  /** How often it still goes out at the top and in at the bottom. */
+  laps: number
+}
+/** Thrown, and on its way down to a shelf. */
+interface Toss extends Loose {
   t: number
   T: number
   a0: number
@@ -484,10 +490,11 @@ export abstract class Mover {
       bottom = this.floor().y - M
     // Thrown down hard, or let go of with its feet already below the page.
     const down = v[1] > THROWN || at[1] > bottom + M * 0.4
-    const past = this.leaves && (down || this.flies(at, v))
+    const laps = this.laps(at, v)
+    const past = this.leaves && (down || this.flies({ at, v, laps }))
     if (!past) at[1] = Math.min(at[1], bottom)
     // Runs ahead once to learn when and where it comes down, so that it can be upright by then.
-    const ghost = { at: [...at] as Point, v: [...v] as Point }
+    const ghost: Loose = { at: [...at], v: [...v], laps }
     let T = 0,
       to: Shelf | undefined
     while (!(to = this.fall(ghost, 1 / 240, past)) && !this.outside(ghost.at) && T < 8) T += 1 / 240
@@ -497,6 +504,7 @@ export abstract class Mover {
       this.tossed = {
         at,
         v: [...v],
+        laps,
         t: 0,
         T: Math.max(T, 1 / 240),
         a0: this.ang,
@@ -515,24 +523,38 @@ export abstract class Mover {
     this.place()
     return { hit }
   }
+  /** From out of sight above the page to out of sight below it. */
+  private get lap() {
+    return this.floor().y + this.size * 2
+  }
+  /** How often a throw goes over the top with enough speed left to climb the whole page again. */
+  private laps(at: Point, v: Point) {
+    if (!this.leaves || v[1] >= 0) return 0
+    const climbs = v[1] ** 2 / (2 * GRAVITY * this.k)
+    return Math.max(0, Math.floor((climbs - at[1] - this.size) / this.lap))
+  }
   /** Whether a throw to the side takes it out of the page before it is down. */
-  private flies(at: Point, v: Point) {
+  private flies({ at, v, laps }: Loose) {
     if (Math.abs(v[0]) < THROWN) return false
-    const ghost = { at: [...at] as Point, v: [...v] as Point }
-    while (ghost.at[1] < this.floor().y) {
+    const ghost: Loose = { at: [...at], v: [...v], laps }
+    while (ghost.v[1] < 0 || ghost.at[1] < this.floor().y) {
       if (this.outside(ghost.at)) return true
       this.fall(ghost, 1 / 60, true)
     }
     return false
   }
   /** One step of a fall. Gives the shelf it lands on, if it does. */
-  private fall(b: { at: Point; v: Point }, dt: number, past = false) {
+  private fall(b: Loose, dt: number, past = false) {
     const M = MIDDLE * this.k,
       side = 34 * this.k,
       before = b.at[1] + M
     b.v[1] += GRAVITY * this.k * dt
     b.at[0] += b.v[0] * dt
     b.at[1] += b.v[1] * dt
+    if (b.laps && b.at[1] < -this.size) {
+      b.laps--
+      b.at[1] += this.lap
+    }
     if (!this.leaves) {
       // Out on one side, in on the other.
       if (b.at[0] < -side) b.at[0] += this.width() + side * 2
