@@ -111,7 +111,7 @@ void leaf(vec3 p,float a,float lean,float bow,float l,float wide,float shade){
   float c=cos(a),s=sin(a);
   p=vec3(c*p.x+s*p.z,p.y,c*p.z-s*p.x);
   float h=clamp(p.y,0.,l),k=h/l;
-  float w=wide*pow(max(sin(3.1416*(.07+.93*pow(k,.92))),0.),.72);
+  float w=wide*sqrt(max(sin(3.1416*(.02+.98*pow(k,1.3))),0.))-.007;
   float off=p.x-lean*h-bow*h*h+.30*sqrt(p.z*p.z+.00006);
   float slope=lean+2.*bow*h;
   float d=(both(vec2(length(vec2(max(abs(p.z)-w,0.),p.y-h)),abs(off)/sqrt(1.+slope*slope)-.002))-.004)*.62;
@@ -120,13 +120,11 @@ void leaf(vec3 p,float a,float lean,float bow,float l,float wide,float shade){
 float leaves(vec3 p){
   p-=vec3(-1.12,.24,-.34);
   blade=vec4(0.,0.,0.,9.);
-  leaf(p,-1.75,.10,.15,.64,.098,.30);
-  leaf(p,-.72,.24,.62,.54,.098,.08);
-  leaf(p,-2.45,.26,.60,.53,.098,.14);
-  leaf(p,.50,.42,1.20,.37,.094,.60);
-  leaf(p,2.62,.42,1.20,.38,.094,.50);
-  leaf(p,1.12,.24,1.00,.40,.090,1.);
-  leaf(p,2.05,.16,.72,.48,.092,.78);
+  leaf(p,-1.75,.05,.10,.62,.100,.45);
+  leaf(p,-.50,.26,.75,.50,.092,0.);
+  leaf(p,-2.65,.26,.75,.49,.092,.2);
+  leaf(p,.42,.42,1.25,.33,.086,.8);
+  leaf(p,2.70,.42,1.25,.33,.086,1.);
   return blade.w;
 }
 vec3 inPhone(vec3 p){return hold*(p-phone)/big;}
@@ -308,11 +306,8 @@ void main(){
   else if(pot(p)<e)col=clay(p,n);
   else{
     leaves(p);
-    // Older leaves at the back are darker, and all of them are down in the pot.
-    col=mix(vec3(.31,.46,.39),vec3(.50,.66,.52),blade.z);
-    col*=mix(.74,1.12,smoothstep(-.35,.85,dot(n,vec3(-.45,.70,.55))));
-    col*=mix(.62,1.,smoothstep(0.,.42,blade.y));
-    col=mix(col,col*1.22+.02,ink(abs(blade.x)-.0035*(1.-blade.y))*step(.0,n.z+.4));
+    // Cut from paper: one green a leaf, and a darker half past the fold.
+    col=mix(vec3(.36,.53,.43),vec3(.50,.67,.52),blade.z)*mix(.88,1.,ink(-blade.x));
     col*=tone(vec3(1.),vec3(.80));
   }
   // The phone's flash: it lights what is in front of it, and blinds you only if that is you.
