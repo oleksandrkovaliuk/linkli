@@ -15,13 +15,14 @@ type ItemRowProps = {
   time: string
   unread: boolean
   active: boolean
-  selected: boolean
+  selected?: boolean
   onActivate: () => void
-  onOpen: () => void
-  onToggleSelect: () => void
+  onOpen?: () => void
+  /** Without it, the row can't be selected. */
+  onToggleSelect?: () => void
   /** The checkbox was pressed with a mouse, which may go on into a drag. */
-  onPaintSelect: () => void
-  actions: React.ReactNode
+  onPaintSelect?: () => void
+  actions?: React.ReactNode
   /** Opens something here instead of the page at `url`. */
   opensDialog?: boolean
   /** Shown in place of the site's icon, 36px square. */
@@ -38,7 +39,7 @@ export function ItemRow({
   time,
   unread,
   active,
-  selected,
+  selected = false,
   onActivate,
   onOpen,
   onToggleSelect,
@@ -83,52 +84,58 @@ export function ItemRow({
         unread && 'tab-marker',
       )}
     >
-      <button
-        type="button"
-        aria-label={selected ? `Deselect ${title}` : `Select ${title}`}
-        aria-pressed={selected}
-        onPointerDown={(event) => {
-          // Mouse and pen select on press so a drag can carry on down the list; touch keeps tap.
-          if (event.pointerType === 'touch' || event.button !== 0) return
-          event.preventDefault()
-          onPaintSelect()
-        }}
-        // Keyboard (detail 0) and touch taps; a mouse press already toggled on pointerdown.
-        onClick={(event) => {
-          if (event.detail === 0 || (event.nativeEvent as PointerEvent).pointerType === 'touch')
-            onToggleSelect()
-        }}
-        // Hit area: the whole left gutter, full row height, up to the title.
-        className="group/select relative -mr-3 -ml-3 flex shrink-0 cursor-pointer items-center self-stretch rounded-l-[14px] pr-3 pl-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
-      >
-        {thumbnail ? (
-          // Takes the room of an icon, so titles line up with the other lists.
-          <span className="relative -mx-0.5 size-9">
-            <span
-              className={cn(
-                'block transition-opacity duration-150',
-                selected
-                  ? 'opacity-0'
-                  : 'group-hover/select:opacity-0 group-focus-visible/select:opacity-0',
-              )}
-            >
-              {thumbnail}
+      {onToggleSelect ? (
+        <button
+          type="button"
+          aria-label={selected ? `Deselect ${title}` : `Select ${title}`}
+          aria-pressed={selected}
+          onPointerDown={(event) => {
+            // Mouse and pen select on press so a drag can carry on down the list; touch keeps tap.
+            if (event.pointerType === 'touch' || event.button !== 0) return
+            event.preventDefault()
+            onPaintSelect?.()
+          }}
+          // Keyboard (detail 0) and touch taps; a mouse press already toggled on pointerdown.
+          onClick={(event) => {
+            if (event.detail === 0 || (event.nativeEvent as PointerEvent).pointerType === 'touch')
+              onToggleSelect()
+          }}
+          // Hit area: the whole left gutter, full row height, up to the title.
+          className="group/select relative -mr-3 -ml-3 flex shrink-0 cursor-pointer items-center self-stretch rounded-l-[14px] pr-3 pl-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        >
+          {thumbnail ? (
+            // Takes the room of an icon, so titles line up with the other lists.
+            <span className="relative -mx-0.5 size-9">
+              <span
+                className={cn(
+                  'block transition-opacity duration-150',
+                  selected
+                    ? 'opacity-0'
+                    : 'group-hover/select:opacity-0 group-focus-visible/select:opacity-0',
+                )}
+              >
+                {thumbnail}
+              </span>
+              <span
+                className={cn(
+                  'absolute inset-0 grid place-items-center rounded-[10px] transition-opacity duration-150',
+                  selected
+                    ? 'bg-foreground'
+                    : 'bg-card opacity-0 group-hover/select:opacity-100 group-focus-visible/select:opacity-100',
+                )}
+              >
+                {selected ? <CheckMark /> : <EmptyCheckbox />}
+              </span>
             </span>
-            <span
-              className={cn(
-                'absolute inset-0 grid place-items-center rounded-[10px] transition-opacity duration-150',
-                selected
-                  ? 'bg-foreground'
-                  : 'bg-card opacity-0 group-hover/select:opacity-100 group-focus-visible/select:opacity-100',
-              )}
-            >
-              {selected ? <CheckMark /> : <EmptyCheckbox />}
-            </span>
-          </span>
-        ) : (
-          <Favicon url={url} selected={selected} />
-        )}
-      </button>
+          ) : (
+            <Favicon url={url} selected={selected} />
+          )}
+        </button>
+      ) : thumbnail ? (
+        <span className="-mx-0.5 shrink-0">{thumbnail}</span>
+      ) : (
+        <Favicon url={url} />
+      )}
       {opensDialog ? (
         <button
           type="button"
@@ -147,7 +154,13 @@ export function ItemRow({
         <a {...link}>{text}</a>
       )}
       <div className="relative grid shrink-0 place-items-end">
-        <span className="text-faint pointer-events-none col-start-1 row-start-1 pr-2 text-xs tabular-nums pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-data-active/row:opacity-0">
+        <span
+          className={cn(
+            'text-faint pointer-events-none col-start-1 row-start-1 pr-2 text-xs tabular-nums',
+            !!actions &&
+              'pointer-fine:group-has-focus-visible/row:opacity-0 pointer-fine:group-data-active/row:opacity-0',
+          )}
+        >
           {time}
         </span>
         <div className="pointer-events-none col-start-1 row-start-1 opacity-0 pointer-coarse:hidden group-has-focus-visible/row:pointer-events-auto group-data-active/row:pointer-events-auto group-has-focus-visible/row:opacity-100 group-data-active/row:opacity-100">
