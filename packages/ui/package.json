@@ -13,7 +13,6 @@
     "./stick/sit": "./src/stick/sit.ts",
     "./stick/perch": "./src/stick/perch.tsx",
     "./stick/wrecker": "./src/stick/wrecker.tsx",
-    "./use-mobile": "./src/use-mobile.ts",
     "./password-manager-ignore": "./src/password-manager-ignore.ts",
     "./theme.css": "./src/theme.css"
   },
@@ -23,13 +22,10 @@
   "dependencies": {
     "@hugeicons/core-free-icons": "catalog:",
     "@hugeicons/react": "catalog:",
-    "@tanstack/react-router": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
     "class-variance-authority": "catalog:",
-    "cn": "^0.5.2",
-    "motion": "catalog:",
-    "skullet": "0.0.3"
+    "cn": "^0.5.2"
   },
   "devDependencies": {
     "@types/react": "catalog:",

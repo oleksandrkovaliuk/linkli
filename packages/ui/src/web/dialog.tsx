@@ -1,14 +1,11 @@
 import * as React from 'react'
 import {
-  createDialogController,
   Dialog as DialogRoot,
   DialogBackdrop as DialogBackdropPrimitive,
   DialogClose,
   DialogContent as DialogContentPrimitive,
   DialogDescription as DialogDescriptionPrimitive,
-  DialogShortcut,
   DialogTitle as DialogTitlePrimitive,
-  DialogTrigger,
   DialogViewport,
 } from '@ui-sdk/react/dialog'
 import { cn } from '../cn'
@@ -110,29 +107,6 @@ function DialogHeader({ className, ...props }: React.ComponentProps<'div'>) {
   )
 }
 
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<'div'> & {
-  showCloseButton?: boolean
-}) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        '-mx-6 flex flex-col-reverse gap-2 border-t border-border px-6 pt-5 sm:flex-row sm:justify-end',
-        className,
-      )}
-      {...props}
-    >
-      {children}
-      {showCloseButton && <DialogClose render={<Button variant="outline" />}>Close</DialogClose>}
-    </div>
-  )
-}
-
 function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogTitlePrimitive>) {
   return (
     <DialogTitlePrimitive
@@ -164,18 +138,4 @@ function DialogDescription({
   )
 }
 
-export type { DialogController } from '@ui-sdk/react/dialog'
-
-export {
-  createDialogController,
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogShortcut,
-  DialogTitle,
-  DialogTrigger,
-}
+export { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle }

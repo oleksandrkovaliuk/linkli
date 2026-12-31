@@ -167,4 +167,3 @@ function ToastCard({ item }: { item: ToastData<React.ReactNode> }) {
 }
 
 export { Toaster, toast }
-export type { ToastExtras }

@@ -133,6 +133,4 @@ function Button({
   )
 }
 
-const textLink = buttonVariants({ layout: false, variant: 'link', size: 'inline' })
-
-export { Button, buttonVariants, textLink }
+export { Button, buttonVariants }

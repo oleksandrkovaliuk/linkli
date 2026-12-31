@@ -1,6 +1,5 @@
 import type * as React from 'react'
 import {
-  createRadioGroupController,
   Radio as RadioPrimitive,
   RadioGroup as RadioGroupPrimitive,
   RadioIndicator as RadioIndicatorPrimitive,
@@ -54,4 +53,4 @@ function RadioIndicator({
   )
 }
 
-export { createRadioGroupController, Radio, RadioGroup, RadioIndicator }
+export { Radio, RadioGroup }

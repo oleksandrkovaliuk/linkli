@@ -10,12 +10,13 @@
     "check": "vp check",
     "fix": "vp check --fix",
     "test": "vp test",
-    "gates": "pnpm check && pnpm -r typecheck && pnpm test run",
-    "prepare": "vp config"
+    "gates": "pnpm check && pnpm knip && pnpm -r typecheck && pnpm test run",
+    "prepare": "vp config",
+    "knip": "knip"
   },
   "devDependencies": {
+    "knip": "^6.59.0",
     "typescript": "catalog:",
-    "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "engines": {

@@ -24,5 +24,6 @@ jobs:
       - run: pnpm install --frozen-lockfile --ignore-scripts
       - run: timeout 60 pnpm --filter @linkly/extension exec wxt prepare || [ $? = 124 ]
       - run: pnpm check
+      - run: pnpm knip
       - run: pnpm -r typecheck
       - run: pnpm test run

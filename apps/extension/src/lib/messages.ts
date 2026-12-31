@@ -1,7 +1,7 @@
 /** Where the last known state is kept, so the card can open with it. */
 export const CACHE_KEY = 'linkly:overlay-state'
 
-export type OverlayCollection = { id: string; name: string; count: number; hosts: string[] }
+type OverlayCollection = { id: string; name: string; count: number; hosts: string[] }
 
 export type OverlayState = {
   /** null until the first check finishes on a fresh install. */

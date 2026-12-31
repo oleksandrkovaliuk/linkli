@@ -10,12 +10,6 @@ export default defineConfig({
   },
   lint: {
     options: { typeAware: true, typeCheck: true },
-    ignorePatterns: [
-      '**/_generated/**',
-      '**/routeTree.gen.ts',
-      '**/.output/**',
-      '**/.wxt/**',
-      'packages/backend/convex-old/**',
-    ],
+    ignorePatterns: ['**/_generated/**', '**/routeTree.gen.ts', '**/.output/**', '**/.wxt/**'],
   },
 })

@@ -1,15 +1,11 @@
 import * as React from 'react'
 import {
   AlertDialog as AlertDialogRoot,
-  AlertDialogShortcut,
-  createAlertDialogController,
-  createConfirm,
   AlertDialogBackdrop as AlertDialogBackdropPrimitive,
   AlertDialogClose as AlertDialogClosePrimitive,
   AlertDialogContent as AlertDialogContentPrimitive,
   AlertDialogDescription as AlertDialogDescriptionPrimitive,
   AlertDialogTitle as AlertDialogTitlePrimitive,
-  AlertDialogTrigger,
 } from '@ui-sdk/react/alert-dialog'
 import { cn } from '../cn'
 
@@ -86,19 +82,6 @@ function AlertDialogFooter({ className, ...props }: React.ComponentProps<'div'>)
   )
 }
 
-function AlertDialogMedia({ className, ...props }: React.ComponentProps<'div'>) {
-  return (
-    <div
-      data-slot="alert-dialog-media"
-      className={cn(
-        "mb-2 inline-flex size-10 items-center justify-center rounded-md bg-muted sm:group-data-[size=default]/alert-dialog-content:row-span-2 *:[svg:not([class*='size-'])]:size-6",
-        className,
-      )}
-      {...props}
-    />
-  )
-}
-
 function AlertDialogTitle({
   className,
   ...props
@@ -144,16 +127,10 @@ function AlertDialogClose({
 
 export {
   AlertDialog,
-  AlertDialogBackdrop,
   AlertDialogClose,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogShortcut,
   AlertDialogTitle,
-  AlertDialogTrigger,
-  createAlertDialogController,
-  createConfirm,
 }

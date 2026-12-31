@@ -3,7 +3,7 @@ import { ConvexError } from 'convex/values'
 /** Nobody is signed in on the web app, whose session the extension uses. */
 export class SignedOutError extends Error {}
 
-export function errorCode(error: unknown) {
+function errorCode(error: unknown) {
   if (
     error instanceof ConvexError &&
     typeof error.data === 'object' &&

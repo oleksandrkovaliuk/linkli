@@ -1,6 +1,5 @@
 import type * as React from 'react'
 import {
-  createSwitchController,
   Switch as SwitchPrimitive,
   SwitchThumb as SwitchThumbPrimitive,
 } from '@ui-sdk/react/switch'
@@ -49,4 +48,4 @@ function SwitchThumb({ className, ...props }: React.ComponentProps<typeof Switch
   )
 }
 
-export { createSwitchController, Switch, SwitchThumb }
+export { Switch }
