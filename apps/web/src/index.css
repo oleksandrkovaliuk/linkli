@@ -15,6 +15,13 @@ body,
   background: var(--canvas);
 }
 
+/* On a phone the app has no edge, and Safari shows the page's own colour behind its bars. */
+@media (width < 48rem) {
+  :is(html, body, #root):has([data-shell-window]) {
+    background: var(--card);
+  }
+}
+
 /* The app is a window, not a document: no rubber-band on the page or pull-to-refresh. */
 html,
 body {
