@@ -4,7 +4,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { signInLocation } from '@/lib/auth-gate'
 import { useSaveLinkMutation } from '@/saves'
 import { useFollowFolderMutation, useUnfollowFolderMutation } from '../api/mutations'
-import { sessionQuery, standingQuery } from '../api/queries'
+import { listedStanding, sessionQuery, standingQuery } from '../api/queries'
 import { keepIntent, takeIntent, type Intent } from './intent'
 import { useNewSince } from './use-new-since'
 
@@ -13,10 +13,12 @@ export function useVisitor(token: string, newestAt: number | undefined) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const { data: isSignedIn, isError: isUnchecked } = useQuery(sessionQuery())
-  const { data: standing, isPending } = useQuery({
+  const { data, isPending } = useQuery({
     ...standingQuery(token),
     enabled: !!isSignedIn,
+    placeholderData: () => listedStanding(client, token),
   })
+  const standing = isSignedIn === false ? undefined : data
   const isKnown = isSignedIn === false || isUnchecked || !isPending
   const { mutate: follow, isPending: isFollowPending } = useFollowFolderMutation()
   const { mutate: unfollow } = useUnfollowFolderMutation()

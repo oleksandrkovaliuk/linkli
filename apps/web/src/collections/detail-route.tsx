@@ -66,7 +66,11 @@ function CollectionPage() {
             Updates{news.unread > 0 ? ` · ${news.unread}` : ''}
           </Button>
         ) : null}
-        <ShareButton id={collection._id} name={collection.name} wasShared={collection.isShared} />
+        <ShareButton
+          id={collection._id}
+          name={collection.name}
+          wasShared={!!collection.shareToken}
+        />
         <Hint label="Add links" keys="a">
           <DialogTrigger controller={adding} render={<Button />}>
             Add links

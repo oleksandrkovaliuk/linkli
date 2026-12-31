@@ -1,8 +1,10 @@
 import { convexQuery } from '@convex-dev/react-query'
 import { api } from '@linkly/backend/api'
 import type { Id } from '@linkly/backend/data-model'
+import type { FunctionReturnType } from 'convex/server'
 import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query'
 import { publicConvex } from '@/api/query-client'
+import { collectionsQuery } from '@/collections/api/queries'
 import { ensureSignedIn } from '@/lib/auth-gate'
 
 /** How a folder of theirs is shared. */
@@ -25,6 +27,22 @@ export const sessionQuery = () =>
     staleTime: Infinity,
   })
 
+type Folders = FunctionReturnType<typeof api.collections.list>
+type Followed = FunctionReturnType<typeof api.shares.followed>
+type Standing = NonNullable<FunctionReturnType<typeof api.shares.standing>>
+
+/** What a folder is to them, from lists the browser keeps between visits. Undefined without those. */
+export function listedStanding(client: QueryClient, token: string): Standing | undefined {
+  const folders = client.getQueryData<Folders>(collectionsQuery().queryKey)
+  const followed = client.getQueryData<Followed>(followedFoldersQuery().queryKey)
+  if (!folders || !followed) return
+  return {
+    ownId: folders.find((folder) => folder.shareToken === token)?._id ?? null,
+    isFollowing: followed.some((folder) => folder.token === token),
+    seenAt: null,
+  }
+}
+
 /** ms. Someone whose sign-in can't be checked still gets to read the folder. */
 const PATIENCE = 3000
 
@@ -34,11 +52,13 @@ async function fetchStanding(client: QueryClient, token: string) {
 }
 
 /** Waits to know who is looking, so the page opens on what they can do with it and doesn't change after. */
-export const settleStanding = (client: QueryClient, token: string) =>
-  Promise.race([
+export async function settleStanding(client: QueryClient, token: string) {
+  if (listedStanding(client, token)) return
+  await Promise.race([
     fetchStanding(client, token).catch(() => {}),
     new Promise<void>((resolve) => setTimeout(resolve, PATIENCE)),
   ])
+}
 
 /** Someone's shared folder. Asked without a session, which visitors may not have. */
 export const sharedFolderQuery = (token: string) =>
