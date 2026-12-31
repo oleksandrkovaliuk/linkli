@@ -6,16 +6,15 @@ import {
 } from '@hugeicons/core-free-icons'
 
 export const NAV = [
-  { to: '/', label: 'Updates', short: 'Updates', keys: 'G U', icon: Notification02Icon },
-  { to: '/later', label: 'Read later', short: 'Later', keys: 'G L', icon: Bookmark02Icon },
+  { to: '/', label: 'Updates', short: 'Updates', icon: Notification02Icon },
+  { to: '/later', label: 'Read later', short: 'Later', icon: Bookmark02Icon },
   {
     to: '/folders',
     label: 'Folders',
     short: 'Folders',
-    keys: 'G F',
     icon: Folder01Icon,
   },
-  { to: '/following', label: 'Following', short: 'Following', keys: 'G S', icon: RssIcon },
+  { to: '/following', label: 'Following', short: 'Following', icon: RssIcon },
 ] as const
 
 export const navItemClass =

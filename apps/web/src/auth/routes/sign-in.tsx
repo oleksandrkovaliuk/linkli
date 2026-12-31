@@ -36,6 +36,9 @@ type Step =
   | { name: 'code'; email: string; mode: 'sign-in' | 'sign-up' }
 
 const RESEND_SECONDS = 30
+/** Both as Clerk is set up. */
+const CODE_LENGTH = 6
+const MIN_PASSWORD_LENGTH = 8
 
 function errorCode(error: { code?: string; errors?: Array<{ code: string }> }): string | undefined {
   return error.errors?.[0]?.code ?? error.code
@@ -59,12 +62,13 @@ function SignInPage() {
     return () => window.clearTimeout(timer)
   }, [resendIn])
 
-  const fieldError =
-    step.name === 'code'
-      ? (step.mode === 'sign-in' ? signInErrors?.fields?.code : signUpErrors?.fields?.code)?.message
-      : step.name === 'password'
-        ? signUpErrors?.fields?.password?.message
-        : signInErrors?.fields?.identifier?.message
+  function errorOfStep(): string | undefined {
+    if (step.name === 'email') return signInErrors?.fields?.identifier?.message
+    if (step.name === 'password') return signUpErrors?.fields?.password?.message
+    const errors = step.mode === 'sign-in' ? signInErrors : signUpErrors
+    return errors?.fields?.code?.message
+  }
+  const fieldError = errorOfStep()
 
   function sendSignUpCode(address: string) {
     return signUp.verifications.sendEmailCode().then(({ error }) => {
@@ -105,24 +109,27 @@ function SignInPage() {
     })
   }
 
+  async function verifySignIn(value: string) {
+    const { error } = await signIn.emailCode.verifyCode({ code: value })
+    if (error) return setCode('')
+    if (signIn.status !== 'complete')
+      return setMessage('One more step is needed to sign in. Try Google instead.')
+    await signIn.finalize({ navigate: openAfterSignIn(returnTo) })
+  }
+
+  async function verifySignUp(value: string) {
+    const { error } = await signUp.verifications.verifyEmailCode({ code: value })
+    if (error) return setCode('')
+    if (signUp.status !== 'complete')
+      return setMessage(`Still missing: ${signUp.missingFields.join(', ')}`)
+    await signUp.finalize({ navigate: openAfterSignIn(returnTo) })
+  }
+
   function verify(value: string) {
-    if (step.name !== 'code' || value.length < 6) return
+    if (step.name !== 'code' || value.length < CODE_LENGTH) return
+    const verifyCode = step.mode === 'sign-in' ? verifySignIn : verifySignUp
     setMessage(null)
-    startTransition(async () => {
-      if (step.mode === 'sign-in') {
-        const { error } = await signIn.emailCode.verifyCode({ code: value })
-        if (error) return setCode('')
-        if (signIn.status === 'complete')
-          await signIn.finalize({ navigate: openAfterSignIn(returnTo) })
-        else setMessage('One more step is needed to sign in. Try Google instead.')
-        return
-      }
-      const { error } = await signUp.verifications.verifyEmailCode({ code: value })
-      if (error) return setCode('')
-      if (signUp.status === 'complete')
-        await signUp.finalize({ navigate: openAfterSignIn(returnTo) })
-      else setMessage(`Still missing: ${signUp.missingFields.join(', ')}`)
-    })
+    startTransition(() => verifyCode(value))
   }
 
   function resend() {
@@ -202,12 +209,16 @@ function SignInPage() {
               type="password"
               autoComplete="new-password"
               aria-label="Password"
-              placeholder="At least 8 characters"
+              placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               size="lg"
             />
-            <Button type="submit" size="lg" disabled={password.length < 8 || pending}>
+            <Button
+              type="submit"
+              size="lg"
+              disabled={password.length < MIN_PASSWORD_LENGTH || pending}
+            >
               {pending ? <Spinner className="size-4" /> : null}
               Continue
             </Button>
@@ -227,13 +238,13 @@ function SignInPage() {
               Check your email
             </h2>
             <p className="text-muted-foreground">
-              We sent a 6-digit code to{' '}
+              We sent a {CODE_LENGTH}-digit code to{' '}
               <span className="text-foreground font-medium">{step.email}</span>.
             </p>
           </header>
           <OTPInput
             autoFocus
-            maxLength={6}
+            maxLength={CODE_LENGTH}
             aria-label="Verification code"
             value={code}
             onValueChange={(value) => {
@@ -242,7 +253,7 @@ function SignInPage() {
             }}
           >
             <OTPInputGroup className="w-full justify-between">
-              {Array.from({ length: 6 }, (_, i) => (
+              {Array.from({ length: CODE_LENGTH }, (_, i) => (
                 <OTPInputSlot
                   key={i}
                   index={i}
