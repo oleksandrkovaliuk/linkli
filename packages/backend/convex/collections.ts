@@ -22,7 +22,8 @@ export const list = authedQuery({
         return {
           ...collection,
           count: saves.length,
-          isShared: !!(await shareOf(ctx, collection._id)),
+          /** The secret part of its link, while it is shared. */
+          shareToken: (await shareOf(ctx, collection._id))?.token,
           recent: await Promise.all(
             saves.slice(0, 4).map(async (s) => ({
               _id: s._id,
