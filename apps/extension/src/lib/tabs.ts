@@ -20,12 +20,3 @@ export function closableTabs(tabs: Tab[]): SavableTab[] {
       : [],
   )
 }
-
-export function hostOf(url: string | undefined) {
-  if (!url) return ''
-  try {
-    return new URL(url).hostname.replace(/^www\./, '')
-  } catch {
-    return ''
-  }
-}
