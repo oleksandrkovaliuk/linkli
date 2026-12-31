@@ -12,8 +12,12 @@ import { useNewSince } from './use-new-since'
 export function useVisitor(token: string, newestAt: number | undefined) {
   const client = useQueryClient()
   const navigate = useNavigate()
-  const { data: isSignedIn } = useQuery(sessionQuery())
-  const { data: standing } = useQuery({ ...standingQuery(token), enabled: !!isSignedIn })
+  const { data: isSignedIn, isError: isUnchecked } = useQuery(sessionQuery())
+  const { data: standing, isPending } = useQuery({
+    ...standingQuery(token),
+    enabled: !!isSignedIn,
+  })
+  const isKnown = isSignedIn === false || isUnchecked || !isPending
   const { mutate: follow, isPending: isFollowPending } = useFollowFolderMutation()
   const { mutate: unfollow } = useUnfollowFolderMutation()
   const { mutate: save } = useSaveLinkMutation()
@@ -40,6 +44,8 @@ export function useVisitor(token: string, newestAt: number | undefined) {
   }, [isSignedIn])
 
   return {
+    /** False until we know whose folder it is to them. Then nothing may be offered yet. */
+    isKnown,
     standing,
     /** Links added after this are new to them. Null for those who don't follow the folder. */
     newSince,
@@ -47,8 +53,9 @@ export function useVisitor(token: string, newestAt: number | undefined) {
     follow: () => void act({ token, do: 'follow' }),
     unfollow: () => unfollow({ token }),
     /** The owner has these links already. */
-    save: standing?.ownId
-      ? undefined
-      : (link: { url: string; title: string }) => void act({ token, do: 'save', link }),
+    save:
+      isKnown && !standing?.ownId
+        ? (link: { url: string; title: string }) => void act({ token, do: 'save', link })
+        : undefined,
   }
 }
