@@ -1,14 +1,13 @@
 import * as React from 'react'
 import { together } from 'skullet'
-import { SkeletonSuspense, SkulletProvider } from 'skullet/react'
+import { Skeleton, SkeletonSuspense, SkulletProvider } from 'skullet/react'
+import { skeletonTheme } from '@linkly/shared'
 import { cn } from '@linkly/ui/cn'
 
-const theme = {
-  light: { base: 'var(--secondary)', highlight: 'rgb(255 255 255 / 0.6)' },
-  dark: { base: 'var(--secondary)', highlight: 'rgb(255 255 255 / 0.04)' },
-  radius: '999px',
-  text: { top: 'x-height', bottom: 'baseline' },
-} as const
+/** The colours of every skeleton inside. */
+export function SkeletonTheme({ children }: { children: React.ReactNode }) {
+  return <SkulletProvider theme={skeletonTheme}>{children}</SkulletProvider>
+}
 
 /** The app opens on a frame that already shows a skeleton, so the first one may not wait to appear. */
 const AT_ONCE = { ...together, hold: 0 }
@@ -27,10 +26,21 @@ export function Loading({
     opened = true
   }, [])
   return (
-    <SkulletProvider theme={theme} reveal={reveal}>
+    <SkulletProvider reveal={reveal}>
       <SkeletonSuspense label="Loading" skeleton={skeleton}>
         {children}
       </SkeletonSuspense>
+    </SkulletProvider>
+  )
+}
+
+/** Draws what's inside as bars, for as long as it is there. */
+export function Placeholder({ label, children }: { label?: string; children: React.ReactNode }) {
+  return (
+    <SkulletProvider reveal={AT_ONCE}>
+      <Skeleton loading label={label}>
+        {children}
+      </Skeleton>
     </SkulletProvider>
   )
 }
@@ -45,10 +55,10 @@ const TITLES = [
 ]
 
 /** Stand-ins for a list's rows, of the same size. */
-export function SampleRows({ className }: { className?: string }) {
+export function SampleRows({ className, count }: { className?: string; count?: number }) {
   return (
     <ul className="-mx-2 flex flex-col">
-      {TITLES.map((title) => (
+      {TITLES.slice(0, count).map((title) => (
         <li key={title} className={cn('flex h-14 items-center gap-3 px-2.5', className)}>
           <span skullet-block="" className="size-9 shrink-0 rounded-[8px]" />
           <span className="min-w-0">

@@ -19,7 +19,8 @@
     "@convex-dev/resend": "^0.2.10",
     "@linkly/shared": "workspace:*",
     "convex": "catalog:",
-    "convex-helpers": "catalog:"
+    "convex-helpers": "catalog:",
+    "skullet": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

@@ -1,8 +1,10 @@
 import * as React from 'react'
 import type { SharedFolder as Folder } from '@linkly/shared'
+import { Button } from '@linkly/ui/web/button'
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
 import { EmptyState } from '@/components/empty-state'
+import { SampleRows } from '@/components/loading'
 import { ListEnd } from '@/components/list-end'
 import { useNearEnd } from '@/lib/use-near-end'
 import { PageHeader } from '@/shell'
@@ -61,9 +63,31 @@ export function SharedFolder({ token }: { token: string }) {
   )
 }
 
+const bylineClass = 'text-faint -mt-5 mb-6 flex items-center gap-1.5 text-[13px]'
+
+/** Stands in for the folder while it loads, laid out the same. */
+export function SampleFolder() {
+  return (
+    <>
+      <PageHeader title="A shared folder">
+        <Button variant="outline">Unfollow</Button>
+        <span data-perched>
+          <Button>Copy for agents</Button>
+        </span>
+        <Button variant="ghost" size="icon" skullet-block="" />
+      </PageHeader>
+      <p className={bylineClass}>
+        <span skullet-block="" className="size-5 rounded-full" />
+        Shared by someone · 12 links
+      </p>
+      <SampleRows />
+    </>
+  )
+}
+
 function Byline({ folder: { owner, total, followers } }: { folder: Folder }) {
   return (
-    <p className="text-faint -mt-5 mb-6 flex items-center gap-1.5 text-[13px]">
+    <p className={bylineClass}>
       {owner?.image ? (
         <img
           src={owner.image}

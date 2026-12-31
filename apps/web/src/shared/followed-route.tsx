@@ -1,10 +1,10 @@
 import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { collectionsQuery } from '@/collections/api/queries'
-import { Loading, SampleRows } from '@/components/loading'
+import { Loading } from '@/components/loading'
 import { followedFoldersQuery, sharedFolderQuery } from './api/queries'
 import { FolderError } from './components/folder-error'
-import { SharedFolder } from './components/shared-folder'
+import { SampleFolder, SharedFolder } from './components/shared-folder'
 
 /** Someone else's folder inside the app, for those who follow it. */
 export const Route = createFileRoute('/_app/following/$token')({
@@ -17,7 +17,7 @@ export const Route = createFileRoute('/_app/following/$token')({
 function FollowedFolderPage() {
   const { token } = Route.useParams()
   return (
-    <Loading key={token} skeleton={<SampleRows />}>
+    <Loading key={token} skeleton={<SampleFolder />}>
       <FollowedFolder token={token} />
     </Loading>
   )

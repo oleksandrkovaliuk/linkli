@@ -1,14 +1,15 @@
 import { Button } from '@linkly/ui/web/button'
 import { Link } from '@tanstack/react-router'
+import { Placeholder } from '@/components/loading'
 import type { useVisitor } from '../lib/use-visitor'
 
 export function FollowButton({ visitor }: { visitor: ReturnType<typeof useVisitor> }) {
   const { isKnown, standing, isFollowPending, follow, unfollow } = visitor
   if (!isKnown)
     return (
-      <Button variant="outline" className="invisible">
-        Follow
-      </Button>
+      <Placeholder>
+        <Button variant="outline">Follow</Button>
+      </Placeholder>
     )
   if (standing?.ownId)
     return (

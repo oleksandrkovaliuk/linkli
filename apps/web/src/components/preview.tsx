@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { SkeletonBox } from 'skullet/react'
 import { hostOf } from '@linkly/shared'
 import { cn } from '@linkly/ui/cn'
 import {
@@ -22,6 +23,11 @@ function useImageState(src: string | undefined) {
     setState(next)
   }
   return [state === 'loading' && src && seen.has(src) ? 'shown' : state, set] as const
+}
+
+/** Fills the place of an image that is still to come. */
+function ImageSkeleton() {
+  return <SkeletonBox width="100%" height="100%" radius="0" className="absolute inset-0" />
 }
 
 /** One card for a whole list; each link in it is a trigger with its page as payload. */
@@ -81,10 +87,9 @@ function Card({
         className={cn(
           'bg-secondary relative grid place-items-center',
           square ? 'aspect-square' : 'aspect-[1.91]',
-          waiting && 'motion-safe:animate-pulse',
         )}
       >
-        {waiting ? null : <Favicon url={page.url} />}
+        {waiting ? <ImageSkeleton /> : <Favicon url={page.url} />}
         {data?.image && image !== 'failed' ? (
           <img
             src={data.image}
@@ -112,7 +117,11 @@ function Card({
       <div className="flex flex-col gap-1 p-3.5">
         <p className="line-clamp-2 text-sm font-semibold">{pageTitle(page)}</p>
         <p className="text-muted-foreground line-clamp-2 min-h-[2lh] text-[13px] leading-snug">
-          {data?.description ?? (isPending ? '' : hostOf(page.url))}
+          {isPending ? (
+            <SkeletonBox width="75%" height="0.6em" radius="999px" />
+          ) : (
+            (data?.description ?? hostOf(page.url))
+          )}
         </p>
         {page.note ? (
           <p className="mt-1.5 line-clamp-4 border-t pt-2.5 text-[13px] leading-snug whitespace-pre-line">
@@ -144,6 +153,7 @@ export function PageThumbnail({
   }, [])
   const { data, isPending } = usePreview(page, settled)
   const [image, setImage] = useImageState(data?.image)
+  const waiting = isPending || (!!data?.image && image === 'loading')
 
   return (
     <span
@@ -153,6 +163,7 @@ export function PageThumbnail({
         className,
       )}
     >
+      {waiting ? <ImageSkeleton /> : null}
       {!isPending && (!data?.image || image === 'failed') ? <Favicon url={page.url} /> : null}
       {data?.image && image !== 'failed' ? (
         <img

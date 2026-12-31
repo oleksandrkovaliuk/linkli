@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { SkeletonBox } from 'skullet/react'
 import { api } from '@linkly/backend/api'
 import { Bookmark02Icon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { useVirtualizer } from '@tanstack/react-virtual'
@@ -95,8 +96,8 @@ type PostActions = {
 function WaitingRow({ top }: { top: number }) {
   return (
     <li aria-hidden="true" style={{ top, height: POST_HEIGHT }} className={cn(rowClass, 'gap-3')}>
-      <span className="bg-secondary size-9 rounded-[8px]" />
-      <span className="bg-secondary h-2.5 w-2/5 rounded-full" />
+      <SkeletonBox width={36} height={36} radius="8px" />
+      <SkeletonBox width="40%" height={10} radius="999px" />
     </li>
   )
 }

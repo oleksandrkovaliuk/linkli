@@ -8,6 +8,7 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/react'
 import { Toaster } from '@linkly/ui/web/toast'
 import { convex, queryClient } from './api/query-client'
+import { SkeletonTheme } from './components/loading'
 import { publishConvexAuth } from './lib/auth-gate'
 import { router } from './router'
 import { restoreHome } from './shell/home-data'
@@ -40,7 +41,9 @@ export function Entry() {
       <ClerkProvider publishableKey={CLERK_KEY} signInUrl="/sign-in" afterSignOutUrl="/sign-in">
         <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
           <QueryClientProvider client={queryClient}>
-            <AppRouter />
+            <SkeletonTheme>
+              <AppRouter />
+            </SkeletonTheme>
             <Toaster />
           </QueryClientProvider>
         </ConvexProviderWithClerk>

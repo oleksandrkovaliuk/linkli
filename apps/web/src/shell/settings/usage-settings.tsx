@@ -2,8 +2,20 @@ import { convexQuery } from '@convex-dev/react-query'
 import { api } from '@linkly/backend/api'
 import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack } from '@linkly/ui/web/progress'
 import { useQuery } from '@tanstack/react-query'
+import { SkeletonBox } from 'skullet/react'
 
 const dayMonth = new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
+function NumberSkeleton() {
+  return (
+    <SkeletonBox
+      width={48}
+      height="0.6em"
+      radius="999px"
+      className="inline-block! align-baseline"
+    />
+  )
+}
 
 function Meter({
   title,
@@ -22,7 +34,7 @@ function Meter({
         <span className="flex w-full items-baseline justify-between gap-4">
           <ProgressLabel className="font-medium">{title}</ProgressLabel>
           <span className="text-muted-foreground shrink-0 text-[13px] tabular-nums">
-            {limit ? `${used} of ${limit}` : '…'}
+            {limit ? `${used} of ${limit}` : <NumberSkeleton />}
           </span>
         </span>
         <ProgressTrack className="h-1.5">
@@ -57,7 +69,7 @@ export function UsageSettings() {
           <span className="text-muted-foreground text-[13px]">Save as many as you like.</span>
         </div>
         <span className="text-muted-foreground shrink-0 text-[13px] tabular-nums">
-          {links?.toLocaleString('en') ?? '…'}
+          {links?.toLocaleString('en') ?? <NumberSkeleton />}
         </span>
       </div>
     </div>
