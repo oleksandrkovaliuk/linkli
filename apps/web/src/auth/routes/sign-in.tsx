@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { useSignIn, useSignUp } from '@clerk/react'
+import { returnPathOf } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
 import { Input } from '@linkly/ui/web/input'
 import { OTPInput, OTPInputGroup, OTPInputSlot } from '@linkly/ui/web/otp-input'
@@ -10,9 +11,18 @@ import { AppPending } from '@/shell/app-pending'
 import { AuthFrame } from '../components/auth-frame'
 import { LegalNote, OrDivider, SignInHeader } from '../components/auth-layout'
 import { GoogleMark } from '../components/google-mark'
-import { expectApp, goHome } from '../lib/finish'
+import { enter, expectApp, keepReturnPath } from '../lib/finish'
+
+type SignInSearch = {
+  /** The page that asked them to sign in. */
+  return_to?: string
+}
 
 export const Route = createFileRoute('/sign-in/$')({
+  validateSearch: (search): SignInSearch => {
+    const returnTo = returnPathOf(search.return_to, window.location.origin)
+    return returnTo ? { return_to: returnTo } : {}
+  },
   beforeLoad: requireSignedOut,
   pendingMs: 0,
   pendingMinMs: 0,
@@ -32,6 +42,7 @@ function errorCode(error: { code?: string; errors?: Array<{ code: string }> }): 
 }
 
 function SignInPage() {
+  const { return_to: returnTo } = Route.useSearch()
   const { signIn, errors: signInErrors } = useSignIn()
   const { signUp, errors: signUpErrors } = useSignUp()
   const [step, setStep] = React.useState<Step>({ name: 'email' })
@@ -101,13 +112,13 @@ function SignInPage() {
       if (step.mode === 'sign-in') {
         const { error } = await signIn.emailCode.verifyCode({ code: value })
         if (error) return setCode('')
-        if (signIn.status === 'complete') await signIn.finalize({ navigate: goHome })
+        if (signIn.status === 'complete') await signIn.finalize({ navigate: enter(returnTo) })
         else setMessage('One more step is needed to sign in. Try Google instead.')
         return
       }
       const { error } = await signUp.verifications.verifyEmailCode({ code: value })
       if (error) return setCode('')
-      if (signUp.status === 'complete') await signUp.finalize({ navigate: goHome })
+      if (signUp.status === 'complete') await signUp.finalize({ navigate: enter(returnTo) })
       else setMessage(`Still missing: ${signUp.missingFields.join(', ')}`)
     })
   }
@@ -127,9 +138,10 @@ function SignInPage() {
   function withGoogle() {
     startTransition(async () => {
       expectApp()
+      keepReturnPath(returnTo)
       const { error } = await signIn.sso({
         strategy: 'oauth_google',
-        redirectUrl: '/',
+        redirectUrl: returnTo ?? '/',
         redirectCallbackUrl: '/sso-callback',
       })
       if (error) setMessage(error.message)

@@ -53,14 +53,26 @@ function ensureUser(queryClient: QueryClient) {
 }
 
 /** Lets a signed-out visitor straight in; anyone who may be signed in is checked first. */
-export async function requireSignedOut({ cause }: { cause: string }) {
+export async function requireSignedOut({
+  cause,
+  search,
+}: {
+  cause: string
+  search: { return_to?: string }
+}) {
   if (cause !== 'enter' || !sessionStamp()) return
   const token = await getToken().catch(() => null)
-  if (token) throw redirect({ to: '/' })
+  if (token) throw redirect({ href: search.return_to ?? '/' })
 }
 
-async function checkSession(queryClient: QueryClient) {
-  if (!(await getToken())) throw redirect({ to: '/sign-in/$', params: { _splat: '' } })
+/** `path` is the page being opened, to come back to after signing in. */
+async function checkSession(queryClient: QueryClient, path: string) {
+  if (!(await getToken()))
+    throw redirect({
+      to: '/sign-in/$',
+      params: { _splat: '' },
+      search: path === '/' ? {} : { return_to: path },
+    })
   // Clerk vouches for them but Convex does not: sending them to sign in would only bounce back.
   if (!(await waitForConvexAuth())) throw new Error("Couldn't check your session")
   await ensureUser(queryClient)
@@ -68,11 +80,11 @@ async function checkSession(queryClient: QueryClient) {
 }
 
 /** The app is already showing the last visit's copy: if the session is gone, start over without it. */
-async function checkBehindCopy(queryClient: QueryClient) {
+async function checkBehindCopy(queryClient: QueryClient, path: string) {
   const { queryKey } = convexQuery(api.users.me, {})
   const shown = queryClient.getQueryData<Doc<'users'>>(queryKey)?._id
   try {
-    await checkSession(queryClient)
+    await checkSession(queryClient, path)
     if ((await convex.query(api.users.me, {}))?._id === shown) return
   } catch (error) {
     // Offline is no reason to take the copy away.
@@ -84,8 +96,14 @@ async function checkBehindCopy(queryClient: QueryClient) {
 
 let behindCopy: Promise<void> | undefined
 
-export function requireSignedIn({ context }: { context: { queryClient: QueryClient } }) {
+export function requireSignedIn({
+  context,
+  location,
+}: {
+  context: { queryClient: QueryClient }
+  location: { href: string }
+}) {
   if (checked) return
-  if (!openedOnCopy()) return checkSession(context.queryClient)
-  behindCopy ??= checkBehindCopy(context.queryClient)
+  if (!openedOnCopy()) return checkSession(context.queryClient, location.href)
+  behindCopy ??= checkBehindCopy(context.queryClient, location.href)
 }
