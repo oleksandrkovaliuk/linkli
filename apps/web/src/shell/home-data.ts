@@ -7,7 +7,7 @@ import { queryClient } from '@/api/query-client'
 import { collectionsQuery } from '@/collections/api/queries'
 import { sessionStamp } from '@/lib/session-stamp'
 import { firstSavesQuery } from '@/saves/api/queries'
-import { followedFoldersQuery } from '@/shared/api/queries'
+import { folderNewsQuery, followedFoldersQuery } from '@/shared/api/queries'
 import { sourcesQuery } from '@/sources/api/queries'
 import { firstFeedQuery } from '@/updates/api/queries'
 import { NAV } from './nav'
@@ -23,6 +23,7 @@ const HOME: Record<string, QueryKey> = {
   collections: collectionsQuery().queryKey,
   sources: sourcesQuery().queryKey,
   followed: followedFoldersQuery().queryKey,
+  folderNews: folderNewsQuery().queryKey,
   unreadPosts: convexQuery(api.posts.unreadCount, {}).queryKey,
   unreadSaves: convexQuery(api.saves.unreadCount, {}).queryKey,
 }

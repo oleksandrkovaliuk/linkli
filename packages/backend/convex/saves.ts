@@ -29,6 +29,10 @@ type SaveInput = {
   watch?: boolean
 }
 
+/** What to write when a link goes into a folder, so that those who follow the folder hear of it. */
+const arrival = (collectionId: Id<'collections'> | undefined, from?: Id<'collections'>) =>
+  collectionId && collectionId !== from ? { added_at: Date.now() } : {}
+
 async function upsert(ctx: MutationCtx, userId: Id<'users'>, input: SaveInput) {
   const url = normalizeUrl(input.url)
   const existing = await ctx.db
@@ -45,11 +49,13 @@ async function upsert(ctx: MutationCtx, userId: Id<'users'>, input: SaveInput) {
         collection_id: input.collectionId,
         post_id: input.postId,
         created_at: Date.now(),
+        ...arrival(input.collectionId),
       })
   if (existing)
     await ctx.db.patch(existing._id, {
       collection_id: input.collectionId ?? existing.collection_id,
       read_at: undefined,
+      ...arrival(input.collectionId, existing.collection_id),
     })
   if (input.watch && !existing?.source_url)
     await ctx.scheduler.runAfter(0, internal.saves.track, { saveId: id })
@@ -176,8 +182,12 @@ export const move = undoableMutation({
   handler: async (ctx, { ids, collectionId }) => {
     if (collectionId) assertOwner(await ctx.db.get(collectionId), ctx.user._id)
     for (const id of ids) {
-      assertOwner(await ctx.db.get(id), ctx.user._id)
-      await ctx.db.patch(id, { collection_id: collectionId })
+      const save = await ctx.db.get(id)
+      assertOwner(save, ctx.user._id)
+      await ctx.db.patch(id, {
+        collection_id: collectionId,
+        ...arrival(collectionId, save.collection_id),
+      })
     }
   },
 })

@@ -49,7 +49,7 @@ export function SharedFolder({ token }: { token: string }) {
       {links.length === 0 ? (
         <EmptyState title="Empty for now">Links show up here as they are added.</EmptyState>
       ) : (
-        <SharedLinks links={links} onSave={visitor.save} />
+        <SharedLinks links={links} newSince={visitor.newSince} onSave={visitor.save} />
       )}
       <ListEnd
         ref={end}

@@ -13,7 +13,7 @@ import {
   DeleteCollectionDialog,
   type DeleteTarget,
 } from '@/collections'
-import { followedFoldersQuery } from '@/shared'
+import { folderNewsQuery, followedFoldersQuery } from '@/shared'
 import { StickMark } from '@/stick'
 import { AccountMenu } from './account-menu'
 import { NAV, navItemClass } from './nav'
@@ -29,6 +29,8 @@ export function AppSidebar() {
   }
   const collections = useQuery(convexQuery(api.collections.list, {}))
   const followed = useQuery(followedFoldersQuery())
+  const news = useQuery(folderNewsQuery())
+  const newLinks = new Map(news.data?.map((folder) => [folder.token, folder.count]))
   const navigate = useNavigate()
   const openId = useParams({ strict: false }).collectionId
   const [editingId, setEditingId] = React.useState<Id<'collections'> | null>(null)
@@ -120,6 +122,7 @@ export function AppSidebar() {
           {followed.data.map(({ token, name }) => (
             <Link key={token} to="/following/$token" params={{ token }} className={navItemClass}>
               <span className="min-w-0 truncate">{name}</span>
+              <UnreadBadge count={newLinks.get(token)} />
             </Link>
           ))}
         </nav>

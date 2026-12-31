@@ -23,6 +23,17 @@ describe('recapEmail', () => {
     expect(email.subject).toBe('2 new posts and 1 changed page from 2 sites')
   })
 
+  it('counts the links of shared folders on their own', () => {
+    const folder = { site: 'Design', host: 'shared folder', isFolder: true, items: [post, post] }
+    const site = { site: 'A', host: 'a.dev', items: [post, price] }
+    const subjectOf = (groups: Parameters<typeof recapEmail>[0]['groups']) =>
+      recapEmail({ ...links, groups, saved: [] }).subject
+    expect(subjectOf([folder])).toBe('2 new links from Design')
+    expect(subjectOf([site, folder])).toBe(
+      '1 new post, 2 new links and 1 changed page from 2 places',
+    )
+  })
+
   it('shows what changed, the old links and the way out, also as plain text', () => {
     for (const body of [email.html, email.text])
       for (const part of ['$29', '$39', 'Old link', 'Stop the morning recap'])

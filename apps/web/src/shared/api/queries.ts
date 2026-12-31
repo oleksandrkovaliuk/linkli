@@ -12,6 +12,9 @@ export const shareQuery = (collectionId: Id<'collections'>) =>
 /** Other people's folders they follow. */
 export const followedFoldersQuery = () => convexQuery(api.shares.followed, {})
 
+/** Followed folders with links not seen yet. */
+export const folderNewsQuery = () => convexQuery(api.shares.news, {})
+
 export const standingQuery = (token: string) => convexQuery(api.shares.standing, { token })
 
 /** Whether the one looking at a public page is signed in. */
@@ -29,5 +32,6 @@ export const sharedFolderQuery = (token: string) =>
     queryFn: ({ pageParam }) => publicConvex.query(api.shares.view, { token, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: (last) => (last && last.page < last.pages ? last.page + 1 : undefined),
-    staleTime: 60_000,
+    // Someone comes to see what is new, so only a page fetched this moment will do.
+    staleTime: 5_000,
   })

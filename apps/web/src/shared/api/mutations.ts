@@ -33,6 +33,21 @@ export function useFollowFolderMutation() {
   })
 }
 
+export function useMarkFolderSeenMutation() {
+  const fn = useConvexMutation(api.shares.markSeen).withOptimisticUpdate((store, { token }) => {
+    const news = store.getQuery(api.shares.news, {})
+    if (!news?.some((row) => row.token === token)) return
+    store.setQuery(
+      api.shares.news,
+      {},
+      news.filter((row) => row.token !== token),
+    )
+    const count = store.getQuery(api.posts.unreadCount, {})
+    if (count) store.setQuery(api.posts.unreadCount, {}, count - 1)
+  })
+  return useMutation({ mutationFn: fn, meta: { errorMessage: "Couldn't mark it as seen" } })
+}
+
 export function useUnfollowFolderMutation() {
   return useMutation({
     mutationFn: useConvexMutation(api.shares.unfollow),

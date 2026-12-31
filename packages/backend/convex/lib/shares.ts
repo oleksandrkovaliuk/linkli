@@ -7,6 +7,7 @@ import { storedPreview } from './pages'
 
 /** Beyond it nobody counts. */
 const COUNTED_FOLLOWERS = 1000
+const COUNTED_LINKS = 100
 const TOKEN_LENGTH = 22
 const TOKEN_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 
@@ -93,6 +94,26 @@ export async function ownerOf(ctx: QueryCtx, share: Doc<'shares'>): Promise<Shar
   return user && name ? { name, image: ownPicture(user.image_url) } : null
 }
 
+type Followed = Awaited<ReturnType<typeof followedBy>>[number]
+
+/** Links added to a followed folder after a time, newest first. By default, since its follower last looked. */
+export async function newLinksIn(
+  ctx: QueryCtx,
+  { follow, collection }: Pick<Followed, 'follow' | 'collection'>,
+  since = follow.seen_at,
+) {
+  const added = await ctx.db
+    .query('saves')
+    .withIndex('by_collection_added', (q) =>
+      q.eq('collection_id', collection._id).gt('added_at', since),
+    )
+    .order('desc')
+    .take(COUNTED_LINKS)
+  return added.filter(isShareable)
+}
+
+const arrivedAt = (save: Doc<'saves'>) => save.added_at ?? save.created_at
+
 /** Only what is listed here ever leaves: no ids of people, emails, or what the owner has read. */
 export async function readShared(
   ctx: QueryCtx,
@@ -106,9 +127,8 @@ export async function readShared(
   const saves = await ctx.db
     .query('saves')
     .withIndex('by_collection', (q) => q.eq('collection_id', collection._id))
-    .order('desc')
     .collect()
-  const shareable = saves.filter(isShareable)
+  const shareable = saves.filter(isShareable).sort((a, b) => arrivedAt(b) - arrivedAt(a))
   const pages = Math.max(1, Math.ceil(shareable.length / SHARED_PAGE_SIZE))
   if (!Number.isInteger(page) || page < 1 || page > pages) return null
 
@@ -121,7 +141,7 @@ export async function readShared(
       host: save.host,
       title: save.title,
       note: save.note,
-      saved_at: save.created_at,
+      saved_at: arrivedAt(save),
       preview: preview && {
         description: preview.description,
         image: preview.image,

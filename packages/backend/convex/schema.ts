@@ -168,11 +168,14 @@ export default defineSchema({
     snoozed_until: v.optional(v.number()),
     /** When a recap last brought it up. */
     reminded_at: v.optional(v.number()),
+    /** When it came into its folder, which may be long after it was saved. Missing for old links. */
+    added_at: v.optional(v.number()),
     created_at: v.number(),
   })
     .index('by_user', ['user_id', 'created_at'])
     .index('by_user_url', ['user_id', 'url'])
     .index('by_collection', ['collection_id', 'created_at'])
+    .index('by_collection_added', ['collection_id', 'added_at'])
     /** Read later is the links in no collection. */
     .index('by_user_collection', ['user_id', 'collection_id', 'created_at'])
     .index('by_user_collection_read', ['user_id', 'collection_id', 'read_at']),

@@ -103,7 +103,9 @@ export function useMarkAllPostsReadMutation() {
             return isBatch(entry) ? { ...entry, unread: 0 } : { ...entry, read_at }
           }),
         })
-    if (!scope.collectionId) store.setQuery(api.posts.unreadCount, {}, 0)
+    if (scope.collectionId) return
+    store.setQuery(api.posts.unreadCount, {}, 0)
+    store.setQuery(api.shares.news, {}, [])
   })
   return useMutation({ mutationFn: fn, meta: { errorMessage: "Couldn't mark everything read" } })
 }

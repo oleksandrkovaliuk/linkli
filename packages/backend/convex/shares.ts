@@ -1,7 +1,7 @@
 import { LIMITS } from '@linkly/shared'
 import { ConvexError, v } from 'convex/values'
 import { api, internal } from './_generated/api'
-import type { Id } from './_generated/dataModel'
+import type { Doc, Id } from './_generated/dataModel'
 import { httpAction, internalMutation, query, type QueryCtx } from './_generated/server'
 import { assertOwner, authedMutation, authedQuery, undoableMutation } from './lib/auth'
 import { tooMany } from './lib/limits'
@@ -12,6 +12,7 @@ import {
   followersOf,
   followOfShare,
   isShareable,
+  newLinksIn,
   newToken,
   ownerOf,
   readShared,
@@ -130,9 +131,11 @@ export const standing = authedQuery({
   handler: async (ctx, { token }) => {
     const share = await shareWith(ctx, token)
     if (!share) return null
+    const follow = await followOfShare(ctx, ctx.user._id, share._id)
     return {
       ownId: share.user_id === ctx.user._id ? share.collection_id : null,
-      isFollowing: !!(await followOfShare(ctx, ctx.user._id, share._id)),
+      isFollowing: !!follow,
+      seenAt: follow?.seen_at ?? null,
     }
   },
 })
@@ -169,6 +172,46 @@ export const unfollow = undoableMutation({
   },
 })
 
+const pileOf = (ctx: QueryCtx, saves: Doc<'saves'>[]) =>
+  Promise.all(
+    saves
+      .filter(isShareable)
+      .slice(0, PILE)
+      .map(async ({ _id, url, title }) => ({
+        _id,
+        url,
+        title,
+        preview: await storedPreview(ctx, url),
+      })),
+  )
+
+/** Followed folders with links their follower hasn't seen, a row each, the latest first. */
+export const news = authedQuery({
+  args: {},
+  handler: async (ctx) => {
+    const folders = await followedBy(ctx, ctx.user._id)
+    const rows = await Promise.all(
+      folders.map(async (folder) => {
+        const links = await newLinksIn(ctx, folder)
+        const { token } = folder.share
+        const at = links[0]?.added_at ?? 0
+        const { name } = folder.collection
+        return { token, name, at, count: links.length, recent: await pileOf(ctx, links) }
+      }),
+    )
+    return rows.filter((row) => row.count > 0).sort((a, b) => b.at - a.at)
+  },
+})
+
+export const markSeen = authedMutation({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const share = await shareWith(ctx, token)
+    const follow = share && (await followOfShare(ctx, ctx.user._id, share._id))
+    if (follow) await ctx.db.patch(follow._id, { seen_at: Date.now() })
+  },
+})
+
 /** Other people's folders that this person follows, by name. */
 export const followed = authedQuery({
   args: {},
@@ -177,22 +220,14 @@ export const followed = authedQuery({
     const rows = folders.map(async ({ share, collection }) => {
       const latest = await ctx.db
         .query('saves')
-        .withIndex('by_collection', (q) => q.eq('collection_id', collection._id))
+        .withIndex('by_collection_added', (q) => q.eq('collection_id', collection._id))
         .order('desc')
         .take(LOOKED_THROUGH)
-      const pile = latest.filter(isShareable).slice(0, PILE)
       return {
         token: share.token,
         name: collection.name,
         owner: await ownerOf(ctx, share),
-        recent: await Promise.all(
-          pile.map(async ({ _id, url, title }) => ({
-            _id,
-            url,
-            title,
-            preview: await storedPreview(ctx, url),
-          })),
-        ),
+        recent: await pileOf(ctx, latest),
       }
     })
     return (await Promise.all(rows)).sort((a, b) => a.name.localeCompare(b.name))

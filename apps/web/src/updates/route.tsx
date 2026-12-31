@@ -25,6 +25,7 @@ import { useHotkeys } from '@/lib/hotkeys'
 import { useListKeys } from '@/lib/list-keys'
 import { useInfiniteScroll } from '@/lib/use-infinite-scroll'
 import { useSaveLinkMutation } from '@/saves'
+import { FolderNews, folderNewsQuery } from '@/shared'
 import { DockAction, PageHeader, useDockSelection, useShell } from '@/shell'
 import {
   useMarkAllPostsReadMutation,
@@ -54,8 +55,10 @@ export const Route = createFileRoute('/_app/')({
       : {}),
   }),
   loaderDeps: ({ search }) => ({ filter: search.filter ?? 'all', collection: search.collection }),
-  loader: ({ context, deps }) =>
-    void context.queryClient.prefetchQuery(firstFeedQuery(deps.filter, deps.collection)),
+  loader: ({ context, deps }) => {
+    void context.queryClient.prefetchQuery(firstFeedQuery(deps.filter, deps.collection))
+    void context.queryClient.prefetchQuery(folderNewsQuery())
+  },
   component: UpdatesPage,
 })
 
@@ -126,6 +129,7 @@ function UpdatesPage() {
       </PageHeader>
       <div className={deferredFilter !== filter ? 'opacity-60 transition-opacity' : undefined}>
         <Loading skeleton={<SampleRows />}>
+          {deferredFilter !== 'changed' && !collection ? <FolderNews /> : null}
           <Feed filter={deferredFilter} collectionId={collection} />
         </Loading>
       </div>
@@ -142,6 +146,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
     done,
     end,
   } = useInfiniteScroll(api.posts.feed, feedArgs(filter, collectionId))
+  const { data: folderNews } = useQuery(folderNewsQuery())
   const queryClient = useQueryClient()
   const shell = useShell()
   const [menu] = React.useState(() => createMenuController<Post>())
@@ -222,6 +227,8 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
     ),
   })
 
+  const isNewsShown = filter !== 'changed' && !collectionId && !!folderNews?.length
+  if (entries.length === 0 && done && isNewsShown) return null
   if (entries.length === 0 && done)
     return (
       <EmptyState

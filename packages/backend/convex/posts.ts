@@ -6,6 +6,7 @@ import { internalMutation, type QueryCtx } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { isFollowedBy } from './lib/follow'
 import { storedPreview } from './lib/pages'
+import { followedBy, newLinksIn } from './lib/shares'
 import { BATCH_MIN, pageOfRows } from './lib/rows'
 
 /** Counts are shown as 99+ beyond that. */
@@ -169,7 +170,11 @@ export const unreadCount = authedQuery({
   handler: async (ctx) => {
     const now = Date.now()
     const posts = await unread(ctx, ctx.user._id).take(COUNT_LIMIT)
-    return posts.filter((p) => !(p.snoozed_until && p.snoozed_until > now)).length
+    const unreadPosts = posts.filter((p) => !(p.snoozed_until && p.snoozed_until > now)).length
+    // A followed folder with new links is one row, however many there are.
+    const folders = await followedBy(ctx, ctx.user._id)
+    const news = await Promise.all(folders.map((folder) => newLinksIn(ctx, folder)))
+    return unreadPosts + news.filter((links) => links.length > 0).length
   },
 })
 
@@ -214,6 +219,10 @@ export const markAllRead = undoableMutation({
         .filter((p) => !watched || watched.has(p.source_id))
         .map((p) => ctx.db.patch(p._id, { read_at: now })),
     )
+    if (collectionId) return
+    for (const folder of await followedBy(ctx, ctx.user._id))
+      if ((await newLinksIn(ctx, folder)).length > 0)
+        await ctx.db.patch(folder.follow._id, { seen_at: now })
   },
 })
 
