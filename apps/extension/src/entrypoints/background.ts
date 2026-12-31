@@ -4,7 +4,7 @@ import { createClerkClient } from '@clerk/chrome-extension/client'
 import { ConvexHttpClient } from 'convex/browser'
 import { browser } from 'wxt/browser'
 import { defineBackground } from 'wxt/utils/define-background'
-import { describeError } from '@/lib/convex-errors'
+import { describeError, SignedOutError } from '@/lib/convex-errors'
 import { clerkPublishableKey, clerkSyncHost, convexUrl, webUrl } from '@/lib/env'
 import {
   CACHE_KEY,
@@ -59,7 +59,7 @@ async function convexToken() {
 
 async function authorize() {
   const token = await convexToken()
-  if (!token) throw new Error('signed-out')
+  if (!token) throw new SignedOutError()
   convex.setAuth(token)
   if (!synced) {
     await convex.mutation(api.users.sync, {})
@@ -116,8 +116,8 @@ async function refresh(tabId: number | undefined, windowId: number | undefined) 
   } catch (error) {
     // No dev-browser cookie means the web app was never signed in on this browser.
     const signedOut =
-      error instanceof Error &&
-      (error.message === 'signed-out' || error.message.includes('authenticate this browser'))
+      error instanceof SignedOutError ||
+      (error instanceof Error && error.message.includes('authenticate this browser'))
     console.warn('[linkly] refresh:', signedOut ? 'no Clerk session found on the web app' : error)
     // Only a missing session means signed out; a network or Clerk hiccup keeps what we knew.
     const cached = await readCache()
@@ -142,8 +142,6 @@ async function save(url: string, title: string, collectionId: string | null): Pr
     })
     return { ok: true, message: `Saved to ${await collectionName(collectionId)}`, saveId }
   } catch (error) {
-    if (error instanceof Error && error.message === 'signed-out')
-      return { ok: false, message: 'Sign in to Linkli to save' }
     return { ok: false, message: describeError(error) }
   }
 }
@@ -163,8 +161,6 @@ async function createCollection(name: string): Promise<CreateResult> {
     })
     return { ok: true, collection }
   } catch (error) {
-    if (error instanceof Error && error.message === 'signed-out')
-      return { ok: false, message: 'Sign in to Linkli first' }
     return { ok: false, message: describeError(error) }
   }
 }
@@ -204,6 +200,7 @@ async function saveWindow(windowId: number, collectionId: string | null): Promis
 }
 
 const DEFAULT_TITLE = 'Save to Linkli'
+const BADGE_MS = 2400
 
 /** A short badge, with the reason in the icon's tooltip while it shows. */
 async function flashBadge(tabId: number | undefined, text: string, title = DEFAULT_TITLE) {
@@ -214,7 +211,7 @@ async function flashBadge(tabId: number | undefined, text: string, title = DEFAU
   setTimeout(() => {
     void browser.action.setBadgeText({ text: '', tabId })
     void browser.action.setTitle({ title: DEFAULT_TITLE, tabId })
-  }, 2400)
+  }, BADGE_MS)
 }
 
 /**
