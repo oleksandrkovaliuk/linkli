@@ -15,9 +15,10 @@ import './index.css'
 
 const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
-/** Drops the query, so searches never reach the statistics. */
-function withoutQuery<T extends { url: string }>(event: T): T {
-  return { ...event, url: event.url.split(/[?#]/)[0] }
+/** Drops the query and the secret part of a shared folder's link, so they never reach the statistics. */
+function withoutSecrets<T extends { url: string; route?: string | null }>(event: T): T {
+  const url = event.url.split(/[?#]/)[0]!.replace(/\/s\/.*/, '/s')
+  return { ...event, url }
 }
 
 restoreHome()
@@ -46,8 +47,8 @@ export function Entry() {
       </ClerkProvider>
       {import.meta.env.PROD ? (
         <>
-          <Analytics beforeSend={withoutQuery} />
-          <SpeedInsights beforeSend={withoutQuery} />
+          <Analytics beforeSend={withoutSecrets} />
+          <SpeedInsights beforeSend={withoutSecrets} />
         </>
       ) : null}
     </React.StrictMode>

@@ -4,6 +4,7 @@
 
 Linkli needs an account. These pages are public:
 
+- Shared folders, for anyone who has the link: `https://linkli.tech/s/<token>`. Add `.md` for a short Markdown list of the links, with descriptions and notes. Long folders have more pages, and each names the next.
 - [Sign in](https://linkli.tech/sign-in)
 - [Privacy policy](https://linkli.tech/privacy)
 - [Terms of service](https://linkli.tech/terms)

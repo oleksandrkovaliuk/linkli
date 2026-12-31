@@ -3,6 +3,7 @@ import { convexQuery } from '@convex-dev/react-query'
 import { queryOptions, useQueries, useQueryClient, useSuspenseQuery } from '@tanstack/react-query'
 import type { PaginatedQueryArgs, PaginatedQueryItem, PaginatedQueryReference } from 'convex/react'
 import type { PaginationResult } from 'convex/server'
+import { useNearEnd } from './use-near-end'
 
 /** What fills the screen, and no more. The same for every list, and for as long as the page is open. */
 const FIRST_PAGE = Math.max(20, Math.ceil(screen.height / 56))
@@ -37,9 +38,6 @@ export const firstPageQuery = <Query extends PaginatedQueryReference>(
   query: Query,
   args: PaginatedQueryArgs<Query>,
 ) => pageQuery(query, args, null)
-
-/** How far ahead of the end the next page is asked for. */
-const AHEAD = '400px'
 
 /** Where the pages after the first began, by list, to come back to a list as it was left. */
 const left = new Map<string, string[]>()
@@ -101,21 +99,7 @@ export function useInfiniteScroll<Query extends PaginatedQueryReference>(
 
   // Watching afresh for every page reports at once whether the end is still near, as it is after a
   // page of which nothing is shown.
-  const end = React.useRef<HTMLDivElement>(null)
-  const onNear = React.useEffectEvent(loadMore)
-  React.useEffect(() => {
-    if (next === null || !end.current) return
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry!.isIntersecting) return
-        observer.disconnect()
-        onNear()
-      },
-      { rootMargin: `${AHEAD} 0px` },
-    )
-    observer.observe(end.current)
-    return () => observer.disconnect()
-  }, [id, next])
+  const end = useNearEnd(next === null ? undefined : loadMore, `${id} ${next}`)
 
   return {
     items: pages.flatMap((page) => page.page),

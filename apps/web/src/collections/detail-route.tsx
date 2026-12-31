@@ -15,6 +15,7 @@ import { ListEnd } from '@/components/list-end'
 import { useInfiniteScroll } from '@/lib/use-infinite-scroll'
 import { firstSavesQuery, SavesList } from '@/saves'
 import { PageHeader } from '@/shell'
+import { ShareButton } from '@/shared'
 import { useDescribeCollectionMutation } from './api/mutations'
 import { CollectionMenu } from './components/collection-menu'
 import { CollectionName } from './components/collection-name'
@@ -64,6 +65,7 @@ function CollectionPage() {
             Updates{news.unread > 0 ? ` · ${news.unread}` : ''}
           </Button>
         ) : null}
+        <ShareButton id={collection._id} name={collection.name} />
         <Hint label="Add links" keys="a">
           <Button onClick={() => setAdding(true)}>Add links</Button>
         </Hint>

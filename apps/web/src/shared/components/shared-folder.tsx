@@ -1,0 +1,64 @@
+import type { SharedFolder as Folder } from '@linkly/shared'
+import { Button } from '@linkly/ui/web/button'
+import { useSuspenseInfiniteQuery } from '@tanstack/react-query'
+import { notFound } from '@tanstack/react-router'
+import { EmptyState } from '@/components/empty-state'
+import { ListEnd } from '@/components/list-end'
+import { useNearEnd } from '@/lib/use-near-end'
+import { PageHeader } from '@/shell'
+import { sharedFolderQuery } from '../api/queries'
+import { copyWith } from '../lib/copy-with'
+import { copyForAgents } from '../lib/links'
+import { SharedLinks } from './shared-links'
+import { SharedMenu } from './shared-menu'
+
+/** Someone's folder as anyone with the link sees it: laid out like one's own, but read-only. */
+export function SharedFolder({ token }: { token: string }) {
+  const query = useSuspenseInfiniteQuery(sharedFolderQuery(token))
+  const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query
+  const folder = data.pages[0]
+  const canLoad = hasNextPage && !isFetchingNextPage && !isFetchNextPageError
+  const end = useNearEnd(canLoad ? () => void fetchNextPage() : undefined)
+  // It may stop being shared while someone is looking.
+  if (!folder) throw notFound()
+  const links = data.pages.flatMap((page) => page?.links ?? [])
+
+  return (
+    <>
+      <PageHeader title={folder.name} description={folder.description}>
+        <Button onClick={() => void copyWith(() => copyForAgents(token), 'Prompt copied')}>
+          Copy for agents
+        </Button>
+        <SharedMenu token={token} pages={folder.pages} />
+      </PageHeader>
+      <Byline folder={folder} />
+      {links.length === 0 ? (
+        <EmptyState title="Empty for now">Links show up here as they are added.</EmptyState>
+      ) : (
+        <SharedLinks links={links} />
+      )}
+      <ListEnd
+        ref={end}
+        loading={isFetchingNextPage}
+        onRetry={isFetchNextPageError ? () => void fetchNextPage() : undefined}
+      />
+    </>
+  )
+}
+
+function Byline({ folder: { owner, total } }: { folder: Folder }) {
+  return (
+    <p className="text-faint -mt-5 mb-6 flex items-center gap-1.5 text-[13px]">
+      {owner?.image ? (
+        <img
+          src={owner.image}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="size-5 rounded-full"
+        />
+      ) : null}
+      {owner ? `Shared by ${owner.name}` : 'Shared folder'} ·{' '}
+      {total === 1 ? '1 link' : `${total} links`}
+    </p>
+  )
+}
