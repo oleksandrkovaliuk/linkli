@@ -1,3 +1,4 @@
+import * as React from 'react'
 import type { SharedFolder as Folder } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query'
@@ -9,6 +10,9 @@ import { PageHeader } from '@/shell'
 import { sharedFolderQuery } from '../api/queries'
 import { copyWith } from '../lib/copy-with'
 import { copyForAgents } from '../lib/links'
+import { useVisitor } from '../lib/use-visitor'
+import { FollowButton } from './follow-button'
+import { followersLabel } from '../lib/followers'
 import { SharedLinks } from './shared-links'
 import { SharedMenu } from './shared-menu'
 
@@ -17,8 +21,17 @@ export function SharedFolder({ token }: { token: string }) {
   const query = useSuspenseInfiniteQuery(sharedFolderQuery(token))
   const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query
   const folder = data.pages[0]
+  const visitor = useVisitor(token)
   const canLoad = hasNextPage && !isFetchingNextPage && !isFetchNextPageError
   const end = useNearEnd(canLoad ? () => void fetchNextPage() : undefined)
+  const name = folder?.name
+  React.useEffect(() => {
+    if (!name) return
+    document.title = `${name} · Linkli`
+    return () => {
+      document.title = 'Linkli'
+    }
+  }, [name])
   // It may stop being shared while someone is looking.
   if (!folder) throw notFound()
   const links = data.pages.flatMap((page) => page?.links ?? [])
@@ -26,6 +39,7 @@ export function SharedFolder({ token }: { token: string }) {
   return (
     <>
       <PageHeader title={folder.name} description={folder.description}>
+        <FollowButton visitor={visitor} />
         <Button onClick={() => void copyWith(() => copyForAgents(token), 'Prompt copied')}>
           Copy for agents
         </Button>
@@ -35,7 +49,7 @@ export function SharedFolder({ token }: { token: string }) {
       {links.length === 0 ? (
         <EmptyState title="Empty for now">Links show up here as they are added.</EmptyState>
       ) : (
-        <SharedLinks links={links} />
+        <SharedLinks links={links} onSave={visitor.save} />
       )}
       <ListEnd
         ref={end}
@@ -46,7 +60,7 @@ export function SharedFolder({ token }: { token: string }) {
   )
 }
 
-function Byline({ folder: { owner, total } }: { folder: Folder }) {
+function Byline({ folder: { owner, total, followers } }: { folder: Folder }) {
   return (
     <p className="text-faint -mt-5 mb-6 flex items-center gap-1.5 text-[13px]">
       {owner?.image ? (
@@ -59,6 +73,7 @@ function Byline({ folder: { owner, total } }: { folder: Folder }) {
       ) : null}
       {owner ? `Shared by ${owner.name}` : 'Shared folder'} ·{' '}
       {total === 1 ? '1 link' : `${total} links`}
+      {followers > 0 ? ` · ${followersLabel(followers)}` : null}
     </p>
   )
 }

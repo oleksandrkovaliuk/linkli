@@ -7,6 +7,8 @@ export type SharedFolder = {
   description?: string
   /** Who shares it, or null when they'd rather not say. */
   owner: { name: string; image?: string } | null
+  /** How many follow it. Never who. */
+  followers: number
   links: SharedLink[]
   /** Links in all, and which page of them these are. */
   total: number

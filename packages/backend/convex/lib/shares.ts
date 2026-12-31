@@ -1,9 +1,12 @@
 import { isPersonalLink, isPrivateAddress, SHARED_PAGE_SIZE } from '@linkly/shared'
 import type { SharedFolder } from '@linkly/shared'
+import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { storedPreview } from './pages'
 
+/** Beyond it nobody counts. */
+const COUNTED_FOLLOWERS = 1000
 const TOKEN_LENGTH = 22
 const TOKEN_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 
@@ -26,7 +29,47 @@ export function shareOf(ctx: QueryCtx, collectionId: Id<'collections'>) {
 
 export async function stopSharing(ctx: MutationCtx, collectionId: Id<'collections'>) {
   const share = await shareOf(ctx, collectionId)
-  if (share) await ctx.db.delete(share._id)
+  if (!share) return
+  await ctx.db.delete(share._id)
+  // Without the share they see nothing anyway; this only tidies up, and there may be many.
+  await ctx.scheduler.runAfter(0, internal.shares.dropFollowers, { shareId: share._id })
+}
+
+export function shareWith(ctx: QueryCtx, token: string) {
+  return ctx.db
+    .query('shares')
+    .withIndex('by_token', (q) => q.eq('token', token))
+    .unique()
+}
+
+export async function followersOf(ctx: QueryCtx, shareId: Id<'shares'>) {
+  const follows = await ctx.db
+    .query('folder_follows')
+    .withIndex('by_share', (q) => q.eq('share_id', shareId))
+    .take(COUNTED_FOLLOWERS)
+  return follows.length
+}
+
+export const followOfShare = (ctx: QueryCtx, userId: Id<'users'>, shareId: Id<'shares'>) =>
+  ctx.db
+    .query('folder_follows')
+    .withIndex('by_user_share', (q) => q.eq('user_id', userId).eq('share_id', shareId))
+    .unique()
+
+/** The folders someone follows, without those no longer shared. */
+export async function followedBy(ctx: QueryCtx, userId: Id<'users'>) {
+  const follows = await ctx.db
+    .query('folder_follows')
+    .withIndex('by_user_share', (q) => q.eq('user_id', userId))
+    .collect()
+  const folders = await Promise.all(
+    follows.map(async (follow) => {
+      const share = await ctx.db.get(follow.share_id)
+      const collection = share && (await ctx.db.get(share.collection_id))
+      return share && collection ? [{ follow, share, collection }] : []
+    }),
+  )
+  return folders.flat()
 }
 
 const CLERK_IMAGES = 'https://img.clerk.com/'
@@ -42,7 +85,10 @@ function ownPicture(url: string | null): string | undefined {
   }
 }
 
-function ownerOf(user: Doc<'users'> | null): SharedFolder['owner'] {
+/** Who shares it, unless they'd rather not say. */
+export async function ownerOf(ctx: QueryCtx, share: Doc<'shares'>): Promise<SharedFolder['owner']> {
+  if (share.anonymous) return null
+  const user = await ctx.db.get(share.user_id)
   const name = user?.first_name || user?.name?.split(' ')[0]
   return user && name ? { name, image: ownPicture(user.image_url) } : null
 }
@@ -53,10 +99,7 @@ export async function readShared(
   token: string,
   page: number,
 ): Promise<SharedFolder | null> {
-  const share = await ctx.db
-    .query('shares')
-    .withIndex('by_token', (q) => q.eq('token', token))
-    .unique()
+  const share = await shareWith(ctx, token)
   const collection = share && (await ctx.db.get(share.collection_id))
   if (!share || !collection) return null
 
@@ -89,7 +132,8 @@ export async function readShared(
   return {
     name: collection.name,
     description: collection.description,
-    owner: share.anonymous ? null : ownerOf(await ctx.db.get(share.user_id)),
+    owner: await ownerOf(ctx, share),
+    followers: await followersOf(ctx, share._id),
     links: await Promise.all(links),
     total: shareable.length,
     page,

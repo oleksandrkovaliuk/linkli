@@ -18,6 +18,7 @@ import { Route as savesRouteRouteImport } from './saves/route'
 import { Route as sharedRouteRouteImport } from './shared/route'
 import { Route as authRoutesSignInRouteImport } from './auth/routes/sign-in'
 import { Route as collectionsDetailRouteRouteImport } from './collections/detail-route'
+import { Route as sharedFollowedRouteRouteImport } from './shared/followed-route'
 
 const shellRoutesAppRoute = shellRoutesAppRouteImport.update({
   id: '/_app',
@@ -63,6 +64,11 @@ const collectionsDetailRouteRoute = collectionsDetailRouteRouteImport.update({
   path: '/folders/$collectionId',
   getParentRoute: () => shellRoutesAppRoute,
 } as any)
+const sharedFollowedRouteRoute = sharedFollowedRouteRouteImport.update({
+  id: '/following/$token',
+  path: '/following/$token',
+  getParentRoute: () => shellRoutesAppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof updatesRouteRoute
@@ -73,6 +79,7 @@ export interface FileRoutesByFullPath {
   '/s/$token': typeof sharedRouteRoute
   '/sign-in/$': typeof authRoutesSignInRoute
   '/folders/$collectionId': typeof collectionsDetailRouteRoute
+  '/following/$token': typeof sharedFollowedRouteRoute
 }
 export interface FileRoutesByTo {
   '/sso-callback': typeof authRoutesSsoCallbackRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/s/$token': typeof sharedRouteRoute
   '/sign-in/$': typeof authRoutesSignInRoute
   '/folders/$collectionId': typeof collectionsDetailRouteRoute
+  '/following/$token': typeof sharedFollowedRouteRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/s/$token': typeof sharedRouteRoute
   '/sign-in/$': typeof authRoutesSignInRoute
   '/_app/folders/$collectionId': typeof collectionsDetailRouteRoute
+  '/_app/following/$token': typeof sharedFollowedRouteRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/s/$token'
     | '/sign-in/$'
     | '/folders/$collectionId'
+    | '/following/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sso-callback'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/s/$token'
     | '/sign-in/$'
     | '/folders/$collectionId'
+    | '/following/$token'
   id:
     | '__root__'
     | '/_app'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/s/$token'
     | '/sign-in/$'
     | '/_app/folders/$collectionId'
+    | '/_app/following/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -202,6 +214,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof collectionsDetailRouteRouteImport
       parentRoute: typeof shellRoutesAppRoute
     }
+    '/_app/following/$token': {
+      id: '/_app/following/$token'
+      path: '/following/$token'
+      fullPath: '/following/$token'
+      preLoaderRoute: typeof sharedFollowedRouteRouteImport
+      parentRoute: typeof shellRoutesAppRoute
+    }
   }
 }
 
@@ -211,6 +230,7 @@ interface shellRoutesAppRouteChildren {
   sourcesRouteRoute: typeof sourcesRouteRoute
   savesRouteRoute: typeof savesRouteRoute
   collectionsDetailRouteRoute: typeof collectionsDetailRouteRoute
+  sharedFollowedRouteRoute: typeof sharedFollowedRouteRoute
 }
 
 const shellRoutesAppRouteChildren: shellRoutesAppRouteChildren = {
@@ -219,6 +239,7 @@ const shellRoutesAppRouteChildren: shellRoutesAppRouteChildren = {
   sourcesRouteRoute: sourcesRouteRoute,
   savesRouteRoute: savesRouteRoute,
   collectionsDetailRouteRoute: collectionsDetailRouteRoute,
+  sharedFollowedRouteRoute: sharedFollowedRouteRoute,
 }
 
 const shellRoutesAppRouteWithChildren = shellRoutesAppRoute._addFileChildren(

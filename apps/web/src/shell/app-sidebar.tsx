@@ -13,6 +13,7 @@ import {
   DeleteCollectionDialog,
   type DeleteTarget,
 } from '@/collections'
+import { followedFoldersQuery } from '@/shared'
 import { StickMark } from '@/stick'
 import { AccountMenu } from './account-menu'
 import { NAV, navItemClass } from './nav'
@@ -27,6 +28,7 @@ export function AppSidebar() {
     '/later': unreadSaves.data,
   }
   const collections = useQuery(convexQuery(api.collections.list, {}))
+  const followed = useQuery(followedFoldersQuery())
   const navigate = useNavigate()
   const openId = useParams({ strict: false }).collectionId
   const [editingId, setEditingId] = React.useState<Id<'collections'> | null>(null)
@@ -106,6 +108,19 @@ export function AppSidebar() {
                 className="absolute top-1/2 right-1 size-6 -translate-y-1/2 opacity-0 group-hover/item:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:hidden"
               />
             </div>
+          ))}
+        </nav>
+      ) : null}
+      {followed.data && followed.data.length > 0 ? (
+        <nav
+          className="-mx-1.5 -my-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1.5 py-1"
+          aria-label="From others"
+        >
+          <p className="text-faint px-2.5 pb-1 text-xs font-medium">From others</p>
+          {followed.data.map(({ token, name }) => (
+            <Link key={token} to="/following/$token" params={{ token }} className={navItemClass}>
+              <span className="min-w-0 truncate">{name}</span>
+            </Link>
           ))}
         </nav>
       ) : null}

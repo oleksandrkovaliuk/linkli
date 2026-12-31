@@ -19,6 +19,7 @@ import {
   useTurnOnSharingMutation,
 } from '../api/mutations'
 import { copyWith } from '../lib/copy-with'
+import { followersLabel } from '../lib/followers'
 import { copyForAgents, copyLink, sharedLink } from '../lib/links'
 
 type Share = NonNullable<FunctionReturnType<typeof api.shares.get>>
@@ -62,7 +63,7 @@ export function ShareDialog({ id, name, share, open, onOpenChange }: ShareDialog
 }
 
 function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) {
-  const { token, anonymous, withheld } = share
+  const { token, anonymous, withheld, followers } = share
   const anonymousMutation = useSetAnonymousMutation()
   const resetMutation = useResetLinkMutation()
 
@@ -93,6 +94,12 @@ function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) 
         <p className="text-muted-foreground text-[13px]">
           {withheld === 1 ? '1 link is' : `${withheld} links are`} left out: opening{' '}
           {withheld === 1 ? 'it' : 'them'} could let someone into an account or a private network.
+        </p>
+      ) : null}
+      {followers > 0 ? (
+        <p className="text-muted-foreground text-[13px]">
+          {followersLabel(followers)}. Turning it off or resetting the link removes{' '}
+          {followers === 1 ? 'them' : 'them all'}.
         </p>
       ) : null}
       <div className="flex items-center justify-between gap-2">

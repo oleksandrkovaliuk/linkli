@@ -138,6 +138,17 @@ export default defineSchema({
     .index('by_collection', ['collection_id'])
     .index('by_user', ['user_id']),
 
+  /** Who follows which shared folder. Turning the link off ends them all. */
+  folder_follows: defineTable({
+    user_id: v.id('users'),
+    share_id: v.id('shares'),
+    /** What was added after this is new to them. */
+    seen_at: v.number(),
+    created_at: v.number(),
+  })
+    .index('by_user_share', ['user_id', 'share_id'])
+    .index('by_share', ['share_id']),
+
   saves: defineTable({
     user_id: v.id('users'),
     url: v.string(),

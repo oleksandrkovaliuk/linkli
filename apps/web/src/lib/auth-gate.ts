@@ -79,6 +79,14 @@ async function checkSession(queryClient: QueryClient, path: string) {
   checked = true
 }
 
+/** For pages that are open to anyone: whether this visitor is signed in, with all set for them to act. */
+export async function openSession(queryClient: QueryClient): Promise<boolean> {
+  if (!sessionStamp()) return false
+  if (!(await getToken().catch(() => null)) || !(await waitForConvexAuth())) return false
+  await ensureUser(queryClient)
+  return true
+}
+
 /** The app is already showing the last visit's copy: if the session is gone, start over without it. */
 async function checkBehindCopy(queryClient: QueryClient, path: string) {
   const { queryKey } = convexQuery(api.users.me, {})

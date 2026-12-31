@@ -17,7 +17,7 @@ const CLERK_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
 /** Drops the query and the secret part of a shared folder's link, so they never reach the statistics. */
 function withoutSecrets<T extends { url: string; route?: string | null }>(event: T): T {
-  const url = event.url.split(/[?#]/)[0]!.replace(/\/s\/.*/, '/s')
+  const url = event.url.split(/[?#]/)[0]!.replace(/\/(s|following)\/.*/, '/$1')
   return { ...event, url }
 }
 

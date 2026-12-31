@@ -110,6 +110,10 @@ export const eraseRest = internalMutation({
       .query('shares')
       .withIndex('by_user', (q) => q.eq('user_id', userId))
       .take(100)
+    const follows = await ctx.db
+      .query('folder_follows')
+      .withIndex('by_user_share', (q) => q.eq('user_id', userId))
+      .take(100)
     // Up to 1 MB each.
     const undos = await ctx.db
       .query('undos')
@@ -119,9 +123,20 @@ export const eraseRest = internalMutation({
       .query('browser_checks')
       .withIndex('by_user_month', (q) => q.eq('user_id', userId))
       .take(100)
-    const rows = [...shares, ...saves, ...sources, ...posts, ...collections, ...undos, ...checks]
+    const rows = [
+      ...shares,
+      ...follows,
+      ...saves,
+      ...sources,
+      ...posts,
+      ...collections,
+      ...undos,
+      ...checks,
+    ]
     if (rows.length === 0) return
     for (const row of rows) await ctx.db.delete(row._id)
+    for (const { _id } of shares)
+      await ctx.scheduler.runAfter(0, internal.shares.dropFollowers, { shareId: _id })
     for (const { _id } of sources)
       await ctx.scheduler.runAfter(0, internal.crawler.forget, { sourceId: _id })
     await ctx.scheduler.runAfter(0, internal.users.eraseRest, { userId })

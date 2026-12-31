@@ -7,6 +7,7 @@ const LINK = 'https://linkli.tech/s/abc'
 const folder = (over: Partial<SharedFolder> = {}): SharedFolder => ({
   name: 'Design',
   owner: null,
+  followers: 0,
   links: [
     {
       _id: '1',
