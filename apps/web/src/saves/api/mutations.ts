@@ -45,6 +45,13 @@ export function useSetSavesReadMutation() {
   return useMutation({ mutationFn: fn, meta: { errorMessage: "Couldn't update" } })
 }
 
+export function useSetNoteMutation() {
+  const fn = useConvexMutation(api.saves.setNote).withOptimisticUpdate((store, { id, note }) =>
+    patchLists(store, [id], (s) => ({ ...s, note: note.trim() || undefined })),
+  )
+  return useMutation({ mutationFn: fn, meta: { errorMessage: "Couldn't save the note" } })
+}
+
 export function useSnoozeSavesMutation() {
   const fn = useConvexMutation(api.saves.snooze).withOptimisticUpdate((store, { ids }) =>
     patchLists(store, ids, () => null),

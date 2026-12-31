@@ -1,7 +1,13 @@
 import * as React from 'react'
 import type { api } from '@linkly/backend/api'
 import { LIMITS, shortAgo, type Follow } from '@linkly/shared'
-import { Clock01Icon, Delete02Icon, RssIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import {
+  Clock01Icon,
+  Delete02Icon,
+  Note01Icon,
+  RssIcon,
+  Tick02Icon,
+} from '@hugeicons/core-free-icons'
 import type { FunctionReturnType } from 'convex/server'
 import { createMenuController } from '@linkly/ui/web/menu'
 import { createHoverCardController } from '@linkly/ui/web/hover-card'
@@ -9,6 +15,7 @@ import { PagePreview, PageThumbnail } from '@/components/preview'
 import { SiteLine } from '@/components/site-line'
 import type { Page } from '@/lib/previews'
 import { pageTitle } from '@/lib/titles'
+import { WordsDialog } from '@/components/words-dialog'
 import { ItemMenu } from '@/components/item-menu'
 import { ItemRow } from '@/components/item-row'
 import { RowList } from '@/components/row-list'
@@ -19,6 +26,7 @@ import { useListKeys } from '@/lib/list-keys'
 import {
   useMoveSavesMutation,
   useRemoveSavesMutation,
+  useSetNoteMutation,
   useSetSavesReadMutation,
   useSnoozeSavesMutation,
   useFollowSavesMutation,
@@ -54,6 +62,8 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
   const moveMutation = useMoveSavesMutation()
   const followMutation = useFollowSavesMutation()
   const unfollowMutation = useUnfollowSavesMutation()
+  const noteMutation = useSetNoteMutation()
+  const [noting, setNoting] = React.useState<Save | null>(null)
   const [followMenu] = React.useState(() => createMenuController())
   const [choosingId, setChoosingId] = React.useState<string | null>(null)
 
@@ -84,6 +94,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
           }),
     onSave: openMenu,
     onFollow,
+    onNote: setNoting,
     onSnooze: openMenu,
     onRemove: (items) => removeMutation.mutate({ ids: items.map((s) => s._id) }),
   })
@@ -104,6 +115,11 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
             Mark read
           </DockAction>
         )}
+        {list.selected.size === 1 && list.targets[0] ? (
+          <DockAction shortcut="N" onClick={() => setNoting(list.targets[0]!)}>
+            Note
+          </DockAction>
+        ) : null}
         <DockAction
           shortcut="#"
           onClick={() => {
@@ -138,6 +154,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
                       </span>
                     </>
                   ) : null}
+                  {save.note ? ` · ${save.note}` : null}
                 </SiteLine>
               }
               time={shortAgo(save.created_at)}
@@ -168,6 +185,12 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
                     onClick={() => onFollow(save)}
                   />
                   <RowAction
+                    icon={Note01Icon}
+                    label={save.note ? 'Edit note' : 'Add a note'}
+                    keys="n"
+                    onClick={() => setNoting(save)}
+                  />
+                  <RowAction
                     icon={Clock01Icon}
                     label="Snooze or move"
                     keys="b"
@@ -187,6 +210,16 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
         </RowList>
       </RowHints>
       <PagePreview controller={preview} />
+      <WordsDialog
+        open={noting !== null}
+        title={noting?.note ? 'Edit note' : 'Add a note'}
+        description={noting ? pageTitle(noting) : ''}
+        label="Note"
+        words={noting?.note}
+        placeholder="Why you saved it, or what to look at"
+        onSave={(note) => noting && noteMutation.mutate({ id: noting._id, note })}
+        onClose={() => setNoting(null)}
+      />
       <FollowMenu
         controller={followMenu}
         save={saves.find((save) => save._id === choosingId)}

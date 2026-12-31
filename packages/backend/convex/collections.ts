@@ -1,5 +1,6 @@
 import { ConvexError, v } from 'convex/values'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
+import { ownWords } from './lib/limits'
 import { storedPreview } from './lib/pages'
 
 export const list = authedQuery({
@@ -54,6 +55,15 @@ export const rename = undoableMutation({
   handler: async (ctx, { id, name }) => {
     assertOwner(await ctx.db.get(id), ctx.user._id)
     await ctx.db.patch(id, { name: name.trim() })
+  },
+})
+
+export const describe = undoableMutation({
+  undo: () => 'edited description',
+  args: { id: v.id('collections'), description: v.string() },
+  handler: async (ctx, { id, description }) => {
+    assertOwner(await ctx.db.get(id), ctx.user._id)
+    await ctx.db.patch(id, { description: ownWords(description) })
   },
 })
 

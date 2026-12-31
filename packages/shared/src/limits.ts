@@ -4,4 +4,6 @@ export const LIMITS = {
   following: 50,
   /** Pages opened in a browser, each month. */
   browserChecks: 30,
+  /** Characters in a folder's description, or in a note on a link. */
+  noteLength: 500,
 }

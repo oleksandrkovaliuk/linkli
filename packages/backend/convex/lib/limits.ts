@@ -41,6 +41,14 @@ export async function assertRoomToFollow(ctx: QueryCtx, userId: Id<'users'>, add
     )
 }
 
+/** Someone's own words, ready to store. Undefined when there are none left. */
+export function ownWords(text: string): string | undefined {
+  const words = text.trim()
+  if (words.length > LIMITS.noteLength)
+    throw tooMany(`That’s ${words.length} characters, and ${LIMITS.noteLength} is the most`)
+  return words || undefined
+}
+
 export async function assertRoomToSave(ctx: QueryCtx, userId: Id<'users'>, adding: number) {
   const saves = await ctx.db
     .query('saves')

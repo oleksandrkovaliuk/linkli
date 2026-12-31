@@ -114,6 +114,11 @@ function Card({
         <p className="text-muted-foreground line-clamp-2 min-h-[2lh] text-[13px] leading-snug">
           {data?.description ?? (isPending ? '' : hostOf(page.url))}
         </p>
+        {page.note ? (
+          <p className="mt-1.5 line-clamp-4 border-t pt-2.5 text-[13px] leading-snug whitespace-pre-line">
+            {page.note}
+          </p>
+        ) : null}
       </div>
     </>
   )

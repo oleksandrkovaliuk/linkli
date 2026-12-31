@@ -119,6 +119,8 @@ export default defineSchema({
   collections: defineTable({
     user_id: v.id('users'),
     name: v.string(),
+    /** What the folder is for, in its owner's words. */
+    description: v.optional(v.string()),
     created_at: v.number(),
   }).index('by_user', ['user_id']),
 
@@ -135,6 +137,8 @@ export default defineSchema({
     follow: v.optional(follow),
     /** Why the last try to follow it came to nothing. */
     follow_failed: v.optional(followFailure),
+    /** Why they kept it, in their words. */
+    note: v.optional(v.string()),
     read_at: v.optional(v.number()),
     snoozed_until: v.optional(v.number()),
     /** When a recap last brought it up. */

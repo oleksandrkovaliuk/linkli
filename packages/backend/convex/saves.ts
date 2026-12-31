@@ -13,7 +13,7 @@ import {
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { articleTitle, pageTitle } from './lib/feed'
 import { detectSource, fetchPage, followSource, isFollowedBy, sameSource } from './lib/follow'
-import { assertRoomToSave } from './lib/limits'
+import { assertRoomToSave, ownWords } from './lib/limits'
 import { storedPreview } from './lib/pages'
 import { releaseSource, stopFollowing } from './lib/undo'
 import { follow, followFailure, sourceKind } from './schema'
@@ -192,6 +192,15 @@ export const setRead = undoableMutation({
       if (!!save.read_at !== read)
         await ctx.db.patch(id, { read_at: read ? Date.now() : undefined })
     }
+  },
+})
+
+export const setNote = undoableMutation({
+  undo: () => 'edited note',
+  args: { id: v.id('saves'), note: v.string() },
+  handler: async (ctx, { id, note }) => {
+    assertOwner(await ctx.db.get(id), ctx.user._id)
+    await ctx.db.patch(id, { note: ownWords(note) })
   },
 })
 

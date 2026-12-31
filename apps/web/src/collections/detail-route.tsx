@@ -8,12 +8,14 @@ import { Button } from '@linkly/ui/web/button'
 import { Hint } from '@/components/hint'
 import { useHotkeys } from '@/lib/hotkeys'
 import { AddLinksDialog } from './components/add-links-dialog'
+import { WordsDialog } from '@/components/words-dialog'
 import { EmptyState } from '@/components/empty-state'
 import { Loading, SampleRows } from '@/components/loading'
 import { ListEnd } from '@/components/list-end'
 import { useInfiniteScroll } from '@/lib/use-infinite-scroll'
 import { firstSavesQuery, SavesList } from '@/saves'
 import { PageHeader } from '@/shell'
+import { useDescribeCollectionMutation } from './api/mutations'
 import { CollectionMenu } from './components/collection-menu'
 import { CollectionName } from './components/collection-name'
 import { DeleteCollectionDialog, type DeleteTarget } from './components/delete-collection-dialog'
@@ -35,6 +37,8 @@ function CollectionPage() {
   const { data: collections } = useSuspenseQuery(collectionsQuery())
   const { data: news } = useQuery(collectionNewsQuery(collectionId))
   const [editing, setEditing] = React.useState(false)
+  const describeMutation = useDescribeCollectionMutation()
+  const [describing, setDescribing] = React.useState(false)
   const [deleting, setDeleting] = React.useState<DeleteTarget | null>(null)
   const [adding, setAdding] = React.useState(false)
   const collection = collections.find((c) => c._id === collectionId)
@@ -53,6 +57,7 @@ function CollectionPage() {
             onEditingChange={setEditing}
           />
         }
+        description={collection.description}
       >
         {news ? (
           <Button variant="ghost" render={<Link to="/" search={{ collection: collectionId }} />}>
@@ -65,6 +70,7 @@ function CollectionPage() {
         <CollectionMenu
           name={collection.name}
           onRename={() => setEditing(true)}
+          onDescribe={() => setDescribing(true)}
           onDelete={() =>
             setDeleting({ id: collection._id, name: collection.name, count: collection.count })
           }
@@ -75,6 +81,16 @@ function CollectionPage() {
         collectionName={collection.name}
         open={adding}
         onOpenChange={setAdding}
+      />
+      <WordsDialog
+        open={describing}
+        title="Folder description"
+        description={collection.name}
+        label="Description"
+        words={collection.description}
+        placeholder="What it’s for, and what belongs in it"
+        onSave={(description) => describeMutation.mutate({ id: collection._id, description })}
+        onClose={() => setDescribing(false)}
       />
       <DeleteCollectionDialog
         target={deleting}

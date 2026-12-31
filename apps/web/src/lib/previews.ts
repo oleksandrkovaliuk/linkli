@@ -12,6 +12,8 @@ export type Page = {
   title: string
   /** For an update about a changed page. Shown in place of what the page says about itself. */
   change?: Doc<'posts'>['change']
+  /** What its owner wrote about it. */
+  note?: string
   /** Comes with the list when anyone has looked at the page before; null when nobody has. */
   preview: Stored | null
 }
