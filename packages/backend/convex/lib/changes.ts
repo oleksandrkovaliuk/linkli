@@ -47,37 +47,72 @@ function byCanonical(lines: string[]) {
 const newest = (counts: Record<string, number>) =>
   Object.fromEntries(Object.entries(counts).slice(-MAX_REMEMBERED))
 
-/** `settling` is for the second look, minutes after the first: whatever moves that soon moves by itself. */
-export function compare(
-  before: string[],
-  after: string[],
-  memory: Memory,
-  settling = false,
-): Change & { memory: Memory } {
+/** The lines of two versions of a page, told apart by what doesn't move on its own. */
+function difference(before: string[], after: string[]) {
   const was = byCanonical(before)
   const is = byCanonical(after)
   const came = [...is.keys()].filter((key) => !was.has(key))
   const went = [...was.keys()].filter((key) => !is.has(key))
+  return { was, is, came, went }
+}
 
-  const gone = { ...memory.gone }
-  const streaks: Record<string, number> = {}
-  const shapes = new Set([...came, ...went].map(shapeOf).filter((shape) => shape.includes('#')))
-  for (const [shape, count] of Object.entries(memory.streaks))
-    if (count >= STREAK && !shapes.has(shape)) streaks[shape] = count
-  for (const shape of shapes) streaks[shape] = settling ? STREAK : (memory.streaks[shape] ?? 0) + 1
+/** A shape that has proved restless is remembered. Any other has to change again now to count on. */
+function nextStreaks(
+  streaks: Memory['streaks'],
+  moved: string[],
+  countOf: (shape: string) => number,
+): Memory['streaks'] {
+  const shapes = new Set(moved.map(shapeOf).filter((shape) => shape.includes('#')))
+  const restless = Object.entries(streaks).filter(
+    ([shape, count]) => count >= STREAK && !shapes.has(shape),
+  )
+  return Object.fromEntries([...restless, ...[...shapes].map((shape) => [shape, countOf(shape)])])
+}
 
-  const restless = (key: string) =>
-    (gone[key] ?? 0) >= FLIPS || (streaks[shapeOf(key)] ?? 0) >= STREAK
-  const added = settling ? [] : came.filter((key) => !restless(key)).map((key) => is.get(key)!)
-  const removed = settling ? [] : went.filter((key) => !restless(key)).map((key) => was.get(key)!)
-
-  for (const key of settling ? [...came, ...went] : went) {
-    const times = settling ? FLIPS : (gone[key] ?? 0) + 1
+function nextGone(
+  gone: Memory['gone'],
+  keys: string[],
+  countOf: (key: string) => number,
+): Memory['gone'] {
+  const next = { ...gone }
+  for (const key of keys) {
     // Put back at the end, so that what is forgotten first is what has been still the longest.
-    delete gone[key]
-    gone[key] = times
+    delete next[key]
+    next[key] = countOf(key)
   }
-  return { added, removed, memory: { gone: newest(gone), streaks: newest(streaks) } }
+  return next
+}
+
+/** What is news in the page since last time, and what that taught us about it. */
+export function compare(
+  before: string[],
+  after: string[],
+  memory: Memory,
+): Change & { memory: Memory } {
+  const { was, is, came, went } = difference(before, after)
+  const streaks = nextStreaks(
+    memory.streaks,
+    [...came, ...went],
+    (shape) => (memory.streaks[shape] ?? 0) + 1,
+  )
+  const isNews = (key: string) =>
+    (memory.gone[key] ?? 0) < FLIPS && (streaks[shapeOf(key)] ?? 0) < STREAK
+  const gone = nextGone(memory.gone, went, (key) => (memory.gone[key] ?? 0) + 1)
+  return {
+    added: came.filter(isNews).map((key) => is.get(key)!),
+    removed: went.filter(isNews).map((key) => was.get(key)!),
+    memory: { gone: newest(gone), streaks: newest(streaks) },
+  }
+}
+
+/** For the second look, minutes after the first: whatever moves that soon moves by itself. */
+export function learn(before: string[], after: string[], memory: Memory): Memory {
+  const { came, went } = difference(before, after)
+  const moved = [...came, ...went]
+  return {
+    gone: newest(nextGone(memory.gone, moved, () => FLIPS)),
+    streaks: newest(nextStreaks(memory.streaks, moved, () => STREAK)),
+  }
 }
 
 const MAX_LINES = 12

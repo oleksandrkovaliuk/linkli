@@ -12,7 +12,11 @@ const LEAST = 0.04 // of these:
 const MOST = 7_000_000 // pixels drawn per frame, at first
 const AJAR = 95 // degrees: open, with the door still in view on the left
 const FLIGHT = 0.4 // seconds the paper is in the air
-const FAR = Math.hypot(7, 1.75) // from you to the toilet
+// Where you stand, seen from the toilet. The shader has the same numbers.
+const AWAY = 7
+const ABOVE = 1.75
+const FAR = Math.hypot(AWAY, ABOVE)
+const SPIN = 15 // radians a second the paper turns
 const EYE = 5.9 // where the glass is that it hits
 const ROLL: Vec = [0.92, 0.86, -0.52] // where the paper hangs
 
@@ -57,7 +61,7 @@ export class Caught {
   private state: 'open' | 'closing' | 'shut' | 'opening' = 'open'
   private swing = 0
   private mouse = { x: 0, y: 0 }
-  private thrown = 0 // 0 on its hook, 1 in hand, 2 in the air
+  private paperIs: 'hanging' | 'held' | 'flying' | 'landed' = 'hanging'
   private sizes: ResizeObserver
   private take: Take
 
@@ -137,7 +141,7 @@ export class Caught {
         this.step(Math.min(left, 1 / 240))
       if (++this.frames === 4) this.stage.style.zIndex = ''
       this.hang()
-      if (this.thrown === 2) this.onfly(this.seen())
+      if (this.paperIs === 'flying') this.onfly(this.seen())
       if (this.state !== 'shut') this.draw()
       if (
         this.state !== 'shut' ||
@@ -178,7 +182,7 @@ export class Caught {
     ]
     this.s = pose()
     this.s.back.x = 1
-    this.thrown = 0
+    this.paperIs = 'hanging'
     this.clock = this.next = 0
     this.take = visits[this.visits++ % visits.length]!()
     this.state = 'opening'
@@ -317,7 +321,7 @@ export class Caught {
         [0.3, () => this.flick()],
         ...this.stare(noticed, 1),
         [1.2, () => this.aim({ holdR: 0, rx: 0.86, ry: 0.86, rz: -0.36, tilt: -0.1, gx: 0.6 })],
-        [1.5, () => (this.thrown = 1)],
+        [1.5, () => (this.paperIs = 'held')],
         // Winds up, all the way back,
         [
           1.52,
@@ -333,7 +337,7 @@ export class Caught {
             this.aim({ rx: 0.3, ry: 0.8, rz: 0.75, yaw: -0.3, tilt: 0.2, x: -0.06, y: 0.05 })
           },
         ],
-        [2.06, () => (this.thrown = 2)],
+        [2.06, () => (this.paperIs = 'flying')],
         [2.06 + FLIGHT, () => this.hit()],
         [2.6, () => this.aim({ yaw: 0, tilt: 0, x: 0, y: 0, cross: 0.3, cheek: 0.6 })],
         [2.65, () => this.lap()],
@@ -344,7 +348,7 @@ export class Caught {
     }
   }
   private hit() {
-    this.thrown = 3
+    this.paperIs = 'landed'
     this.onhit()
   }
   /** Something funny on the phone, until it looks up. */
@@ -391,7 +395,7 @@ export class Caught {
     for (; this.next < cues.length && cues[this.next]![0] <= this.clock; this.next++)
       cues[this.next]![1]()
     // Once it knows, it keeps an eye on your cursor.
-    if (this.clock > noticed + 0.13 && this.thrown !== 1)
+    if (this.clock > noticed + 0.13 && this.paperIs !== 'held')
       this.aim({ gx: this.mouse.x * 0.8, gy: 0.15 - this.mouse.y * 0.6 })
     for (const spring of Object.values(this.s)) spring.step(dt)
     this.fly(dt)
@@ -420,25 +424,26 @@ export class Caught {
   private spin = 0
   private fly(dt: number) {
     const { s } = this
-    if (this.thrown === 0) {
+    if (this.paperIs === 'hanging') {
       this.roll = [...ROLL]
       this.spin = 0
-    } else if (this.thrown === 1) {
+    } else if (this.paperIs === 'held') {
       this.roll = [s.rx.x, s.ry.x + 0.09, s.rz.x + 0.03]
       // Aimed between your eyes.
-      const eye = 0.66 + 0.15 * (this.tall() - 0.9) + (1.75 * EYE) / 7
+      const eye = this.lookHeight() + (ABOVE * EYE) / AWAY
       this.rollV = [
         -this.roll[0] / FLIGHT,
         (eye - this.roll[1]) / FLIGHT,
         (EYE - this.roll[2]) / FLIGHT,
       ]
-    } else if (this.thrown === 2) {
-      this.spin += dt * 15
+    } else if (this.paperIs === 'flying') {
+      this.spin += dt * SPIN
       for (let i = 0; i < 3; i++) this.roll[i]! += this.rollV[i]! * dt
     } else this.roll = [0, -9, 0] // on the glass now
     // The loose end trails behind, and catches up as the roll lands.
-    const air = this.spin / 15
-    const loose = this.thrown === 2 ? Math.min(0.24, air * 0.8, Math.max(0, FLIGHT - air)) : 0
+    const air = this.spin / SPIN
+    const loose =
+      this.paperIs === 'flying' ? Math.min(0.24, air * 0.8, Math.max(0, FLIGHT - air)) : 0
     this.tail = [
       this.roll[0] - this.rollV[0] * loose,
       this.roll[1] - this.rollV[1] * loose - loose * 0.5,
@@ -450,15 +455,15 @@ export class Caught {
   private seen(): Flight {
     const { clientHeight } = this.stage
     const [x, y, z] = this.roll
-    const dy = y - (0.66 + 0.15 * (this.tall() - 0.9)) - 1.75
-    const dz = z - 7
-    const depth = (-1.75 * dy - 7 * dz) / FAR
+    const dy = y - this.lookHeight() - ABOVE
+    const dz = z - AWAY
+    const depth = (-ABOVE * dy - AWAY * dz) / FAR
     const metre = (clientHeight * FAR) / (2 * this.tall() * depth)
     return {
       x: x * metre,
-      y: ((-7 * dy + 1.75 * dz) / FAR) * metre,
+      y: ((-AWAY * dy + ABOVE * dz) / FAR) * metre,
       width: 0.2 * metre,
-      done: Math.min(1, this.spin / 15 / FLIGHT),
+      done: Math.min(1, this.spin / SPIN / FLIGHT),
     }
   }
 
@@ -498,6 +503,10 @@ export class Caught {
   /** Half of what you see at the toilet, in metres. */
   private tall() {
     return Math.max(0.9, (0.74 * this.stage.clientHeight) / this.stage.clientWidth)
+  }
+  /** How high you look at the room. */
+  private lookHeight() {
+    return 0.66 + 0.15 * (this.tall() - 0.9)
   }
   private wide() {
     return (this.tall() * this.stage.clientWidth) / this.stage.clientHeight
@@ -565,7 +574,7 @@ export class Caught {
     ])
     // Generous: it only has to hold everything.
     gl.uniform1f(this.at.get('span')!, 0.95 + Math.max(0, Math.hypot(foot[0], foot[2]) - 0.6))
-    gl.uniform1f(this.at.get('front')!, this.thrown === 2 ? 6.6 : 2.5)
+    gl.uniform1f(this.at.get('front')!, this.paperIs === 'flying' ? 6.6 : 2.5)
     vec('a2', foot)
     vec('a3', [foot[0] + 0.04 - 0.17 * out, foot[1] + 0.12 * out, foot[2] + 0.13 * (1 - out)])
     vec('b0', hip(1))
@@ -632,7 +641,10 @@ export class Caught {
     vec('paper', this.roll)
     vec('tail', this.tail)
     gl.uniform1f(this.at.get('spin')!, this.spin)
-    gl.uniform1f(this.at.get('flown')!, this.thrown > 1 ? 1 : 0)
+    gl.uniform1f(
+      this.at.get('flown')!,
+      this.paperIs === 'flying' || this.paperIs === 'landed' ? 1 : 0,
+    )
     gl.uniform1f(this.at.get('flash')!, Math.max(0, s.flash.x))
     gl.uniform1f(this.at.get('live')!, s.flip.x > 0.05 ? 1 : 0)
     gl.uniform1f(this.at.get('big')!, big)

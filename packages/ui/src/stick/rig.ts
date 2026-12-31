@@ -172,6 +172,7 @@ const TRICKS: Record<TrickName, Trick> = {
   double: { v: 510, air: 'ball', flip: -2 },
 }
 const PATIENCE = 5
+const COMBO_MS = 700 // a jump this soon after landing is one more in a row
 const GRUDGE = 5000 // ms before a hover can win it round
 const BORED = 12_000 // ms the cursor has to lie still before it goes about its own business
 const ROAMING_GLANCE = 1500 // the same, while it is busy moving about
@@ -929,7 +930,7 @@ export class Stick {
       return
     }
     if (REDUCED.matches || !['idle', 'jumping', 'drowsy'].includes(this.state)) return
-    this.combo = performance.now() - this.landedAt < 700 ? this.combo + 1 : 1
+    this.combo = performance.now() - this.landedAt < COMBO_MS ? this.combo + 1 : 1
     if (this.combo > PATIENCE) return this.sulk()
     this.enter('jumping')
     this.windup = true
@@ -937,23 +938,23 @@ export class Stick {
     this.after(this.p.y < 0.6 ? 40 : 165, () => {
       this.trick = this.pick()
       this.windup = false
-      this.pushing = true
-      this.launch = TRICKS[this.trick].v * (this.g === SMALL ? 0.8 : 1)
-      this.v.y = 0
-      this.drive = (this.launch / this.g.stand) ** 2 / (2 * Math.max(0.2, LEAVES - this.p.y))
-      this.pose({ y: LEAVES, squash: 1.08, toe: 56, gy: -0.8, tilt: 0 })
+      this.pushOff(TRICKS[this.trick].v * (this.g === SMALL ? 0.8 : 1))
     })
+  }
+  /** Straightens its legs just hard enough to leave the ground at v. */
+  private pushOff(v: number) {
+    this.pushing = true
+    this.launch = v
+    this.v.y = 0
+    this.drive = (v / this.g.stand) ** 2 / (2 * Math.max(0.2, LEAVES - this.p.y))
+    this.pose({ y: LEAVES, squash: 1.08, toe: 56, gy: -0.8, tilt: 0 })
   }
   /** For a rider: crouches, pushes off at v and hands over the moment the toes leave the ground. */
   leap(v: number, gx: number, crouch: number, onleave: (heel: number) => void) {
     this.pose('crouch', { gx, gy: -0.5 })
     this.after(crouch, () => {
       this.onleave = onleave
-      this.pushing = true
-      this.launch = v
-      this.v.y = 0
-      this.drive = (v / this.g.stand) ** 2 / (2 * Math.max(0.2, LEAVES - this.p.y))
-      this.pose({ y: LEAVES, squash: 1.08, toe: 56, gy: -0.8, tilt: 0 })
+      this.pushOff(v)
     })
   }
   /** For a rider: touched down at v. The body keeps falling and the legs catch it. */
@@ -1402,84 +1403,91 @@ export class Stick {
     })
   }
   private rollDot(dt: number) {
-    const o = this.dot!,
-      g = this.g,
-      lean = Math.tan((this.p.tilt * Math.PI) / 180)
-    const dx = o.x - 60 - this.wx - g.H * lean,
-      reach = g.top + DOT + 1.5
-    const off = clamp(Math.abs(dx) - (g.W / 2 - g.top), 0, reach * 0.99),
+    const o = this.dot!
+    if (o.gone) return this.fadeDot(o, dt)
+    if (o.mode === 'fall') return this.dropDot(o, dt)
+    if (o.mode === 'roll') return this.rollOffHead(o, dt)
+    this.bounceDot(o, dt)
+  }
+  /** Where the dot is over the head, and how high it lies there. */
+  private underDot(o: Dot) {
+    const g = this.g,
+      lean = Math.tan((this.p.tilt * Math.PI) / 180),
+      dx = o.x - 60 - this.wx - g.H * lean,
+      reach = g.top + DOT + 1.5,
+      off = clamp(Math.abs(dx) - (g.W / 2 - g.top), 0, reach * 0.99),
       drop = Math.sqrt(reach ** 2 - off ** 2),
-      slope = off / drop + lean
-    const roof = headY(g, this.p, this.air) - g.H * this.p.squash + g.top - drop + dx * lean
-    if (o.gone) {
-      o.vy += GRAVITY * dt
-      o.x += o.vx * dt
-      o.y += o.vy * dt
-      o.a -= dt * 1.9
-      if (o.a <= 0) this.dot = null
+      top = headY(g, this.p, this.air) - g.H * this.p.squash + g.top
+    return { lean, dx, reach, off, slope: off / drop + lean, top, roof: top - drop + dx * lean }
+  }
+  private flyDot(o: Dot, dt: number) {
+    o.vy += GRAVITY * dt
+    o.x += o.vx * dt
+    o.y += o.vy * dt
+  }
+  private fadeDot(o: Dot, dt: number) {
+    this.flyDot(o, dt)
+    o.a -= dt * 1.9
+    if (o.a <= 0) this.dot = null
+  }
+  private dropDot(o: Dot, dt: number) {
+    const { roof } = this.underDot(o)
+    o.vy += GRAVITY * dt
+    o.y += o.vy * dt
+    if (o.y < roof || o.vy <= 0) return
+    o.y = roof
+    o.hits = (o.hits ?? 0) + 1
+    if (o.hits > 1) {
+      o.mode = 'roll'
+      o.vx = 24
+      this.pose({ tilt: 7, gx: 0.6 })
       return
     }
-    if (o.mode === 'fall') {
-      o.vy += GRAVITY * dt
-      o.y += o.vy * dt
-      if (o.y >= roof && o.vy > 0) {
-        o.y = roof
-        o.hits = (o.hits ?? 0) + 1
-        if (o.hits === 1) {
-          // bonk
-          this.v.y -= 6
-          this.v.squash -= 2.4
-          o.vy *= -0.36
-          this.pose({ open: 0.15, gy: -0.3 })
-          this.script([170, () => this.pose({ open: 1.1, gy: -1 })])
-        } else {
-          o.mode = 'roll'
-          o.vx = 24
-          this.pose({ tilt: 7, gx: 0.6 })
-        }
-      }
-    } else if (o.mode === 'roll') {
-      o.vx = Math.min(80, o.vx + ((600 * slope) / (1 + slope * slope) + 10) * dt)
-      o.x += o.vx * dt
-      o.y = roof
-      this.to.gx = clamp(dx / 30, 0, 1)
-      if (off > reach * 0.78) {
-        o.mode = 'free'
-        o.vy = 90
-        o.vx = 40
-        this.pose({ tilt: 4, gx: 1, gy: 0.9 })
-      }
-    } else {
-      o.vy += GRAVITY * dt
-      o.x += o.vx * dt
-      o.y += o.vy * dt
-      // Slides down the side of the head, not through it.
-      const top = headY(g, this.p, this.air) - g.H * this.p.squash + g.top,
-        near = o.x - 60 - this.wx - g.H * lean * 0.5
-      if (
-        o.vy > 0 &&
-        o.y < headY(g, this.p, this.air) + DOT / 2 &&
-        Math.abs(near) < g.W / 2 + DOT
-      ) {
-        const up = Math.max(0, top - o.y),
-          wall = g.W / 2 - g.top + Math.sqrt(Math.max(0, reach ** 2 - up ** 2)),
-          dir = near < 0 ? -1 : 1
-        if (Math.abs(near) < wall) o.x += dir * (wall - Math.abs(near))
-      }
-      if (o.y >= o.rest) {
-        o.y = o.rest
-        o.vy = o.vy > 70 ? -o.vy * 0.48 : 0
-        if (!o.vy) o.vx *= Math.exp(-12 * dt)
-        else o.vx *= 0.3
-      }
-      if (o.y === o.rest && Math.abs(o.vx) < 3) {
-        o.vx = 0
-        o.still = true
-        const f = o.onrest ?? (() => this.wonder())
-        o.onrest = null
-        f()
-      }
+    // bonk
+    this.v.y -= 6
+    this.v.squash -= 2.4
+    o.vy *= -0.36
+    this.pose({ open: 0.15, gy: -0.3 })
+    this.script([170, () => this.pose({ open: 1.1, gy: -1 })])
+  }
+  private rollOffHead(o: Dot, dt: number) {
+    const { dx, reach, off, slope, roof } = this.underDot(o)
+    o.vx = Math.min(80, o.vx + ((600 * slope) / (1 + slope * slope) + 10) * dt)
+    o.x += o.vx * dt
+    o.y = roof
+    this.to.gx = clamp(dx / 30, 0, 1)
+    if (off <= reach * 0.78) return
+    o.mode = 'free'
+    o.vy = 90
+    o.vx = 40
+    this.pose({ tilt: 4, gx: 1, gy: 0.9 })
+  }
+  private bounceDot(o: Dot, dt: number) {
+    this.flyDot(o, dt)
+    this.keepOutOfHead(o)
+    if (o.y >= o.rest) {
+      o.y = o.rest
+      o.vy = o.vy > 70 ? -o.vy * 0.48 : 0
+      o.vx *= o.vy ? 0.3 : Math.exp(-12 * dt)
     }
+    if (o.y !== o.rest || Math.abs(o.vx) >= 3) return
+    o.vx = 0
+    o.still = true
+    const onrest = o.onrest ?? (() => this.wonder())
+    o.onrest = null
+    onrest()
+  }
+  /** Slides down the side of the head, not through it. */
+  private keepOutOfHead(o: Dot) {
+    const { lean, reach, top } = this.underDot(o),
+      g = this.g,
+      near = o.x - 60 - this.wx - g.H * lean * 0.5,
+      isBeside = o.y < headY(g, this.p, this.air) + DOT / 2 && Math.abs(near) < g.W / 2 + DOT
+    if (o.vy <= 0 || !isBeside) return
+    const up = Math.max(0, top - o.y),
+      wall = g.W / 2 - g.top + Math.sqrt(Math.max(0, reach ** 2 - up ** 2)),
+      dir = near < 0 ? -1 : 1
+    if (Math.abs(near) < wall) o.x += dir * (wall - Math.abs(near))
   }
   /** What is that? Looks, blinks, and keeps an eye on it. */
   private wonder() {
@@ -1585,7 +1593,7 @@ export class Stick {
       if (!this.flight && !this.pushing && !this.windup) {
         this.timers.forEach(clearTimeout)
         this.timers.clear()
-        this.landedAt = performance.now() - this.landedAt < 700 ? 1e15 : -1e9
+        this.landedAt = performance.now() - this.landedAt < COMBO_MS ? 1e15 : -1e9
         this.pose('crouch', { mad: this.landedAt > 0 ? this.temper() : 0 })
       }
     })
@@ -1613,4 +1621,11 @@ export class Stick {
     })
     this.seen.observe(this.svg)
   }
+}
+
+/** Only Stick itself takes the pointer, and poking it must not take the focus from the card it is on. */
+export function pokeable(svg: SVGSVGElement, rig: Stick, signal: AbortSignal) {
+  svg.style.pointerEvents = 'none'
+  Object.assign(rig.el.all.style, { pointerEvents: 'auto', cursor: 'pointer' })
+  svg.addEventListener('mousedown', (e) => e.preventDefault(), { signal })
 }

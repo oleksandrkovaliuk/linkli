@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { compare, EMPTY_MEMORY, excerpt, type Memory } from './changes'
+import { compare, EMPTY_MEMORY, excerpt, learn, type Memory } from './changes'
 
 /** Looks at one version of a page after another, the way the crawler does. */
 function watch(...versions: string[][]) {
@@ -52,10 +52,9 @@ describe('compare', () => {
     expect(seen[3]).toEqual({ added: ['A new paragraph'], removed: [] })
   })
 
-  it('learns from the second look without reporting it', () => {
-    const first = compare(['Quote A', 'Text'], ['Quote B', 'Text'], EMPTY_MEMORY, true)
-    expect(first).toMatchObject(NOTHING)
-    expect(compare(['Quote B', 'Text'], ['Quote A', 'Text, edited'], first.memory)).toMatchObject({
+  it('leaves out what the second look learned', () => {
+    const memory = learn(['Quote A', 'Text'], ['Quote B', 'Text'], EMPTY_MEMORY)
+    expect(compare(['Quote B', 'Text'], ['Quote A', 'Text, edited'], memory)).toMatchObject({
       added: ['Text, edited'],
       removed: ['Text'],
     })

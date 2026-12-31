@@ -9,7 +9,7 @@ import {
   type ActionCtx,
   type MutationCtx,
 } from './_generated/server'
-import { compare, EMPTY_MEMORY, excerpt, type Memory } from './lib/changes'
+import { type Change, compare, EMPTY_MEMORY, excerpt, learn, type Memory } from './lib/changes'
 import {
   articleTitle,
   isChallenge,
@@ -39,6 +39,13 @@ const MAX_FRESH = 30
 const MAX_ADDRESSES = 50_000
 const MAX_TITLES = 10
 const MAX_TEXT = 250_000
+/** A browser has to find this many times the text to be worth its price at every check. */
+const WORTH_RENDERING = 2
+/** A page this long that comes back this many times shorter was not read right. */
+const LONG_PAGE = 10 * THIN
+const MOSTLY_MISSING = 10
+/** Turned away, which a browser may not be. */
+const SHUT_STATUSES = [401, 403, 429, 503]
 
 const entry = v.object({
   guid: v.string(),
@@ -137,12 +144,17 @@ export const check = internalAction({
   },
 })
 
-/** Null when the site says nothing is new since last time. */
-async function open(source: Doc<'sources'>, conditional: boolean) {
+/** Headers that let the site answer that nothing is new since last time. */
+function sinceLastTime(source: Doc<'sources'>) {
   const headers: Record<string, string> = {}
-  if (conditional && source.etag) headers['if-none-match'] = source.etag
-  if (conditional && source.last_modified) headers['if-modified-since'] = source.last_modified
-  const { response } = await openUrl(source.watch_url, { headers })
+  if (source.etag) headers['if-none-match'] = source.etag
+  if (source.last_modified) headers['if-modified-since'] = source.last_modified
+  return headers
+}
+
+/** Null when the site says nothing is new. */
+async function open(url: string, headers: Record<string, string> = {}) {
+  const { response } = await openUrl(url, { headers })
   if (response.status === 304) return null
   return {
     status: response.status,
@@ -152,15 +164,17 @@ async function open(source: Doc<'sources'>, conditional: boolean) {
     lastModified: response.headers.get('last-modified') ?? undefined,
   }
 }
+type Opened = NonNullable<Awaited<ReturnType<typeof open>>>
+
+const latestFirst = (a: { publishedAt?: number }, b: { publishedAt?: number }) =>
+  (b.publishedAt ?? 0) - (a.publishedAt ?? 0)
 
 async function readFeed(_ctx: ActionCtx, source: Doc<'sources'>): Promise<Outcome> {
-  const page = await open(source, true)
+  const page = await open(source.watch_url, sinceLastTime(source))
   if (!page) return { entries: [] }
   if (!page.ok) throw new Error(`HTTP ${page.status}`)
   const { etag, lastModified } = page
-  const entries = parseFeed(page.body, source.watch_url)
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    .slice(0, MAX_ENTRIES)
+  const entries = parseFeed(page.body, source.watch_url).sort(latestFirst).slice(0, MAX_ENTRIES)
   const contentHash = await sha256(entries.map((e) => e.guid).join('\n'))
   return {
     entries: contentHash === source.content_hash ? [] : entries,
@@ -177,47 +191,49 @@ async function readSitemap(
   source: Doc<'sources'>,
   snapshot: Snapshot,
 ): Promise<Outcome> {
-  const page = await open(source, !!snapshot)
+  const page = await open(source.watch_url, snapshot ? sinceLastTime(source) : {})
   if (!page) return { entries: [] }
   if (!page.ok) throw new Error(`HTTP ${page.status}`)
-  const index = /<sitemapindex\b/i.test(page.body)
-  const bodies = index
-    ? await Promise.all(
-        parseSitemapIndex(page.body).map((url) =>
-          fetchPage(url).then((child) => {
-            // Without it, its pages would look new once it is back.
-            if (!child) throw new Error(`Couldn't open ${url}`)
-            return child.body
-          }),
-        ),
-      )
-    : [page.body]
-  const all = bodies
-    .flatMap(parseSitemap)
-    .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-    .slice(0, MAX_ADDRESSES)
+  const isIndex = /<sitemapindex\b/i.test(page.body)
+  const bodies = isIndex ? await openSitemaps(parseSitemapIndex(page.body)) : [page.body]
+  const all = bodies.flatMap(parseSitemap).sort(latestFirst).slice(0, MAX_ADDRESSES)
   if (all.length === 0) throw new Error('The sitemap is empty')
 
   const known = new Set(snapshot?.text.split('\n'))
   const hashes = all.map((e) => shortHash(e.url))
   const section = underAddress(all, source.url)
-  const unseen = section.filter((e) => !known.has(shortHash(e.url)))
-  const entries: Entry[] = snapshot
-    ? unseen.length > MAX_FRESH
-      ? []
-      : await withTitles(unseen)
-    : // Without dates there is no telling which are the latest.
-      section.filter((e) => e.publishedAt !== undefined).slice(0, MAX_FRESH)
   return {
-    entries,
+    entries: snapshot ? await unseenIn(section, known) : latestOf(section),
     // An index can stay the same while the sitemaps it points to change.
-    ...(index ? {} : { etag: page.etag, lastModified: page.lastModified }),
+    ...(isIndex ? {} : { etag: page.etag, lastModified: page.lastModified }),
     // Addresses that left are kept, so that none is new twice.
     snapshot: {
       text: [...new Set([...hashes, ...known])].slice(0, MAX_ADDRESSES).join('\n'),
       settled: true,
     },
   }
+}
+
+function openSitemaps(urls: string[]): Promise<string[]> {
+  return Promise.all(
+    urls.map(async (url) => {
+      const page = await fetchPage(url)
+      // Without it, its pages would look new once it is back.
+      if (!page) throw new Error(`Couldn't open ${url}`)
+      return page.body
+    }),
+  )
+}
+
+/** Without dates there is no telling which are the latest. */
+function latestOf(entries: Entry[]): Entry[] {
+  return entries.filter((e) => e.publishedAt !== undefined).slice(0, MAX_FRESH)
+}
+
+async function unseenIn(entries: Entry[], known: Set<string>): Promise<Entry[]> {
+  const unseen = entries.filter((e) => !known.has(shortHash(e.url)))
+  if (unseen.length > MAX_FRESH) return []
+  return withTitles(unseen)
 }
 
 async function withTitles(entries: Entry[]): Promise<Entry[]> {
@@ -230,64 +246,101 @@ async function withTitles(entries: Entry[]): Promise<Entry[]> {
   return [...titled, ...entries.slice(MAX_TITLES)]
 }
 
+/** A page's text, and whether it takes a browser to get it: undefined while that isn't known. */
+type Reading = { html?: string; lines: string[]; rendered?: boolean }
+
 async function readPage(
   ctx: ActionCtx,
   source: Doc<'sources'>,
   snapshot: Snapshot,
 ): Promise<Outcome> {
-  const page = source.rendered ? undefined : await open(source, !!snapshot?.settled)
+  const page = source.rendered
+    ? undefined
+    : await open(source.watch_url, snapshot?.settled ? sinceLastTime(source) : {})
   if (page === null) return { entries: [] }
 
-  let html = page?.ok && !isChallenge(page.body) ? page.body : undefined
-  let lines = html === undefined ? [] : visibleLines(html)
-  const shut =
-    page !== undefined &&
-    ([401, 403, 429, 503].includes(page.status) || (page.ok && html === undefined))
-  if (page && !page.ok && !shut) throw new Error(`HTTP ${page.status}`)
-
-  let rendered = source.rendered
-  const undecided = rendered === undefined && size(lines) < THIN
-  if (rendered || shut || undecided) {
-    const opened = canRender() ? await render(ctx, source) : null
-    const better = opened ? visibleLines(opened) : []
-    if (opened && (rendered || shut || size(better) > 2 * size(lines))) {
-      html = opened
-      lines = better
-      rendered = true
-    } else if (undecided && opened) rendered = false
-  } else rendered = false
-
-  if (shut && html === undefined) throw new Error(`HTTP ${page.status}`)
+  const { html, lines, rendered } = await readLines(ctx, source, page)
   if (html === undefined || lines.length === 0) throw new Error('The page came back empty')
 
-  const before = snapshot?.text.split('\n')
-  // Reading it another way finds other text, which is no change to the page.
-  const comparable = before && !!source.rendered === !!rendered
-  if (comparable && size(before) > 10 * THIN && size(lines) < size(before) / 10)
-    throw new Error('Most of the page was missing')
-
   const text = clip(lines)
-  const memory = snapshot?.memory ? (JSON.parse(snapshot.memory) as Memory) : EMPTY_MEMORY
-  const result = comparable
-    ? compare(before, text.split('\n'), memory, !snapshot?.settled)
-    : { added: [], removed: [], memory }
-  const changed = result.added.length + result.removed.length > 0
+  // Reading it another way finds other text, which is no change to the page.
+  const isComparable = !!snapshot && !!source.rendered === !!rendered
+  if (isComparable) assertWhole(lines, snapshot.text.split('\n'))
+  const { memory, ...found } = isComparable
+    ? compareWith(snapshot, text)
+    : { added: [], removed: [], memory: memoryOf(snapshot) }
+  const hasChanged = found.added.length + found.removed.length > 0
   return {
-    entries: changed
-      ? [
-          {
-            // The same text can come back later and be news again.
-            guid: `${source.watch_url}#${Date.now()}`,
-            url: source.watch_url,
-            title: pageTitle(html) ?? source.title,
-            change: excerpt(result),
-          },
-        ]
-      : [],
+    entries: hasChanged ? [changeEntry(source, html, found)] : [],
     etag: page?.etag,
     lastModified: page?.lastModified,
     rendered,
-    snapshot: { text, memory: JSON.stringify(result.memory), settled: !!comparable },
+    snapshot: { text, memory: JSON.stringify(memory), settled: isComparable },
+  }
+}
+
+/** `page` is undefined for one that is only ever read in a browser. */
+async function readLines(
+  ctx: ActionCtx,
+  source: Doc<'sources'>,
+  page: Opened | undefined,
+): Promise<Reading> {
+  const html = page?.ok && !isChallenge(page.body) ? page.body : undefined
+  const plain: Reading = { html, lines: html === undefined ? [] : visibleLines(html) }
+  if (!page) return readInBrowser(ctx, source, plain)
+
+  const isShut = SHUT_STATUSES.includes(page.status) || (page.ok && html === undefined)
+  if (!page.ok && !isShut) throw new Error(`HTTP ${page.status}`)
+  if (isShut) {
+    const reading = await readInBrowser(ctx, source, plain)
+    if (reading.html === undefined) throw new Error(`HTTP ${page.status}`)
+    return reading
+  }
+
+  const isUndecided = source.rendered === undefined && size(plain.lines) < THIN
+  if (!isUndecided) return { ...plain, rendered: false }
+  const reading = await readInBrowser(ctx, source, plain)
+  if (!reading.rendered) return plain
+  const isWorthIt = size(reading.lines) > WORTH_RENDERING * size(plain.lines)
+  return isWorthIt ? reading : { ...plain, rendered: false }
+}
+
+/** Gives back what it was given when there is no browser to read it in. */
+async function readInBrowser(
+  ctx: ActionCtx,
+  source: Doc<'sources'>,
+  plain: Reading,
+): Promise<Reading> {
+  const html = canRender() ? await render(ctx, source) : ''
+  if (!html) return { ...plain, rendered: source.rendered }
+  return { html, lines: visibleLines(html), rendered: true }
+}
+
+function assertWhole(lines: string[], before: string[]) {
+  const wasLong = size(before) > LONG_PAGE
+  if (wasLong && size(lines) < size(before) / MOSTLY_MISSING)
+    throw new Error('Most of the page was missing')
+}
+
+function memoryOf(snapshot: Snapshot): Memory {
+  return snapshot?.memory ? (JSON.parse(snapshot.memory) as Memory) : EMPTY_MEMORY
+}
+
+function compareWith(snapshot: NonNullable<Snapshot>, text: string): Change & { memory: Memory } {
+  const before = snapshot.text.split('\n')
+  const after = text.split('\n')
+  const memory = memoryOf(snapshot)
+  if (snapshot.settled) return compare(before, after, memory)
+  return { added: [], removed: [], memory: learn(before, after, memory) }
+}
+
+function changeEntry(source: Doc<'sources'>, html: string, found: Change): Entry {
+  return {
+    // The same text can come back later and be news again.
+    guid: `${source.watch_url}#${Date.now()}`,
+    url: source.watch_url,
+    title: pageTitle(html) ?? source.title,
+    change: excerpt(found),
   }
 }
 
@@ -333,7 +386,7 @@ export const fail = internalMutation({
 })
 
 /** What a site had before it was followed is there to look at, but only the latest is news. */
-async function isFirstRun(ctx: MutationCtx, source: Doc<'sources'>) {
+async function isFirstCheck(ctx: MutationCtx, source: Doc<'sources'>) {
   if (source.kind === 'page') return false
   const before = await (
     source.kind === 'sitemap'
@@ -356,67 +409,83 @@ async function keepSnapshot(
   else await ctx.db.insert('snapshots', { source_id: source._id, ...snapshot })
 }
 
+async function isKnown(ctx: MutationCtx, source: Doc<'sources'>, found: Entry) {
+  const seen = await ctx.db
+    .query('posts')
+    .withIndex('by_source_guid', (q) => q.eq('source_id', source._id).eq('guid', found.guid))
+    .unique()
+  if (seen) return true
+  if (source.kind === 'page') return false
+  // The same post can arrive through the feed and the sitemap: keep the first one.
+  const known = await ctx.db
+    .query('posts')
+    .withIndex('by_user_url', (q) => q.eq('user_id', source.user_id).eq('url', found.url))
+    .first()
+  return !!known
+}
+
+async function addPosts(
+  ctx: MutationCtx,
+  source: Doc<'sources'>,
+  entries: Entry[],
+  { now, isFirstRun }: { now: number; isFirstRun: boolean },
+): Promise<Id<'posts'>[]> {
+  const isPage = source.kind === 'page'
+  // All from now, they are one row of Updates instead of one for each day the site ever wrote.
+  const isBatch = isFirstRun && entries.length >= BATCH_MIN
+  const added: Id<'posts'>[] = []
+  for (const found of entries) {
+    if (await isKnown(ctx, source, found)) continue
+    const publishedAt = isBatch ? undefined : found.publishedAt
+    // A millisecond apart keeps them in the site's own order.
+    const inOrder = now - added.length - 1
+    const id: Id<'posts'> = await ctx.db.insert('posts', {
+      user_id: source.user_id,
+      source_id: source._id,
+      guid: found.guid,
+      url: found.url,
+      title: found.title,
+      kind: isPage ? 'changed' : 'new',
+      change: found.change,
+      published_at: found.publishedAt,
+      discovered_at: now,
+      at: isPage ? now : (publishedAt ?? inOrder),
+      read_at: isFirstRun && added.length >= FIRST_RUN_NEW ? now : undefined,
+    })
+    added.push(id)
+  }
+  return added
+}
+
+async function markChecked(ctx: MutationCtx, source: Doc<'sources'>, result: Outcome, now: number) {
+  const rendered = result.rendered ?? source.rendered
+  const isSettling = result.snapshot?.settled === false
+  await ctx.db.patch(source._id, {
+    error_count: 0,
+    last_error: undefined,
+    paused_until: undefined,
+    paused_by: undefined,
+    last_checked_at: now,
+    next_check_at: isSettling ? now + SETTLE_MS : nextCheckAt({ ...source, rendered }, now, 0),
+    etag: result.etag ?? source.etag,
+    last_modified: result.lastModified ?? source.last_modified,
+    content_hash: result.contentHash ?? source.content_hash,
+    rendered,
+  })
+}
+
 export const record = internalMutation({
   args: { sourceId: v.id('sources'), result: outcome },
   handler: async (ctx, { sourceId, result }) => {
     const source = await ctx.db.get(sourceId)
     if (!source) return
     const now = Date.now()
-    const firstRun = await isFirstRun(ctx, source)
-    // All from now, they are one row of Updates instead of one for each day the site ever wrote.
-    const together = firstRun && result.entries.length >= BATCH_MIN
-    const fresh: Id<'posts'>[] = []
-    for (const found of result.entries) {
-      const seen = await ctx.db
-        .query('posts')
-        .withIndex('by_source_guid', (q) => q.eq('source_id', source._id).eq('guid', found.guid))
-        .unique()
-      if (seen) continue
-      // The same post can arrive through the feed and the sitemap: keep the first one.
-      if (source.kind !== 'page') {
-        const known = await ctx.db
-          .query('posts')
-          .withIndex('by_user_url', (q) => q.eq('user_id', source.user_id).eq('url', found.url))
-          .first()
-        if (known) continue
-      }
-      const id: Id<'posts'> = await ctx.db.insert('posts', {
-        user_id: source.user_id,
-        source_id: source._id,
-        guid: found.guid,
-        url: found.url,
-        title: found.title,
-        kind: source.kind === 'page' ? 'changed' : 'new',
-        change: found.change,
-        published_at: found.publishedAt,
-        discovered_at: now,
-        // A millisecond apart keeps them in the site's own order.
-        at:
-          source.kind === 'page'
-            ? now
-            : ((together ? undefined : found.publishedAt) ?? now - fresh.length - 1),
-        read_at: firstRun && fresh.length >= FIRST_RUN_NEW ? now : undefined,
-      })
-      fresh.push(id)
-    }
+    const isFirstRun = await isFirstCheck(ctx, source)
+    const postIds = await addPosts(ctx, source, result.entries, { now, isFirstRun })
     if (result.snapshot) await keepSnapshot(ctx, source, result.snapshot)
-    const rendered = result.rendered ?? source.rendered
-    await ctx.db.patch(source._id, {
-      error_count: 0,
-      last_error: undefined,
-      paused_until: undefined,
-      paused_by: undefined,
-      last_checked_at: now,
-      next_check_at:
-        result.snapshot?.settled === false
-          ? now + SETTLE_MS
-          : nextCheckAt({ ...source, rendered }, now, 0),
-      etag: result.etag ?? source.etag,
-      last_modified: result.lastModified ?? source.last_modified,
-      content_hash: result.contentHash ?? source.content_hash,
-      rendered,
-    })
-    if (source.alert && !source.muted && !firstRun && fresh.length > 0)
-      await ctx.scheduler.runAfter(0, internal.emails.alert, { sourceId, postIds: fresh })
+    await markChecked(ctx, source, result, now)
+    const isNews = postIds.length > 0 && !isFirstRun
+    if (source.alert && !source.muted && isNews)
+      await ctx.scheduler.runAfter(0, internal.emails.alert, { sourceId, postIds })
   },
 })

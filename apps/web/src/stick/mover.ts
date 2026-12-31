@@ -64,7 +64,7 @@ interface Toss extends Loose {
   a1: number
   leg?: 'tuck' | 'reach'
   /** Too fast for anything to catch it before it is out. */
-  past: boolean
+  missesShelves: boolean
   done: () => void
 }
 
@@ -378,9 +378,9 @@ export abstract class Mover {
       }
       const h = this.held!,
         dt = Math.max(1, e.timeStamp - down.at) / 1000,
-        mix = Math.min(1, dt * 25)
-      h.v[0] += ((hand[0] - h.hand[0]) / dt - h.v[0]) * mix
-      h.v[1] += ((hand[1] - h.hand[1]) / dt - h.v[1]) * mix
+        blend = Math.min(1, dt * 25)
+      h.v[0] += ((hand[0] - h.hand[0]) / dt - h.v[0]) * blend
+      h.v[1] += ((hand[1] - h.hand[1]) / dt - h.v[1]) * blend
       h.hand = hand
       down.at = e.timeStamp
     })
@@ -491,13 +491,14 @@ export abstract class Mover {
     // Thrown down hard, or let go of with its feet already below the page.
     const down = v[1] > THROWN || at[1] > bottom + M * 0.4
     const laps = this.laps(at, v)
-    const past = this.leaves && (down || this.flies({ at, v, laps }))
-    if (!past) at[1] = Math.min(at[1], bottom)
+    const missesShelves = this.leaves && (down || this.flies({ at, v, laps }))
+    if (!missesShelves) at[1] = Math.min(at[1], bottom)
     // Runs ahead once to learn when and where it comes down, so that it can be upright by then.
     const ghost: Loose = { at: [...at], v: [...v], laps }
     let T = 0,
       to: Shelf | undefined
-    while (!(to = this.fall(ghost, 1 / 240, past)) && !this.outside(ghost.at) && T < 8) T += 1 / 240
+    while (!(to = this.fall(ghost, 1 / 240, { missesShelves })) && !this.outside(ghost.at) && T < 8)
+      T += 1 / 240
     const turns = T > 0.5 ? clamp(Math.round((v[0] * T) / (620 * this.k)), -2, 2) : 0
     this.rig.pose('tuck')
     await new Promise<void>((done) => {
@@ -509,7 +510,7 @@ export abstract class Mover {
         T: Math.max(T, 1 / 240),
         a0: this.ang,
         a1: turns * 360,
-        past,
+        missesShelves,
         done,
       }
     })
@@ -539,12 +540,12 @@ export abstract class Mover {
     const ghost: Loose = { at: [...at], v: [...v], laps }
     while (ghost.v[1] < 0 || ghost.at[1] < this.floor().y) {
       if (this.outside(ghost.at)) return true
-      this.fall(ghost, 1 / 60, true)
+      this.fall(ghost, 1 / 60, { missesShelves: true })
     }
     return false
   }
   /** One step of a fall. Gives the shelf it lands on, if it does. */
-  private fall(b: Loose, dt: number, past = false) {
+  private fall(b: Loose, dt: number, { missesShelves }: { missesShelves: boolean }) {
     const M = MIDDLE * this.k,
       side = 34 * this.k,
       before = b.at[1] + M
@@ -560,7 +561,7 @@ export abstract class Mover {
       if (b.at[0] < -side) b.at[0] += this.width() + side * 2
       else if (b.at[0] > this.width() + side) b.at[0] -= this.width() + side * 2
     }
-    if (past || b.v[1] <= 0) return
+    if (missesShelves || b.v[1] <= 0) return
     const [x] = b.at,
       feet = b.at[1] + M,
       floor = this.floor()
@@ -575,7 +576,7 @@ export abstract class Mover {
   }
   private tumble(f: Toss, dt: number) {
     f.t += dt
-    const down = this.fall(f, dt, f.past) || this.outside(f.at),
+    const down = this.fall(f, dt, f) || this.outside(f.at),
       u = clamp(f.t / f.T, 0, 1),
       leg = u < 0.72 ? 'tuck' : 'reach'
     if (leg !== f.leg) {
