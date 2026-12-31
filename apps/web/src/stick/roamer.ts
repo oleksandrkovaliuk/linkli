@@ -8,6 +8,10 @@ const NS = 'http://www.w3.org/2000/svg'
 const MOUTH = 63 // in its own units, above the sole
 const FULL = 5 // tabs before it has to swallow hard
 const BURST = 8 // tabs before it bursts, if someone goes on feeding it
+const SPILLED = 6 // tabs that come back out when it does
+const BITS = 16 // pieces of it that fly off, the first few of them long: its legs
+const LONG_BITS = 4
+const ENOUGH = 3 // rounds of eating for someone who is not looking
 const SWELL = 0.75 // seconds it takes to
 const PILE = 20 // how much higher each tab lies on another one
 const REACH = 0.72 * LEAP + MOUTH // how high above its feet it catches one
@@ -601,13 +605,18 @@ export class Roamer extends Mover {
     })
   }
   /** Keeps its eyes on a tab until it is time to go: in so many seconds it will be down at y. */
-  private async until(t: Tab, secs: number, y: number, under = false) {
+  private async until(
+    t: Tab,
+    secs: number,
+    y: number,
+    { staysUnder = false }: { staysUnder?: boolean } = {},
+  ) {
     for (let i = 0; i < 200; i++) {
       if (t.mode !== 'fall' || this.typing() || this.poked) return false
       const p = this.ahead(t, secs)
       if (p.y >= y) return true
       const then = this.ahead(t, 20, y)
-      if (under && Math.abs(then.x - this.x) > 14 * this.k && then.at - secs > 0.35) {
+      if (staysUnder && Math.abs(then.x - this.x) > 14 * this.k && then.at - secs > 0.35) {
         if (!(await this.walkTo(then.x, 90))) return false
       } else {
         this.watch(t)
@@ -621,7 +630,7 @@ export class Roamer extends Mover {
   private async jump(t: Tab, { spot, x, y, rise }: Plan) {
     if (!(await this.go(spot, x))) return false
     const secs = 0.19 + PUSH + Math.sqrt((2 * rise) / (GRAVITY * this.k))
-    if (!(await this.until(t, secs, y, true))) return false
+    if (!(await this.until(t, secs, y, { staysUnder: true }))) return false
     const p = this.ahead(t, secs),
       high = clamp(spot.y - MOUTH * this.k - p.y, 20 * this.k, LEAP * 0.8 * this.k)
     await this.leap(this.on, this.x + clamp(p.x - this.x, -40, 40) * 2, high, { prey: t })
@@ -677,7 +686,7 @@ export class Roamer extends Mover {
   /** Gets right under it and lets it land on its head. */
   private async head(t: Tab, { spot, x }: Plan) {
     if (!(await this.go(spot, x))) return false
-    await this.until(t, 0, this.roof()[1] + 6 * this.k, true)
+    await this.until(t, 0, this.roof()[1] + 6 * this.k, { staysUnder: true })
     return t.mode === 'hat' && this.flick(t)
   }
   /** One has come down on its head: flicks it up and catches it coming down. */
@@ -797,8 +806,7 @@ export class Roamer extends Mover {
   }
   /** Everything it had eaten comes back out, and there is nothing left of it. */
   private pop() {
-    const [x, y] = this.mouth(),
-      { k } = this
+    const from = this.mouth()
     this.swell = null
     this.gone = true
     this.slip()
@@ -807,7 +815,17 @@ export class Roamer extends Mover {
       if (t.mode === 'hat') this.free(t)
       if (t.mode === 'caught' || t.wait > 0 || t.y < 0) this.bin(t)
     }
-    for (let i = 0; i < 6; i++) {
+    this.spillTabs(from)
+    this.scatterBits(from)
+    this.eaten = 0
+    this.wanted = null
+    this.svg.style.visibility = 'hidden'
+    this.rig.empty()
+    void this.another()
+  }
+  private spillTabs([x, y]: Point) {
+    const { k } = this
+    for (let i = 0; i < SPILLED; i++) {
       const t = this.addTab(0)
       Object.assign(t, { x, y, wait: 0, alpha: 1, angle: rand(-1.5, 1.5), fall: 1500, down: 0.01 })
       t.spin = rand(-14, 14)
@@ -815,11 +833,14 @@ export class Roamer extends Mover {
       t.vy = -rand(420, 900) * k
       this.show(t)
     }
-    for (let i = 0; i < 16; i++) {
+  }
+  private scatterBits([x, y]: Point) {
+    const { k } = this
+    for (let i = 0; i < BITS; i++) {
       const el = document.createElementNS(NS, 'rect'),
         w = rand(7, 22) * k,
-        h = i < 4 ? rand(28, 40) * k : w * rand(0.7, 1),
-        a = (i / 16) * Math.PI * 2 + rand(-0.2, 0.2),
+        h = i < LONG_BITS ? rand(28, 40) * k : w * rand(0.7, 1),
+        a = (i / BITS) * Math.PI * 2 + rand(-0.2, 0.2),
         v = rand(250, 720) * k
       for (const [name, value] of Object.entries({
         x: -w / 2,
@@ -843,11 +864,6 @@ export class Roamer extends Mover {
         left: rand(0.7, 1.2),
       })
     }
-    this.eaten = 0
-    this.wanted = null
-    this.svg.style.visibility = 'hidden'
-    this.rig.empty()
-    void this.another()
   }
   /** Good as new, from above. */
   private async another() {
@@ -994,14 +1010,7 @@ export class Roamer extends Mover {
         continue
       }
       if (this.cheering) {
-        this.cheering = false
-        this.rig.pose('tall', { happy: 1 })
-        await this.leap(this.on, this.x, 60 * this.k)
-        this.rig.pose('tall', { happy: 1 })
-        await this.leap(this.on, this.x, 90 * this.k)
-        this.rig.pose('tall', { happy: 1 })
-        await this.wait(1200)
-        await this.idle(500, this.called)
+        await this.celebrate()
         continue
       }
       if (this.poked) {
@@ -1020,10 +1029,10 @@ export class Roamer extends Mover {
         await this.idle(1500, this.called)
         continue
       }
-      if (this.rounds >= 3 && !this.wanted) {
+      if (this.rounds >= ENOUGH && !this.wanted) {
         await this.nap()
         continue
-      } // enough for someone who is not looking
+      }
       const hat = this.hat()
       if (hat) {
         if (this.inForm()) await this.go(this.stage.floor, this.x)
@@ -1035,6 +1044,16 @@ export class Roamer extends Mover {
       if (this.swell === null)
         await this.idle(Math.random() < 0.18 ? rand(900, 2600) : rand(60, 450), this.called)
     }
+  }
+  private async celebrate() {
+    this.cheering = false
+    for (const rise of [60, 90]) {
+      this.rig.pose('tall', { happy: 1 })
+      await this.leap(this.on, this.x, rise * this.k)
+    }
+    this.rig.pose('tall', { happy: 1 })
+    await this.wait(1200)
+    await this.idle(500, this.called)
   }
   private async nap() {
     if (this.inForm()) await this.go(this.stage.floor, this.x)

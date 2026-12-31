@@ -7,6 +7,7 @@ import { Kbd } from '@linkly/ui/web/kbd'
 import { browser } from 'wxt/browser'
 import { webUrl } from '@/lib/env'
 import type { CreateResult, ExtensionMessage, OverlayState, SaveResult } from '@/lib/messages'
+import { CollectionBox, NewBox } from './boxes'
 
 export type OverlayHandle = {
   /** The shortcut pressed again: save, or dismiss when there's nothing to save. */
@@ -23,8 +24,18 @@ type Phase = 'open' | 'saving' | 'saved' | 'reopening' | 'closing'
 /** Card ↔ pill size change; the content waits for it. */
 const MORPH_MS = 300
 
+/** A late web font can widen the pill's words after the shrink. */
+const FONT_MS = 100
+
 /** How long the saved pill stays before it fades. */
 const PILL_MS = 1000
+
+/** The pill slides off to the right, which takes longer than the card's fade. */
+const PILL_LEAVE_MS = 320
+const CARD_LEAVE_MS = 160
+
+/** As wide as the w-[352px] on the card and its content. */
+const CARD_WIDTH = 352
 
 /** On Linkli itself there is nothing to save, so Stick takes the card apart instead. */
 const AT_HOME = location.origin === new URL(webUrl).origin
@@ -34,13 +45,6 @@ const WRECK_AFTER_MS = 650
 const UNDO_KEYS = /Mac/.test(navigator.userAgent) ? '⌘Z' : 'Ctrl+Z'
 
 const READ_LATER = null
-export const EMPTY: OverlayState = {
-  signedIn: null,
-  collections: [],
-  collectionId: null,
-  shortcut: '',
-  closableCount: 0,
-}
 
 function send<T>(message: ExtensionMessage) {
   return browser.runtime.sendMessage(message) as Promise<T>
@@ -106,8 +110,7 @@ export function Overlay({
   const close = React.useCallback(() => {
     clearTimeout(idle.current)
     setPhase('closing')
-    // The pill slides off to the right, which takes longer than the card's fade.
-    closing.current = setTimeout(onClosed, pillRef.current ? 320 : 160)
+    closing.current = setTimeout(onClosed, pillRef.current ? PILL_LEAVE_MS : CARD_LEAVE_MS)
   }, [onClosed])
 
   React.useEffect(() => {
@@ -142,11 +145,15 @@ export function Overlay({
     idle.current = setTimeout(close, PILL_MS)
   }
 
-  // The pill is as wide as its words.
-  React.useLayoutEffect(() => {
-    const p = pill.current
-    if (p && pillRef.current) setBox({ width: p.offsetWidth, height: p.offsetHeight })
-  }, [result])
+  /** The pill is as wide as its words. */
+  function fitPill() {
+    const words = pill.current
+    if (words) setBox({ width: words.offsetWidth, height: words.offsetHeight })
+  }
+  const fitShownPill = React.useEffectEvent(() => {
+    if (pillRef.current) fitPill()
+  })
+  React.useLayoutEffect(() => fitShownPill(), [result])
 
   const say = React.useEffectEvent(tell)
   React.useEffect(() => {
@@ -199,56 +206,47 @@ export function Overlay({
     setResult(next)
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
-        const p = pill.current
-        if (p) setBox({ width: p.offsetWidth, height: p.offsetHeight })
+        fitPill()
         pillRef.current = true
         setPhase('saved')
-        // Measure again once the shrink is done: a late web font can widen the words.
         setTimeout(() => {
-          const q = pill.current
-          if (q && pillRef.current) setBox({ width: q.offsetWidth, height: q.offsetHeight })
-        }, MORPH_MS + 100)
+          if (pillRef.current) fitPill()
+        }, MORPH_MS + FONT_MS)
       }),
     )
     idle.current = setTimeout(close, PILL_MS)
+  }
+
+  /** Sends the save to the chosen or newly named collection, then shows how it went. */
+  async function saveWith(messageFor: (collectionId: string | null) => ExtensionMessage) {
+    setPhase('saving')
+    const collectionId = newName ? await create() : state.collectionId
+    if (collectionId === undefined) return setPhase('open')
+    const next = await send<SaveResult>(messageFor(collectionId))
+    if (next.ok) return next
+    setResult(next)
+    setPhase('open')
   }
 
   async function save() {
     if (phase !== 'open' || creating) return
     if (wrecking.current) return close()
     if (state.signedIn === false) return void send({ type: 'overlay:open-app' }).then(close)
-    setPhase('saving')
-    const collectionId = newName ? await create() : state.collectionId
-    if (collectionId === undefined) return setPhase('open')
-    const next = await send<SaveResult>({
+    const saved = await saveWith((collectionId) => ({
       type: 'overlay:save',
       url: page.url,
       title: page.title,
       collectionId,
-    })
-    if (next.ok) {
-      onSaved(next.saveId)
-      morphTo(next)
-    } else {
-      setResult(next)
-      setPhase('open')
-    }
+    }))
+    if (!saved) return
+    onSaved(saved.saveId)
+    morphTo(saved)
   }
 
   async function saveWindow() {
     if (phase !== 'open' || creating) return
-    setPhase('saving')
-    const collectionId = newName ? await create() : state.collectionId
-    if (collectionId === undefined) return setPhase('open')
-    const next = await send<SaveResult>({
-      type: 'overlay:save-window',
-      collectionId,
-    })
-    if (next.ok) morphTo(next)
-    else {
-      setResult(next)
-      setPhase('open')
-    }
+    const saved = await saveWith((collectionId) => ({ type: 'overlay:save-window', collectionId }))
+    if (saved) morphTo(saved)
   }
 
   /** Grow the pill back into the card, empty, then let a fresh card's content fade in. */
@@ -258,7 +256,7 @@ export function Overlay({
     pillRef.current = false
     setPhase('reopening')
     const height = content.current?.offsetHeight
-    if (height) setBox({ width: 352, height })
+    if (height) setBox({ width: CARD_WIDTH, height })
     idle.current = setTimeout(() => {
       // Cleared only now, so the fading pill keeps its words.
       setResult(null)
@@ -285,45 +283,50 @@ export function Overlay({
     return () => document.removeEventListener('pointerdown', onDown, true)
   }, [close])
 
-  function onKeyDown(event: React.KeyboardEvent) {
-    if (event.target instanceof HTMLInputElement) {
-      // Typing a name: digits and arrows belong to the field.
-      if (event.nativeEvent.isComposing) return
-      if (event.key === 'Enter') {
-        event.preventDefault()
-        void finishNaming()
-      }
-      if (event.key === 'Escape') {
-        setNaming(null)
-        setResult(null)
-        saveButton.current?.focus()
-      }
-      return
+  /** Typing a name: digits and arrows belong to the field. */
+  function onNameKeyDown(event: React.KeyboardEvent) {
+    if (event.nativeEvent.isComposing) return
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      void finishNaming()
     }
+    if (event.key === 'Escape') {
+      setNaming(null)
+      setResult(null)
+      saveButton.current?.focus()
+    }
+  }
+
+  function chooseByKey(event: React.KeyboardEvent) {
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      event.preventDefault()
+      const index = choices.findIndex((c) => c.id === chosen.id)
+      const step = event.key === 'ArrowRight' ? 1 : -1
+      return choose(choices[(index + step + choices.length) % choices.length]!.id)
+    }
+    const digit = Number(event.key)
+    if (digit >= 1 && digit <= choices.length) choose(choices[digit - 1]!.id)
+  }
+
+  function onKeyDown(event: React.KeyboardEvent) {
+    if (event.target instanceof HTMLInputElement) return onNameKeyDown(event)
     if (event.key === 'Escape') return close()
     if (wrecking.current && event.key !== 'Enter') return
     if (event.key === 'Enter' && !(event.target as HTMLElement).dataset.ownEnter) {
       event.preventDefault()
       return void save()
     }
-    const index = choices.findIndex((c) => c.id === chosen.id)
-    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
-      event.preventDefault()
-      const step = event.key === 'ArrowRight' ? 1 : -1
-      choose(choices[(index + step + choices.length) % choices.length]!.id)
-    }
-    const plain = !event.metaKey && !event.ctrlKey && !event.altKey
-    if (event.key.toLowerCase() === 'n' && plain && state.signedIn !== false) {
+    const isPlain = !event.metaKey && !event.ctrlKey && !event.altKey
+    if (event.key.toLowerCase() === 'n' && isPlain && state.signedIn !== false) {
       event.preventDefault()
       return setNaming('')
     }
-    const digit = Number(event.key)
-    if (digit >= 1 && digit <= choices.length) choose(choices[digit - 1]!.id)
+    chooseByKey(event)
   }
 
   // The pill stays the pill while it fades out; only a card that never saved closes as a card.
-  const saved = phase === 'saved' || (phase === 'closing' && box !== null)
-  const empty = saved || phase === 'reopening'
+  const isPill = phase === 'saved' || (phase === 'closing' && box !== null)
+  const isEmpty = isPill || phase === 'reopening'
   const keys = splitShortcut(state.shortcut)
 
   return (
@@ -333,7 +336,7 @@ export function Overlay({
         'pointer-events-none fixed top-10 right-3 transition-[opacity,translate,scale] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]',
         'starting:-translate-y-2 starting:scale-[.97] starting:opacity-0 motion-reduce:transition-none',
         phase === 'closing' &&
-          (saved
+          (isPill
             ? 'translate-x-[calc(100%+24px)] opacity-0 duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]'
             : '-translate-y-1 scale-[.98] opacity-0 duration-150'),
       )}
@@ -360,7 +363,7 @@ export function Overlay({
           aria-live="polite"
           className={cn(
             'absolute top-0 right-0 flex h-11 items-center gap-2 rounded-full px-4 text-[14px] font-medium whitespace-nowrap transition-opacity duration-200',
-            saved ? 'opacity-100 delay-[280ms]' : 'pointer-events-none opacity-0',
+            isPill ? 'opacity-100 delay-[280ms]' : 'pointer-events-none opacity-0',
           )}
         >
           <svg
@@ -377,7 +380,7 @@ export function Overlay({
               d="M3.5 8.5l3 3 6-7"
               className={cn(
                 '[stroke-dasharray:16]',
-                saved
+                isPill
                   ? 'motion-safe:[stroke-dashoffset:16] motion-safe:animate-[toast-check_360ms_200ms_cubic-bezier(0.23,1,0.32,1)_both]'
                   : '',
               )}
@@ -393,7 +396,7 @@ export function Overlay({
           ref={content}
           className={cn(
             'flex w-[352px] flex-col gap-3 p-3 transition-[opacity,filter] duration-150 ease-out',
-            empty && 'pointer-events-none opacity-0 blur-[2px]',
+            isEmpty && 'pointer-events-none opacity-0 blur-[2px]',
           )}
         >
           <header className="flex items-center gap-3">
@@ -528,7 +531,7 @@ export function Overlay({
       </div>
       {wreck === 'no' ? (
         <div className="absolute right-[52px]" style={{ top: -PERCH.seat }}>
-          <StickPerch mood={saved ? 'glad' : phase === 'saving' ? 'busy' : 'waiting'} />
+          <StickPerch mood={isPill ? 'glad' : phase === 'saving' ? 'busy' : 'waiting'} />
         </div>
       ) : (
         <>
@@ -567,159 +570,5 @@ function PageIcon({ icon, host }: { icon: string; host: string }) {
         <img src={icon} alt="" className="size-5 rounded-[4px]" onError={() => setFailed(true)} />
       )}
     </span>
-  )
-}
-
-/** An empty collection: press it and type its name where the name goes. */
-function NewBox({
-  name,
-  busy,
-  onName,
-}: {
-  name: string | null
-  busy: boolean
-  onName: (name: string | null) => void
-}) {
-  const tile = (
-    <span className="border-foreground/15 text-muted-foreground group-hover:border-foreground/30 group-hover:text-foreground grid aspect-[4/3] place-items-center rounded-[9px] border border-dashed transition-colors">
-      <svg
-        viewBox="0 0 16 16"
-        className={cn('size-4', busy && 'motion-safe:animate-pulse')}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        aria-hidden="true"
-      >
-        <path d="M8 3v10M3 8h10" />
-      </svg>
-    </span>
-  )
-  if (name === null)
-    return (
-      <button
-        type="button"
-        data-toss
-        aria-keyshortcuts="n"
-        data-own-enter="true"
-        onClick={() => onName('')}
-        className="group hover:bg-secondary flex flex-col gap-1.5 rounded-[14px] p-1.5 text-left transition-[scale] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[.97]"
-      >
-        {tile}
-        <span className="text-muted-foreground group-hover:text-foreground truncate px-0.5 text-[12px] leading-4 font-medium transition-colors">
-          New folder
-        </span>
-      </button>
-    )
-  return (
-    <label
-      data-toss
-      className="raised flex cursor-text flex-col gap-1.5 rounded-[14px] p-1.5 shadow-[0_0_0_2px_var(--foreground)]!"
-    >
-      {tile}
-      <input
-        autoFocus
-        aria-label="Folder name"
-        placeholder="Stick's picks"
-        value={name}
-        readOnly={busy}
-        maxLength={60}
-        autoComplete="off"
-        spellCheck={false}
-        onChange={(event) => onName(event.target.value)}
-        onBlur={() => {
-          if (!name.trim()) onName(null)
-        }}
-        className="placeholder:text-faint h-4 w-full min-w-0 bg-transparent px-0.5 text-[12px] leading-4 font-medium outline-none"
-      />
-    </label>
-  )
-}
-
-/** A collection drawn like the app's cards: a 2×2 tile preview over its name. */
-function CollectionBox({
-  name,
-  hosts,
-  readLater,
-  selected,
-  hint,
-  onSelect,
-}: {
-  name: string
-  hosts: string[]
-  readLater: boolean
-  selected: boolean
-  hint?: string
-  onSelect: () => void
-}) {
-  const box = React.useRef<HTMLButtonElement>(null)
-  // A collection just made, or picked with the keys, may sit below the fold.
-  React.useEffect(() => {
-    if (selected) box.current?.scrollIntoView({ block: 'nearest' })
-  }, [selected])
-  return (
-    <button
-      ref={box}
-      type="button"
-      data-toss
-      role="radio"
-      aria-checked={selected}
-      aria-keyshortcuts={hint}
-      data-own-enter="true"
-      onClick={onSelect}
-      className={cn(
-        'group relative flex flex-col gap-1.5 rounded-[14px] p-1.5 text-left transition-[scale] duration-150 active:scale-[.97]',
-        'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-        selected ? 'raised shadow-[0_0_0_2px_var(--foreground)]!' : 'hover:bg-secondary',
-      )}
-    >
-      <span className="sunken grid aspect-[4/3] grid-cols-2 gap-1 rounded-[9px] p-1">
-        {readLater ? (
-          <span className="col-span-2 row-span-2 grid place-items-center">
-            <svg
-              viewBox="0 0 24 24"
-              className="text-muted-foreground size-5"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1z" />
-            </svg>
-          </span>
-        ) : (
-          Array.from({ length: 4 }, (_, i) => hosts[i]).map((host, i) =>
-            host ? (
-              <span
-                key={i}
-                className="bg-card text-muted-foreground grid place-items-center rounded-[5px] text-[10px] font-semibold"
-              >
-                {host.charAt(0).toUpperCase()}
-              </span>
-            ) : (
-              <span key={i} className="border-foreground/10 rounded-[5px] border border-dashed" />
-            ),
-          )
-        )}
-      </span>
-      <span className="truncate px-0.5 text-[12px] leading-4 font-medium">{name}</span>
-      {selected ? (
-        <span className="bg-foreground text-background absolute top-0.5 right-0.5 grid size-4.5 place-items-center rounded-full">
-          <svg
-            viewBox="0 0 16 16"
-            className="size-2.5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M3.5 8.5l3 3 6-7" />
-          </svg>
-        </span>
-      ) : null}
-    </button>
   )
 }

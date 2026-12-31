@@ -4,12 +4,13 @@ import { browser } from 'wxt/browser'
 import { createShadowRootUi } from 'wxt/utils/content-script-ui/shadow-root'
 import { defineContentScript } from 'wxt/utils/define-content-script'
 import {
+  EMPTY_STATE,
   type ExtensionMessage,
   type OverlayPush,
   type OverlayState,
   type ToggleReply,
 } from '@/lib/messages'
-import { EMPTY, Overlay, type OverlayHandle } from './overlay'
+import { Overlay, type OverlayHandle } from './overlay'
 import './style.css'
 
 declare global {
@@ -58,7 +59,7 @@ export default defineContentScript({
 
     const handle: { current: OverlayHandle | null } = { current: null }
     let root: Root | null = null
-    let initial = EMPTY
+    let initial = EMPTY_STATE
     let notice: string | undefined
     let undoable: { saveId: string; until: number } | null = null
     const ui = await createShadowRootUi(ctx, {
@@ -105,7 +106,7 @@ export default defineContentScript({
     async function open(words?: string) {
       const message: ExtensionMessage = { type: 'overlay:cached' }
       const cached: Promise<OverlayState> = browser.runtime.sendMessage(message)
-      initial = await cached.catch(() => EMPTY)
+      initial = await cached.catch(() => EMPTY_STATE)
       notice = words
       if (!ui.mounted) ui.mount()
     }

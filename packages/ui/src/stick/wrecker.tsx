@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { cn } from '../cn'
 import { PERCH, RIM } from './perch'
-import { clamp, rand, smooth, Stick } from './rig'
+import { clamp, pokeable, rand, smooth, Stick } from './rig'
 
 type Point = [number, number]
 /** One landing: where its feet come down, and everything that goes flying when they do. */
@@ -66,9 +66,7 @@ function wreck(svg: SVGSVGElement, card: HTMLElement, onDone: () => void) {
     rig.absorbed = !!flight
     return !!flight
   }
-  svg.style.pointerEvents = 'none'
-  Object.assign(rig.el.all.style, { pointerEvents: 'auto', cursor: 'pointer' })
-  svg.addEventListener('mousedown', (e) => e.preventDefault(), { signal: off.signal })
+  pokeable(svg, rig, off.signal)
   ready = true
   place()
   rig.run()

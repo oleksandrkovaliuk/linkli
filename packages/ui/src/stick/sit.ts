@@ -1,4 +1,4 @@
-import { rand, REDUCED, Stick } from './rig'
+import { pokeable, rand, REDUCED, Stick } from './rig'
 
 export type PerchMood = 'waiting' | 'busy' | 'glad'
 
@@ -72,10 +72,7 @@ export function sit(svg: SVGSVGElement) {
     })
   if (!REDUCED.matches) live()
 
-  svg.style.pointerEvents = 'none'
-  Object.assign(rig.el.all.style, { pointerEvents: 'auto', cursor: 'pointer' })
-  // Poking it must not take the focus from the card.
-  svg.addEventListener('mousedown', (e) => e.preventDefault(), { signal: off.signal })
+  pokeable(svg, rig, off.signal)
   svg.addEventListener(
     'click',
     () => {

@@ -13,6 +13,15 @@ export type OverlayState = {
   closableCount: number
 }
 
+/** Before anything is known. */
+export const EMPTY_STATE: OverlayState = {
+  signedIn: null,
+  collections: [],
+  collectionId: null,
+  shortcut: '',
+  closableCount: 0,
+}
+
 /** saveId is there when the save can be undone. */
 export type SaveResult =
   | { ok: true; message: string; saveId?: string }

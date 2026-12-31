@@ -8,6 +8,7 @@ import { describeError } from '@/lib/convex-errors'
 import { clerkPublishableKey, clerkSyncHost, convexUrl, webUrl } from '@/lib/env'
 import {
   CACHE_KEY,
+  EMPTY_STATE,
   type CreateResult,
   type ExtensionMessage,
   type OverlayPush,
@@ -68,15 +69,7 @@ async function authorize() {
 
 async function readCache(): Promise<OverlayState> {
   const stored = (await browser.storage.local.get(CACHE_KEY))[CACHE_KEY] as OverlayState | undefined
-  return (
-    stored ?? {
-      signedIn: null,
-      collections: [],
-      collectionId: null,
-      shortcut: '',
-      closableCount: 0,
-    }
-  )
+  return stored ?? EMPTY_STATE
 }
 
 async function writeCache(state: OverlayState) {
