@@ -41,5 +41,26 @@ export function isSecretLink(url: string): boolean {
   )
 }
 
+const PERSONAL_PARAM =
+  /(^|[-_.])(signature|sig|key|secret|pass|password|passwd|pwd|jwt|code|invite|invitation|auth|sid|session|session[-_]?id)$|(apikey|secretkey|accesskey)$/i
+const PERSONAL_PATH =
+  /\/(passwords?\/(reset|new|edit|change)|(reset|forgot)\/password|invit(e|es|ation|ations)\/[^/]+)(\/|$)/i
+const WEBHOOK = /^https?:\/\/(hooks\.slack\.com\/|(\w+\.)?discord(app)?\.com\/api\/webhooks\/)/i
+
+/**
+ * Links that might let in whoever has them. Wider than `isSecretLink`, which decides what we never open:
+ * a link wrongly kept to its owner costs little, and one wrongly shown to everyone costs a lot.
+ */
+export function isPersonalLink(url: string): boolean {
+  if (isSecretLink(url)) return true
+  if (!URL.canParse(url)) return false
+  const { pathname, searchParams } = new URL(url)
+  return (
+    WEBHOOK.test(url) ||
+    PERSONAL_PATH.test(pathname) ||
+    [...searchParams.keys()].some((name) => PERSONAL_PARAM.test(name))
+  )
+}
+
 /** What a check of a site says when its owner asked us to stay away. */
 export const ASKED_NOT_TO = 'This site asked not to be checked'

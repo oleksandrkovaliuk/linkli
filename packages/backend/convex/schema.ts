@@ -124,6 +124,20 @@ export default defineSchema({
     created_at: v.number(),
   }).index('by_user', ['user_id']),
 
+  /** Folders that anyone with the link can read. Without a row, only their owner can. */
+  shares: defineTable({
+    user_id: v.id('users'),
+    collection_id: v.id('collections'),
+    /** The secret part of the link. */
+    token: v.string(),
+    /** Says nothing about who shares it. */
+    anonymous: v.boolean(),
+    created_at: v.number(),
+  })
+    .index('by_token', ['token'])
+    .index('by_collection', ['collection_id'])
+    .index('by_user', ['user_id']),
+
   saves: defineTable({
     user_id: v.id('users'),
     url: v.string(),

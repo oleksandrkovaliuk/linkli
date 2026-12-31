@@ -1,4 +1,5 @@
 import { ConvexError, v } from 'convex/values'
+import { internal } from './_generated/api'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { ownWords } from './lib/limits'
 import { storedPreview } from './lib/pages'
@@ -78,5 +79,7 @@ export const remove = undoableMutation({
       .collect()
     await Promise.all(saves.map((s) => ctx.db.patch(s._id, { collection_id: undefined })))
     await ctx.db.delete(id)
+    // The link is dead without its folder. Undo gives the folder a new id, so it stays dead.
+    await ctx.scheduler.runAfter(0, internal.shares.forget, { collectionId: id })
   },
 })

@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test'
-import { isPrivateAddress, isSecretLink } from './address'
+import { isPersonalLink, isPrivateAddress, isSecretLink } from './address'
 
 test.each([
   'http://localhost:3000',
@@ -40,3 +40,26 @@ test.each([
   'https://a.com/jobs?team=design',
   'https://a.com/design-tokens?page=2',
 ])('sees none in %s', (url) => expect(isSecretLink(url)).toBe(false))
+
+test.each([
+  'https://a.com/login?token=abc',
+  'https://a.com/password/reset/9f',
+  'https://a.com/users/password/edit?x=1',
+  'https://a.com/invite/9f',
+  'https://a.com/in?invite=9f',
+  'https://storage.googleapis.com/b/f.pdf?X-Goog-Signature=1',
+  'https://a.com/x?api_key=1',
+  'https://a.com/x?apiKey=1',
+  'https://a.com/x?code=1',
+  'https://a.com/x?sessionid=1',
+  'https://hooks.slack.com/services/T0/B0/x',
+  'https://discord.com/api/webhooks/1/x',
+])('keeps %s to its owner', (url) => expect(isPersonalLink(url)).toBe(true))
+
+test.each([
+  'https://a.com/search?keywords=design&page=2',
+  'https://a.com/blog/password-managers',
+  'https://a.com/blog/invite-only-betas',
+  'https://www.youtube.com/watch?v=abc&t=10',
+  'https://a.com/post?utm_source=x&ref=y',
+])('lets %s be shared', (url) => expect(isPersonalLink(url)).toBe(false))
