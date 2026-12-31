@@ -86,6 +86,9 @@ export const erase = authedMutation({
   },
 })
 
+/** Rows of each kind that one step erases, to stay within what a mutation may do. An undo can be 1 MB. */
+const ERASED_AT_ONCE = { many: 500, some: 100, undos: 5 }
+
 export const eraseRest = internalMutation({
   args: { userId: v.id('users') },
   handler: async (ctx, { userId }) => {
@@ -93,36 +96,35 @@ export const eraseRest = internalMutation({
     const saves = await ctx.db
       .query('saves')
       .withIndex('by_user', (q) => q.eq('user_id', userId))
-      .take(500)
+      .take(ERASED_AT_ONCE.many)
     const sources = await ctx.db
       .query('sources')
       .withIndex('by_user', (q) => q.eq('user_id', userId))
-      .take(100)
+      .take(ERASED_AT_ONCE.some)
     const posts = await ctx.db
       .query('posts')
       .withIndex('by_user_at', (q) => q.eq('user_id', userId))
-      .take(500)
+      .take(ERASED_AT_ONCE.many)
     const collections = await ctx.db
       .query('collections')
       .withIndex('by_user', (q) => q.eq('user_id', userId))
-      .take(100)
+      .take(ERASED_AT_ONCE.some)
     const shares = await ctx.db
       .query('shares')
       .withIndex('by_user', (q) => q.eq('user_id', userId))
-      .take(100)
+      .take(ERASED_AT_ONCE.some)
     const follows = await ctx.db
       .query('folder_follows')
       .withIndex('by_user_share', (q) => q.eq('user_id', userId))
-      .take(100)
-    // Up to 1 MB each.
+      .take(ERASED_AT_ONCE.some)
     const undos = await ctx.db
       .query('undos')
       .withIndex('by_user', (q) => q.eq('user_id', userId))
-      .take(5)
+      .take(ERASED_AT_ONCE.undos)
     const checks = await ctx.db
       .query('browser_checks')
       .withIndex('by_user_month', (q) => q.eq('user_id', userId))
-      .take(100)
+      .take(ERASED_AT_ONCE.some)
     const rows = [
       ...shares,
       ...follows,

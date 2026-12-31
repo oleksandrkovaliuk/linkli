@@ -3,7 +3,7 @@ import { api } from '@linkly/backend/api'
 import type { Id } from '@linkly/backend/data-model'
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { publicConvex } from '@/api/query-client'
-import { openSession } from '@/lib/auth-gate'
+import { ensureSignedIn } from '@/lib/auth-gate'
 
 /** How a folder of theirs is shared. */
 export const shareQuery = (collectionId: Id<'collections'>) =>
@@ -21,7 +21,7 @@ export const standingQuery = (token: string) => convexQuery(api.shares.standing,
 export const sessionQuery = () =>
   queryOptions({
     queryKey: ['session'],
-    queryFn: ({ client }) => openSession(client),
+    queryFn: ({ client }) => ensureSignedIn(client),
     staleTime: Infinity,
   })
 

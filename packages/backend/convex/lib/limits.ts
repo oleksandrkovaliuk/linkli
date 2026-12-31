@@ -4,12 +4,15 @@ import { ConvexError } from 'convex/values'
 import { components } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
+import { cut, oneLine } from './text'
 
 export const MAX_HOURLY = 3
 /** Firecrawl's free plan has 1,000 a month; the rest is for pages it charges for but we don't count. */
 export const SHARED_BROWSER_CHECKS = 900
 /** Links are unlimited as far as anyone will notice; this only stops abuse. */
 export const MAX_LINKS = 10_000
+const TITLE_LENGTH = 300
+export const URL_LENGTH = 8000
 
 export const limits = new RateLimiter(components.rateLimiter, {
   checkNow: { kind: 'fixed window', rate: 1, period: 10 * MINUTE },
@@ -39,6 +42,14 @@ export async function assertRoomToFollow(ctx: QueryCtx, userId: Id<'users'>, add
     throw tooMany(
       `You’re following ${sources.length} of ${LIMITS.following}. Unfollow something to make room`,
     )
+}
+
+/** Others see these, and read many at once: only ever one line, and no longer than anyone needs. */
+export const shortTitle = (title: string | undefined) => cut(oneLine(title ?? ''), TITLE_LENGTH)
+export const shortName = (name: string) => cut(oneLine(name), LIMITS.nameLength)
+
+export function assertUrlLength(url: string) {
+  if (url.length > URL_LENGTH) throw tooMany('That link is too long to save')
 }
 
 /** Someone's own words, ready to store. Undefined when there are none left. */

@@ -87,7 +87,7 @@ function CollectionPage() {
       <WordsDialog
         open={describing}
         title="Folder description"
-        description={collection.name}
+        subject={collection.name}
         label="Description"
         words={collection.description}
         placeholder="What it’s for, and what belongs in it"

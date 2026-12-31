@@ -9,7 +9,7 @@ export function expectApp() {
 }
 
 /** What to do once signed in: open the page they were after, or Updates. */
-export const enter =
+export const openAfterSignIn =
   (returnTo = '/'): Navigate =>
   ({ decorateUrl }) => {
     expectApp()

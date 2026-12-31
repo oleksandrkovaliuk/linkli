@@ -8,4 +8,6 @@ export const LIMITS = {
   followedFolders: 100,
   /** Characters in a folder's description, or in a note on a link. */
   noteLength: 500,
+  /** Characters in a folder's name. */
+  nameLength: 120,
 }

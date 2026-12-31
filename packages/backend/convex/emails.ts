@@ -4,8 +4,10 @@ import { components, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { httpAction, internalMutation, internalQuery, type MutationCtx } from './_generated/server'
 import { authedMutation, authedQuery } from './lib/auth'
+import { appUrl } from './lib/appUrl'
 import { alertEmail, offPageHtml, recapEmail, type Email, type Group } from './lib/email'
 import { limits, minutes, tooMany } from './lib/limits'
+import { isSnoozed } from './lib/snooze'
 import { followedBy, newLinksIn } from './lib/shares'
 import { nextRecap } from './users'
 
@@ -19,7 +21,6 @@ const FORGOTTEN_AFTER = 3 * DAY
 const resend: Resend = new Resend(components.resend, { testMode: false })
 
 const ready = () => !!process.env.RESEND_API_KEY
-const appUrl = () => process.env.APP_URL ?? 'http://localhost:5173'
 
 function offUrl(user: Doc<'users'>, sourceId?: Id<'sources'>) {
   const url = new URL('/email/off', process.env.CONVEX_SITE_URL)
@@ -55,7 +56,7 @@ async function news(ctx: MutationCtx, user: Doc<'users'>, since: number): Promis
   const now = Date.now()
   const groups = new Map<Id<'sources'>, Group | null>()
   for (const post of posts) {
-    if (post.alerted_at || (post.snoozed_until ?? 0) > now) continue
+    if (post.alerted_at || isSnoozed(post, now)) continue
     if (!groups.has(post.source_id)) {
       const source = await ctx.db.get(post.source_id)
       groups.set(
@@ -93,7 +94,7 @@ async function forgotten(ctx: MutationCtx, user: Doc<'users'>) {
     )
     .take(1000)
   return unread
-    .filter((s) => s.created_at < now - FORGOTTEN_AFTER && !((s.snoozed_until ?? 0) > now))
+    .filter((s) => s.created_at < now - FORGOTTEN_AFTER && !isSnoozed(s, now))
     .sort((a, b) => (a.reminded_at ?? 0) - (b.reminded_at ?? 0) || a.created_at - b.created_at)
     .slice(0, REMINDED)
 }
@@ -136,8 +137,18 @@ export const recap = internalMutation({
     const now = Date.now()
     if (!user?.recap_at || user.recap_at > now) return
     const since = Math.max(user.last_recap_at ?? now - DAY, now - 7 * DAY)
-    await sendRecap(ctx, user, since, `recap:${userId}:${user.recap_at}`)
+    const key = `recap:${userId}:${user.recap_at}`
     await ctx.db.patch(userId, { last_recap_at: now, recap_at: nextRecap(user, now) })
+    // On its own, so that one that fails is skipped rather than tried again every few minutes for good.
+    await ctx.scheduler.runAfter(0, internal.emails.recapSince, { userId, since, key })
+  },
+})
+
+export const recapSince = internalMutation({
+  args: { userId: v.id('users'), since: v.number(), key: v.string() },
+  handler: async (ctx, { userId, since, key }) => {
+    const user = await ctx.db.get(userId)
+    if (user) await sendRecap(ctx, user, since, key)
   },
 })
 

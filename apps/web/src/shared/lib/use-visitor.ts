@@ -1,17 +1,15 @@
 import * as React from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import { signInLocation } from '@/lib/auth-gate'
 import { useSaveLinkMutation } from '@/saves'
-import {
-  useFollowFolderMutation,
-  useMarkFolderSeenMutation,
-  useUnfollowFolderMutation,
-} from '../api/mutations'
+import { useFollowFolderMutation, useUnfollowFolderMutation } from '../api/mutations'
 import { sessionQuery, standingQuery } from '../api/queries'
 import { keepIntent, takeIntent, type Intent } from './intent'
+import { useNewSince } from './use-new-since'
 
 /** What the one looking at a shared folder can do with it. Those signed out sign in first. */
-export function useVisitor(token: string) {
+export function useVisitor(token: string, newestAt: number | undefined) {
   const client = useQueryClient()
   const navigate = useNavigate()
   const { data: isSignedIn } = useQuery(sessionQuery())
@@ -20,15 +18,7 @@ export function useVisitor(token: string) {
   const { mutate: unfollow } = useUnfollowFolderMutation()
   const { mutate: save } = useSaveLinkMutation()
 
-  const { mutate: markSeen } = useMarkFolderSeenMutation()
-  // As it was on arrival: looking at the folder is what moves it on.
-  const [newSince, setNewSince] = React.useState<number | null>(null)
-  const seenAt = standing?.seenAt ?? null
-  if (newSince === null && seenAt !== null) setNewSince(seenAt)
-  const hasArrived = newSince !== null
-  React.useEffect(() => {
-    if (hasArrived) markSeen({ token })
-  }, [hasArrived, markSeen, token])
+  const newSince = useNewSince(token, standing?.seenAt, newestAt)
 
   const carryOut = (intent: Intent) => {
     if (intent.do === 'follow') follow({ token })
@@ -38,11 +28,7 @@ export function useVisitor(token: string) {
   async function act(intent: Intent) {
     if (await client.fetchQuery({ ...sessionQuery(), staleTime: 0 })) return carryOut(intent)
     keepIntent(intent)
-    await navigate({
-      to: '/sign-in/$',
-      params: { _splat: '' },
-      search: { return_to: `/s/${token}` },
-    })
+    await navigate(signInLocation(`/s/${token}`))
   }
 
   const onSession = React.useEffectEvent(() => {

@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values'
 import { internal } from './_generated/api'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
-import { ownWords } from './lib/limits'
+import { ownWords, shortName } from './lib/limits'
 import { storedPreview } from './lib/pages'
 
 export const list = authedQuery({
@@ -40,11 +40,11 @@ export const create = undoableMutation({
   undo: () => 'new folder',
   args: { name: v.string() },
   handler: async (ctx, { name }) => {
-    const trimmed = name.trim()
-    if (!trimmed) throw new ConvexError({ code: 'INVALID', message: 'Give the folder a name' })
+    const short = shortName(name)
+    if (!short) throw new ConvexError({ code: 'INVALID', message: 'Give the folder a name' })
     return ctx.db.insert('collections', {
       user_id: ctx.user._id,
-      name: trimmed,
+      name: short,
       created_at: Date.now(),
     })
   },
@@ -55,7 +55,7 @@ export const rename = undoableMutation({
   args: { id: v.id('collections'), name: v.string() },
   handler: async (ctx, { id, name }) => {
     assertOwner(await ctx.db.get(id), ctx.user._id)
-    await ctx.db.patch(id, { name: name.trim() })
+    await ctx.db.patch(id, { name: shortName(name) })
   },
 })
 

@@ -8,9 +8,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@linkly/ui/web/dialog'
-import { Switch } from '@linkly/ui/web/switch'
 import { Textarea } from '@linkly/ui/web/textarea'
 import type { Id } from '@linkly/backend/data-model'
+import { SwitchField } from '@/components/switch-field'
+import { submitOnModEnter } from '@/lib/submit-on-mod-enter'
 import { useAddLinksMutation } from '@/saves'
 
 export function AddLinksDialog({
@@ -53,14 +54,7 @@ export function AddLinksDialog({
             Paste one link or a whole list. Anything that isn’t a link is skipped.
           </DialogDescription>
         </DialogHeader>
-        <form
-          onSubmit={onSubmit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey))
-              event.currentTarget.requestSubmit()
-          }}
-          className="flex flex-col gap-4"
-        >
+        <form onSubmit={onSubmit} onKeyDown={submitOnModEnter} className="flex flex-col gap-4">
           <Textarea
             autoFocus
             value={text}
@@ -70,15 +64,9 @@ export function AddLinksDialog({
             autoCapitalize="off"
             spellCheck={false}
           />
-          <label className="flex cursor-pointer items-center justify-between gap-4">
-            <span className="flex flex-col gap-0.5">
-              <span className="font-medium">Follow for updates</span>
-              <span className="text-muted-foreground text-[13px]">
-                New posts or changes to the page, whichever fits. You can change it later.
-              </span>
-            </span>
-            <Switch checked={follow} onCheckedChange={setFollow} />
-          </label>
+          <SwitchField title="Follow for updates" checked={follow} onChange={setFollow}>
+            New posts or changes to the page, whichever fits. You can change it later.
+          </SwitchField>
           <div className="flex items-center justify-end gap-2">
             <Button type="button" variant="ghost" onClick={close}>
               Cancel

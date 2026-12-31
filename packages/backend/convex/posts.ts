@@ -2,10 +2,11 @@ import { paginationOptsValidator } from 'convex/server'
 import { v, type Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
-import { internalMutation, type QueryCtx } from './_generated/server'
+import { internalMutation, type MutationCtx, type QueryCtx } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { isFollowedBy } from './lib/follow'
 import { storedPreview } from './lib/pages'
+import { isSnoozed } from './lib/snooze'
 import { followedBy, newLinksIn } from './lib/shares'
 import { BATCH_MIN, pageOfRows } from './lib/rows'
 
@@ -13,6 +14,8 @@ import { BATCH_MIN, pageOfRows } from './lib/rows'
 const COUNT_LIMIT = 200
 /** As many as one mutation can change and still take back. */
 const MARK_LIMIT = 4000
+/** Fewer, to leave room for the followed folders. */
+const MARK_ALL_LIMIT = 3400
 
 /** The sources a collection's links follow. */
 async function followedSources(
@@ -49,8 +52,6 @@ const batch = v.object({
   to: v.number(),
   filter,
 })
-
-const hidden = (post: Doc<'posts'>, now: number) => !!post.snoozed_until && post.snoozed_until > now
 
 /** What a list shows of a post. */
 async function shown(ctx: QueryCtx, post: Doc<'posts'>) {
@@ -96,7 +97,7 @@ export const feed = authedQuery({
           sources.set(post.source_id, await ctx.db.get(post.source_id))
         const source = sources.get(post.source_id)
         const isHidden =
-          !source || source.muted || hidden(post, now) || (watched && !watched.has(source._id))
+          !source || source.muted || isSnoozed(post, now) || (watched && !watched.has(source._id))
         yield { ...post, at: post.at, hidden: !!isHidden }
       }
     }
@@ -139,7 +140,7 @@ export const inBatch = authedQuery({
     assertOwner(await ctx.db.get(batch.sourceId), ctx.user._id)
     const now = Date.now()
     const result = await postsOfBatch(ctx, batch).paginate(paginationOpts)
-    const page = result.page.filter((post) => !hidden(post, now))
+    const page = result.page.filter((post) => !isSnoozed(post, now))
     return { ...result, page: await Promise.all(page.map((post) => shown(ctx, post))) }
   },
 })
@@ -160,7 +161,7 @@ async function chosen(
   for (const batch of batches) {
     assertOwner(await ctx.db.get(batch.sourceId), userId)
     const all = await postsOfBatch(ctx, batch).take(MARK_LIMIT)
-    posts.push(...all.filter((post) => !hidden(post, now)))
+    posts.push(...all.filter((post) => !isSnoozed(post, now)))
   }
   return posts
 }
@@ -170,7 +171,7 @@ export const unreadCount = authedQuery({
   handler: async (ctx) => {
     const now = Date.now()
     const posts = await unread(ctx, ctx.user._id).take(COUNT_LIMIT)
-    const unreadPosts = posts.filter((p) => !(p.snoozed_until && p.snoozed_until > now)).length
+    const unreadPosts = posts.filter((post) => !isSnoozed(post, now)).length
     // A followed folder with new links is one row, however many there are.
     const folders = await followedBy(ctx, ctx.user._id)
     const news = await Promise.all(folders.map((folder) => newLinksIn(ctx, folder)))
@@ -191,7 +192,7 @@ export const collectionNews = authedQuery({
         .query('posts')
         .withIndex('by_source_read', (q) => q.eq('source_id', id).eq('read_at', undefined))
         .take(COUNT_LIMIT)
-      count += posts.filter((post) => !hidden(post, now)).length
+      count += posts.filter((post) => !isSnoozed(post, now)).length
     }
     return { unread: count }
   },
@@ -207,22 +208,25 @@ export const setRead = undoableMutation({
   },
 })
 
+async function markFoldersSeen(ctx: MutationCtx, userId: Id<'users'>) {
+  for (const folder of await followedBy(ctx, userId))
+    if ((await newLinksIn(ctx, folder)).length > 0)
+      await ctx.db.patch(folder.follow._id, { seen_at: Date.now() })
+}
+
 export const markAllRead = undoableMutation({
   undo: () => 'marked all read',
   args: { collectionId: v.optional(v.id('collections')) },
   handler: async (ctx, { collectionId }) => {
     const now = Date.now()
     const watched = collectionId ? await followedSources(ctx, ctx.user._id, collectionId) : null
-    const posts = await unread(ctx, ctx.user._id).take(MARK_LIMIT)
+    const posts = await unread(ctx, ctx.user._id).take(collectionId ? MARK_LIMIT : MARK_ALL_LIMIT)
     await Promise.all(
       posts
         .filter((p) => !watched || watched.has(p.source_id))
         .map((p) => ctx.db.patch(p._id, { read_at: now })),
     )
-    if (collectionId) return
-    for (const folder of await followedBy(ctx, ctx.user._id))
-      if ((await newLinksIn(ctx, folder)).length > 0)
-        await ctx.db.patch(folder.follow._id, { seen_at: now })
+    if (!collectionId) await markFoldersSeen(ctx, ctx.user._id)
   },
 })
 

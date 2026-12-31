@@ -68,11 +68,7 @@ export function AppSidebar() {
         ))}
       </nav>
       {collections.data && collections.data.length > 0 ? (
-        <nav
-          className="-mx-1.5 -my-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1.5 py-1"
-          aria-label="Folders"
-        >
-          <p className="text-faint px-2.5 pb-1 text-xs font-medium">Folders</p>
+        <SidebarSection label="Folders">
           {collections.data.map((collection) => (
             <div key={collection._id} className="group/item relative">
               <Link
@@ -111,21 +107,17 @@ export function AppSidebar() {
               />
             </div>
           ))}
-        </nav>
+        </SidebarSection>
       ) : null}
       {followed.data && followed.data.length > 0 ? (
-        <nav
-          className="-mx-1.5 -my-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1.5 py-1"
-          aria-label="From others"
-        >
-          <p className="text-faint px-2.5 pb-1 text-xs font-medium">From others</p>
+        <SidebarSection label="From others">
           {followed.data.map(({ token, name }) => (
             <Link key={token} to="/following/$token" params={{ token }} className={navItemClass}>
               <span className="min-w-0 truncate">{name}</span>
               <UnreadBadge count={newLinks.get(token)} />
             </Link>
           ))}
-        </nav>
+        </SidebarSection>
       ) : null}
       <DeleteCollectionDialog
         target={deleting}
@@ -138,6 +130,18 @@ export function AppSidebar() {
         <AccountMenu />
       </div>
     </aside>
+  )
+}
+
+function SidebarSection({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <nav
+      className="-mx-1.5 -my-1 flex min-h-0 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1.5 py-1"
+      aria-label={label}
+    >
+      <p className="text-faint px-2.5 pb-1 text-xs font-medium">{label}</p>
+      {children}
+    </nav>
   )
 }
 

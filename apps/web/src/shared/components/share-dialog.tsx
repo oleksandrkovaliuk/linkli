@@ -1,4 +1,3 @@
-import type * as React from 'react'
 import type { api } from '@linkly/backend/api'
 import type { Id } from '@linkly/backend/data-model'
 import { Button } from '@linkly/ui/web/button'
@@ -10,17 +9,17 @@ import {
   DialogTitle,
 } from '@linkly/ui/web/dialog'
 import { Input } from '@linkly/ui/web/input'
-import { Switch } from '@linkly/ui/web/switch'
 import type { FunctionReturnType } from 'convex/server'
+import { SwitchField } from '@/components/switch-field'
 import {
   useResetLinkMutation,
   useSetAnonymousMutation,
   useTurnOffSharingMutation,
   useTurnOnSharingMutation,
 } from '../api/mutations'
-import { copyWith } from '../lib/copy-with'
-import { followersLabel } from '../lib/followers'
-import { copyForAgents, copyLink, sharedLink } from '../lib/links'
+import { copyLinkAndToast, copyPromptAndToast } from '../lib/copy-and-toast'
+import { followersLabel } from '../lib/labels'
+import { sharedLink } from '../lib/links'
 
 type Share = NonNullable<FunctionReturnType<typeof api.shares.get>>
 
@@ -47,14 +46,14 @@ export function ShareDialog({ id, name, share, open, onOpenChange }: ShareDialog
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-5">
-          <Setting
+          <SwitchField
             title="Anyone with the link"
             checked={!!share}
             disabled={share === undefined || turnOnMutation.isPending}
             onChange={(on) => (on ? turnOnMutation : turnOffMutation).mutate({ collectionId: id })}
           >
             {share ? 'Turn it off and the link stops working.' : 'Only you can open it now.'}
-          </Setting>
+          </SwitchField>
           {share ? <SharedSettings id={id} share={share} /> : null}
         </div>
       </DialogContent>
@@ -69,7 +68,7 @@ function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) 
 
   return (
     <>
-      <Setting
+      <SwitchField
         title="Share anonymously"
         checked={anonymous}
         onChange={(next) => anonymousMutation.mutate({ collectionId: id, anonymous: next })}
@@ -77,7 +76,7 @@ function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) 
         {anonymous
           ? 'Nothing says the folder is yours.'
           : 'People see your first name and your picture.'}
-      </Setting>
+      </SwitchField>
       <div className="flex gap-2">
         <Input
           readOnly
@@ -86,9 +85,7 @@ function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) 
           onFocus={(event) => event.currentTarget.select()}
           className="min-w-0 flex-1"
         />
-        <Button onClick={() => void copyWith(() => copyLink(token), 'Link copied')}>
-          Copy link
-        </Button>
+        <Button onClick={() => void copyLinkAndToast(token)}>Copy link</Button>
       </div>
       {withheld > 0 ? (
         <p className="text-muted-foreground text-[13px]">
@@ -110,37 +107,10 @@ function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) 
         >
           Reset link
         </Button>
-        <Button
-          variant="outline"
-          onClick={() => void copyWith(() => copyForAgents(token), 'Prompt copied')}
-        >
+        <Button variant="outline" onClick={() => void copyPromptAndToast(token)}>
           Copy for agents
         </Button>
       </div>
     </>
-  )
-}
-
-function Setting({
-  title,
-  checked,
-  disabled,
-  onChange,
-  children,
-}: {
-  title: string
-  checked: boolean
-  disabled?: boolean
-  onChange: (checked: boolean) => void
-  children: React.ReactNode
-}) {
-  return (
-    <label className="flex cursor-pointer items-center justify-between gap-4">
-      <span className="flex flex-col gap-0.5">
-        <span className="font-medium">{title}</span>
-        <span className="text-muted-foreground text-[13px]">{children}</span>
-      </span>
-      <Switch checked={checked} disabled={disabled} onCheckedChange={onChange} />
-    </label>
   )
 }

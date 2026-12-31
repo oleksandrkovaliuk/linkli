@@ -23,6 +23,8 @@ type ItemRowProps = {
   /** The checkbox was pressed with a mouse, which may go on into a drag. */
   onPaintSelect?: () => void
   actions?: React.ReactNode
+  /** Shows the actions on a touch screen too, where a row otherwise has none. */
+  hasTouchActions?: boolean
   /** Opens something here instead of the page at `url`. */
   opensDialog?: boolean
   /** Shown in place of the site's icon, 36px square. */
@@ -45,6 +47,7 @@ export function ItemRow({
   onToggleSelect,
   onPaintSelect,
   actions,
+  hasTouchActions = false,
   opensDialog = false,
   thumbnail,
   card,
@@ -153,7 +156,7 @@ export function ItemRow({
       ) : (
         <a {...link}>{text}</a>
       )}
-      <div className="relative grid shrink-0 place-items-end">
+      <div className="relative grid shrink-0 items-center justify-items-end">
         <span
           className={cn(
             'text-faint pointer-events-none col-start-1 row-start-1 pr-2 text-xs tabular-nums',
@@ -163,7 +166,14 @@ export function ItemRow({
         >
           {time}
         </span>
-        <div className="pointer-events-none col-start-1 row-start-1 opacity-0 pointer-coarse:hidden group-has-focus-visible/row:pointer-events-auto group-data-active/row:pointer-events-auto group-has-focus-visible/row:opacity-100 group-data-active/row:opacity-100">
+        <div
+          className={cn(
+            'pointer-events-none col-start-1 row-start-1 opacity-0 group-has-focus-visible/row:pointer-events-auto group-data-active/row:pointer-events-auto group-has-focus-visible/row:opacity-100 group-data-active/row:opacity-100',
+            hasTouchActions
+              ? 'pointer-coarse:pointer-events-auto pointer-coarse:col-start-2 pointer-coarse:opacity-100'
+              : 'pointer-coarse:hidden',
+          )}
+        >
           {actions}
         </div>
       </div>

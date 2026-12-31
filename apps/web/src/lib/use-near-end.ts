@@ -3,8 +3,8 @@ import * as React from 'react'
 /** How far ahead of the end the next page is asked for. */
 const AHEAD = '400px'
 
-/** A ref for what follows a list. Calls `onNear` once whenever it comes near, if there is one. */
-export function useNearEnd(onNear: (() => void) | undefined, listId?: string) {
+/** A ref for what follows a list. Calls `onNear` once whenever it comes near, if there is one. A new `watchKey` watches afresh. */
+export function useNearEnd(onNear: (() => void) | undefined, watchKey?: string) {
   const end = React.useRef<HTMLDivElement>(null)
   const run = React.useEffectEvent(() => onNear?.())
   const isWatching = onNear !== undefined
@@ -20,6 +20,6 @@ export function useNearEnd(onNear: (() => void) | undefined, listId?: string) {
     )
     observer.observe(end.current)
     return () => observer.disconnect()
-  }, [isWatching, listId])
+  }, [isWatching, watchKey])
   return end
 }

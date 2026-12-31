@@ -9,11 +9,13 @@ import {
   DialogTitle,
 } from '@linkly/ui/web/dialog'
 import { Textarea } from '@linkly/ui/web/textarea'
+import { submitOnModEnter } from '@/lib/submit-on-mod-enter'
 
 type WordsDialogProps = {
   open: boolean
   title: string
-  description: string
+  /** The link or folder the words are about. */
+  subject: string
   /** What the field is called, for a screen reader. */
   label: string
   words: string | undefined
@@ -23,20 +25,13 @@ type WordsDialogProps = {
 }
 
 /** Asks for a few of someone's own words: a note on a link, what a folder is for. */
-export function WordsDialog({
-  open,
-  title,
-  description,
-  onClose,
-  onSave,
-  ...field
-}: WordsDialogProps) {
+export function WordsDialog({ open, title, subject, onClose, onSave, ...field }: WordsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription className="truncate">{description}</DialogDescription>
+          <DialogDescription className="truncate">{subject}</DialogDescription>
         </DialogHeader>
         <WordsForm
           {...field}
@@ -67,10 +62,7 @@ function WordsForm({
         event.preventDefault()
         onSave(text)
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey))
-          event.currentTarget.requestSubmit()
-      }}
+      onKeyDown={submitOnModEnter}
       className="flex flex-col gap-4"
     >
       <Textarea

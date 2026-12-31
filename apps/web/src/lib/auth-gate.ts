@@ -65,23 +65,32 @@ export async function requireSignedOut({
   if (token) throw redirect({ href: search.return_to ?? '/' })
 }
 
+/** Where to sign in, and the page to come back to. */
+export const signInLocation = (returnTo?: string) => ({
+  to: '/sign-in/$' as const,
+  params: { _splat: '' },
+  search: returnTo ? { return_to: returnTo } : {},
+})
+
 /** `path` is the page being opened, to come back to after signing in. */
 async function checkSession(queryClient: QueryClient, path: string) {
-  if (!(await getToken()))
-    throw redirect({
-      to: '/sign-in/$',
-      params: { _splat: '' },
-      search: path === '/' ? {} : { return_to: path },
-    })
+  if (!(await getToken())) throw redirect(signInLocation(path === '/' ? undefined : path))
   // Clerk vouches for them but Convex does not: sending them to sign in would only bounce back.
   if (!(await waitForConvexAuth())) throw new Error("Couldn't check your session")
   await ensureUser(queryClient)
   checked = true
 }
 
-/** For pages that are open to anyone: whether this visitor is signed in, with all set for them to act. */
-export async function openSession(queryClient: QueryClient): Promise<boolean> {
-  if (!sessionStamp()) return false
+/** Whether they come straight from signing in, when Clerk's cookie may not be there yet. Said once. */
+function tookEntering(): boolean {
+  const isEntering = sessionStorage.getItem('linkly-entering') !== null
+  sessionStorage.removeItem('linkly-entering')
+  return isEntering
+}
+
+/** For pages open to anyone: false for a visitor, and otherwise true once all is set for them to act. */
+export async function ensureSignedIn(queryClient: QueryClient): Promise<boolean> {
+  if (!sessionStamp() && !tookEntering()) return false
   if (!(await getToken().catch(() => null)) || !(await waitForConvexAuth())) return false
   await ensureUser(queryClient)
   return true

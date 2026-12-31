@@ -172,7 +172,7 @@ export function PageThumbnail({
   )
 }
 
-/** A batch's newest pages as a small pile: the newest on top, the next two leaning out left and right. */
+/** The newest pages of a batch or a folder as a small pile: the newest on top, the next two leaning out left and right. */
 export function PagePile({ pages }: { pages: Page[] }) {
   return (
     <span className="relative block size-9 [--open:0] group-hover/select:[--open:0]! motion-safe:group-hover/row:[--open:1]">

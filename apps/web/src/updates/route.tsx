@@ -62,6 +62,10 @@ export const Route = createFileRoute('/_app/')({
   component: UpdatesPage,
 })
 
+/** They are new links, and in no folder of one's own. */
+const canShowFolderNews = (filter: FeedFilter, collectionId?: Id<'collections'>) =>
+  filter !== 'changed' && !collectionId
+
 function UpdatesPage() {
   const { filter = 'all', collection } = Route.useSearch()
   const navigate = useNavigate({ from: '/' })
@@ -129,7 +133,7 @@ function UpdatesPage() {
       </PageHeader>
       <div className={deferredFilter !== filter ? 'opacity-60 transition-opacity' : undefined}>
         <Loading skeleton={<SampleRows />}>
-          {deferredFilter !== 'changed' && !collection ? <FolderNews /> : null}
+          {canShowFolderNews(deferredFilter, collection) ? <FolderNews /> : null}
           <Feed filter={deferredFilter} collectionId={collection} />
         </Loading>
       </div>
@@ -227,9 +231,9 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
     ),
   })
 
-  const isNewsShown = filter !== 'changed' && !collectionId && !!folderNews?.length
-  if (entries.length === 0 && done && isNewsShown) return null
-  if (entries.length === 0 && done)
+  const isEmpty = entries.length === 0 && done
+  if (isEmpty && canShowFolderNews(filter, collectionId) && folderNews?.length) return null
+  if (isEmpty)
     return (
       <EmptyState
         title="All caught up"

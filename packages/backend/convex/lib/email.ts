@@ -1,4 +1,5 @@
 import { titleOfUrl } from '@linkly/shared'
+import { countOf, cut, escapeHtml, oneLine } from './text'
 
 /* Emails are tables with inline styles because that is what mail apps can draw. */
 
@@ -22,23 +23,21 @@ const FAINT = '#a3a3a3'
 const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 const SHOWN_LINES = 3
 const SHOWN_ITEMS = 6
-
-export const escape = (text: string) =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const SUBJECT_LENGTH = 200
 
 /** Addresses come from other people's sites. */
-const href = (url: string) => (/^https?:\/\//i.test(url) ? escape(url) : '#')
+const href = (url: string) => (/^https?:\/\//i.test(url) ? escapeHtml(url) : '#')
 
 /** Sitemaps list addresses without titles. */
 const titleOf = ({ title, url }: { title: string; url: string }) =>
   /^https?:\/\//.test(title) ? titleOfUrl(url) : title
 
 const link = (url: string, title: string, size = 16) =>
-  `<a href="${href(url)}" style="color:${INK};text-decoration:none;font-size:${size}px;line-height:1.4;font-weight:600">${escape(title)}</a>`
+  `<a href="${href(url)}" style="color:${INK};text-decoration:none;font-size:${size}px;line-height:1.4;font-weight:600">${escapeHtml(title)}</a>`
 
 function changeHtml({ added, removed, more }: NonNullable<Item['change']>): string {
   const line = (text: string, sign: string, style: string) =>
-    `<div style="font-size:14px;line-height:1.5;padding:3px 10px;margin-top:3px;border-radius:6px;${style}">${sign} ${escape(text)}</div>`
+    `<div style="font-size:14px;line-height:1.5;padding:3px 10px;margin-top:3px;border-radius:6px;${style}">${sign} ${escapeHtml(text)}</div>`
   const left =
     more + Math.max(0, added.length - SHOWN_LINES) + Math.max(0, removed.length - SHOWN_LINES)
   return [
@@ -60,7 +59,7 @@ function groupHtml({ site, host, items }: Group): string {
     .join('')
   const left = items.length - SHOWN_ITEMS
   return `<tr><td style="padding:20px 0;border-top:1px solid #ededed">
-<div style="font-size:13px;color:${MUTED}">${escape(site)}${site === host ? '' : ` <span style="color:${FAINT}">${escape(host)}</span>`}</div>
+<div style="font-size:13px;color:${MUTED}">${escapeHtml(site)}${site === host ? '' : ` <span style="color:${FAINT}">${escapeHtml(host)}</span>`}</div>
 ${rows}${left > 0 ? `<div style="font-size:13px;color:${FAINT};margin-top:10px">and ${left} more</div>` : ''}</td></tr>`
 }
 
@@ -71,17 +70,17 @@ function layout(input: {
   offUrl: string
   offLabel: string
 }): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${escape(input.title)}</title></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${escapeHtml(input.title)}</title></head>
 <body style="margin:0;background:#efefef;font-family:${FONT};color:${INK}">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px"><tr><td style="padding:28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td style="padding-bottom:20px"><div style="font-size:13px;font-weight:600;color:${MUTED}">Linkli</div>
-<h1 style="margin:6px 0 0;font-size:24px;line-height:1.25;letter-spacing:-0.02em">${escape(input.title)}</h1></td></tr>
+<h1 style="margin:6px 0 0;font-size:24px;line-height:1.25;letter-spacing:-0.02em">${escapeHtml(input.title)}</h1></td></tr>
 ${input.body}
 <tr><td style="padding-top:20px;border-top:1px solid #ededed"><a href="${href(input.appUrl)}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 18px;border-radius:999px">Open Linkli</a></td></tr>
 </table></td></tr></table>
-<p style="font-size:12px;color:${MUTED};margin:16px 0 0"><a href="${href(input.offUrl)}" style="color:${MUTED}">${escape(input.offLabel)}</a></p>
+<p style="font-size:12px;color:${MUTED};margin:16px 0 0"><a href="${href(input.offUrl)}" style="color:${MUTED}">${escapeHtml(input.offLabel)}</a></p>
 </td></tr></table></body></html>`
 }
 
@@ -99,8 +98,6 @@ function groupText({ site, items }: Group): string {
   return [site, ...shown, ...(left > 0 ? [`and ${left} more`] : [])].join('\n')
 }
 
-const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
-
 /** "3 new posts, 2 new links and 1 changed page" */
 function summary(groups: Group[]): string {
   const links = groups.filter((g) => g.isFolder).flatMap((g) => g.items).length
@@ -108,11 +105,16 @@ function summary(groups: Group[]): string {
   const changed = items.filter((i) => i.change).length
   const fresh = items.length - changed
   const parts = [
-    ...(fresh > 0 ? [count(fresh, 'new post')] : []),
-    ...(links > 0 ? [count(links, 'new link')] : []),
-    ...(changed > 0 ? [count(changed, 'changed page')] : []),
+    ...(fresh > 0 ? [countOf(fresh, 'new post')] : []),
+    ...(links > 0 ? [countOf(links, 'new link')] : []),
+    ...(changed > 0 ? [countOf(changed, 'changed page')] : []),
   ]
   return [parts.slice(0, -1).join(', '), parts.at(-1)].filter(Boolean).join(' and ')
+}
+
+function originOf(groups: Group[]): string {
+  if (groups.length === 1) return groups[0]!.site
+  return countOf(groups.length, groups.some((group) => group.isFolder) ? 'place' : 'site')
 }
 
 export type Email = { subject: string; html: string; text: string }
@@ -128,7 +130,7 @@ export function recapEmail({
   const later = saved
     .map(
       (s) =>
-        `<div style="margin-top:10px">${link(s.url, titleOf(s), 15)}<div style="font-size:13px;color:${FAINT}">${escape(s.host)}</div></div>`,
+        `<div style="margin-top:10px">${link(s.url, titleOf(s), 15)}<div style="font-size:13px;color:${FAINT}">${escapeHtml(s.host)}</div></div>`,
     )
     .join('')
   const body =
@@ -138,7 +140,7 @@ export function recapEmail({
       : '')
   const offLabel = 'Stop the morning recap'
   return {
-    subject: `${title} from ${groups.length === 1 ? groups[0]!.site : count(groups.length, groups.some((g) => g.isFolder) ? 'place' : 'site')}`,
+    subject: cut(oneLine(`${title} from ${originOf(groups)}`), SUBJECT_LENGTH),
     html: layout({ title, body, appUrl, offUrl, offLabel }),
     text: [
       title,
@@ -176,8 +178,8 @@ export function alertEmail({ group, appUrl, offUrl }: Links & { group: Group }):
 /** The page behind "stop" links. It asks first: mail scanners open every link they see. */
 export function offPageHtml(state: 'ask' | 'done' | 'unknown', what: string): string {
   const inside = {
-    ask: `<h1>Stop ${escape(what)}?</h1><form method="post"><button>Stop these emails</button></form>`,
-    done: `<h1>Done</h1><p>You won't get ${escape(what)} anymore. You can turn it back on in Linkli.</p>`,
+    ask: `<h1>Stop ${escapeHtml(what)}?</h1><form method="post"><button>Stop these emails</button></form>`,
+    done: `<h1>Done</h1><p>You won't get ${escapeHtml(what)} anymore. You can turn it back on in Linkli.</p>`,
     unknown: `<h1>This link doesn't work anymore</h1><p>You can turn emails off in Linkli.</p>`,
   }[state]
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Linkli emails</title><style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#efefef;color:${INK};font-family:${FONT}}main{background:#fff;border-radius:20px;padding:32px;margin:12px;max-width:380px}h1{font-size:22px;margin:0 0 12px;letter-spacing:-.02em}p{color:${MUTED};margin:0;line-height:1.5}button{font:600 14px ${FONT};background:${INK};color:#fff;border:0;border-radius:999px;padding:10px 18px;cursor:pointer}</style></head><body><main>${inside}</main></body></html>`

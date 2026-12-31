@@ -3,21 +3,23 @@ import { ConvexError, v } from 'convex/values'
 import { api, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { httpAction, internalMutation, query, type QueryCtx } from './_generated/server'
+import { appUrl } from './lib/appUrl'
 import { assertOwner, authedMutation, authedQuery, undoableMutation } from './lib/auth'
 import { tooMany } from './lib/limits'
 import { storedPreview } from './lib/pages'
 import { notFoundHtml, sharedHtml, sharedMarkdown, sharedPathOf } from './lib/sharedPage'
 import {
+  createShare,
+  followByToken,
   followedBy,
-  followersOf,
+  countFollowers,
   followOfShare,
   isShareable,
   newLinksIn,
-  newToken,
   ownerOf,
   readShared,
   shareOf,
-  shareWith,
+  shareByToken,
   stopSharing,
 } from './lib/shares'
 
@@ -48,7 +50,7 @@ export const get = authedQuery({
     return {
       token: share.token,
       anonymous: share.anonymous,
-      followers: await followersOf(ctx, share._id),
+      followers: await countFollowers(ctx, share._id),
       /** Links that are left out, being only for them. */
       withheld: saves.filter((save) => !isShareable(save)).length,
     }
@@ -61,12 +63,10 @@ export const turnOn = authedMutation({
   handler: async (ctx, { collectionId }) => {
     await assertOwnFolder(ctx, collectionId, ctx.user._id)
     if (await shareOf(ctx, collectionId)) return
-    await ctx.db.insert('shares', {
+    await createShare(ctx, {
       user_id: ctx.user._id,
       collection_id: collectionId,
-      token: newToken(),
       anonymous: true,
-      created_at: Date.now(),
     })
   },
 })
@@ -87,13 +87,8 @@ export const resetLink = authedMutation({
     const share = await shareOf(ctx, collectionId)
     if (!share) return
     await stopSharing(ctx, collectionId)
-    await ctx.db.insert('shares', {
-      user_id: share.user_id,
-      collection_id: collectionId,
-      token: newToken(),
-      anonymous: share.anonymous,
-      created_at: Date.now(),
-    })
+    const { user_id, anonymous } = share
+    await createShare(ctx, { user_id, collection_id: collectionId, anonymous })
   },
 })
 
@@ -129,7 +124,7 @@ export const dropFollowers = internalMutation({
 export const standing = authedQuery({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
-    const share = await shareWith(ctx, token)
+    const share = await shareByToken(ctx, token)
     if (!share) return null
     const follow = await followOfShare(ctx, ctx.user._id, share._id)
     return {
@@ -144,7 +139,7 @@ export const follow = undoableMutation({
   undo: () => 'following',
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
-    const share = await shareWith(ctx, token)
+    const share = await shareByToken(ctx, token)
     if (!share || !(await ctx.db.get(share.collection_id)))
       throw new ConvexError({ code: 'NOT_FOUND', message: 'This folder is no longer shared' })
     if (share.user_id === ctx.user._id)
@@ -166,8 +161,7 @@ export const unfollow = undoableMutation({
   undo: () => 'unfollowed',
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
-    const share = await shareWith(ctx, token)
-    const follow = share && (await followOfShare(ctx, ctx.user._id, share._id))
+    const follow = await followByToken(ctx, ctx.user._id, token)
     if (follow) await ctx.db.delete(follow._id)
   },
 })
@@ -206,8 +200,7 @@ export const news = authedQuery({
 export const markSeen = authedMutation({
   args: { token: v.string() },
   handler: async (ctx, { token }) => {
-    const share = await shareWith(ctx, token)
-    const follow = share && (await followOfShare(ctx, ctx.user._id, share._id))
+    const follow = await followByToken(ctx, ctx.user._id, token)
     if (follow) await ctx.db.patch(follow._id, { seen_at: Date.now() })
   },
 })
@@ -264,7 +257,7 @@ export const open = httpAction(async (ctx, request) => {
     return wantsMarkdown
       ? respond('markdown', 'Not found. This folder is no longer shared.\n', 404)
       : respond('html', notFoundHtml(), 404)
-  const link = `${process.env.APP_URL ?? 'http://localhost:5173'}/s/${path.args.token}`
+  const link = `${appUrl()}/s/${path.args.token}`
   return wantsMarkdown
     ? respond('markdown', sharedMarkdown(folder, link))
     : respond('html', sharedHtml(folder, link))
