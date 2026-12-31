@@ -1,6 +1,5 @@
 import * as React from 'react'
 import type { SharedFolder as Folder } from '@linkly/shared'
-import { Button } from '@linkly/ui/web/button'
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query'
 import { notFound } from '@tanstack/react-router'
 import { EmptyState } from '@/components/empty-state'
@@ -8,9 +7,8 @@ import { ListEnd } from '@/components/list-end'
 import { useNearEnd } from '@/lib/use-near-end'
 import { PageHeader } from '@/shell'
 import { sharedFolderQuery } from '../api/queries'
-import { copyWith } from '../lib/copy-with'
-import { copyForAgents } from '../lib/links'
 import { useVisitor } from '../lib/use-visitor'
+import { AgentsButton } from './agents-button'
 import { FollowButton } from './follow-button'
 import { followersLabel } from '../lib/followers'
 import { SharedLinks } from './shared-links'
@@ -40,9 +38,7 @@ export function SharedFolder({ token }: { token: string }) {
     <>
       <PageHeader title={folder.name} description={folder.description}>
         <FollowButton visitor={visitor} />
-        <Button onClick={() => void copyWith(() => copyForAgents(token), 'Prompt copied')}>
-          Copy for agents
-        </Button>
+        <AgentsButton token={token} />
         <SharedMenu token={token} pages={folder.pages} />
       </PageHeader>
       <Byline folder={folder} />

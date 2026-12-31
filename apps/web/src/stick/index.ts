@@ -1,4 +1,5 @@
 export { inkLines } from './ink-lines'
 export type { Shelf } from './mover'
+export { lieAndToss, TOSS } from './toss'
 export { Roamer, type Room, type Stage } from './roamer'
 export { StickMark } from './stick-mark'
