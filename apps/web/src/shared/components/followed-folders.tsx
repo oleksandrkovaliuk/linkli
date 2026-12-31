@@ -5,6 +5,7 @@ import { PagePile } from '@/components/preview'
 import { useUnfollowFolderMutation } from '../api/mutations'
 import { followedFoldersQuery } from '../api/queries'
 import { asPage } from '../lib/as-page'
+import { ownerLabel } from '../lib/labels'
 
 /** The folders from others on the Following page. */
 export function FollowedFolders() {
@@ -32,9 +33,7 @@ export function FollowedFolders() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-medium">{name}</span>
-                <span className="text-faint block truncate text-[13px]">
-                  {owner ? `Shared by ${owner.name}` : 'Shared folder'}
-                </span>
+                <span className="text-faint block truncate text-[13px]">{ownerLabel(owner)}</span>
               </span>
             </Link>
             <Button

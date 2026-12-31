@@ -47,6 +47,7 @@ export function SharedLinks({
               unread={newSince !== null && link.saved_at > newSince}
               active={list.activeId === link._id}
               onActivate={() => list.setActiveId(link._id)}
+              hasTouchActions
               actions={
                 <RowActions>
                   <RowAction

@@ -11,7 +11,7 @@ import { AppPending } from '@/shell/app-pending'
 import { AuthFrame } from '../components/auth-frame'
 import { LegalNote, OrDivider, SignInHeader } from '../components/auth-layout'
 import { GoogleMark } from '../components/google-mark'
-import { enter, expectApp, keepReturnPath } from '../lib/finish'
+import { openAfterSignIn, expectApp, keepReturnPath } from '../lib/finish'
 
 type SignInSearch = {
   /** The page that asked them to sign in. */
@@ -112,13 +112,15 @@ function SignInPage() {
       if (step.mode === 'sign-in') {
         const { error } = await signIn.emailCode.verifyCode({ code: value })
         if (error) return setCode('')
-        if (signIn.status === 'complete') await signIn.finalize({ navigate: enter(returnTo) })
+        if (signIn.status === 'complete')
+          await signIn.finalize({ navigate: openAfterSignIn(returnTo) })
         else setMessage('One more step is needed to sign in. Try Google instead.')
         return
       }
       const { error } = await signUp.verifications.verifyEmailCode({ code: value })
       if (error) return setCode('')
-      if (signUp.status === 'complete') await signUp.finalize({ navigate: enter(returnTo) })
+      if (signUp.status === 'complete')
+        await signUp.finalize({ navigate: openAfterSignIn(returnTo) })
       else setMessage(`Still missing: ${signUp.missingFields.join(', ')}`)
     })
   }

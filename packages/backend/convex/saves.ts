@@ -13,8 +13,9 @@ import {
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { articleTitle, pageTitle } from './lib/feed'
 import { detectSource, fetchPage, followSource, isFollowedBy, sameSource } from './lib/follow'
-import { assertRoomToSave, ownWords } from './lib/limits'
+import { assertRoomToSave, assertUrlLength, ownWords, shortTitle, URL_LENGTH } from './lib/limits'
 import { storedPreview } from './lib/pages'
+import { isSnoozed } from './lib/snooze'
 import { releaseSource, stopFollowing } from './lib/undo'
 import { follow, followFailure, sourceKind } from './schema'
 
@@ -30,11 +31,14 @@ type SaveInput = {
 }
 
 /** What to write when a link goes into a folder, so that those who follow the folder hear of it. */
-const arrival = (collectionId: Id<'collections'> | undefined, from?: Id<'collections'>) =>
-  collectionId && collectionId !== from ? { added_at: Date.now() } : {}
+const arrivalFields = (
+  collectionId: Id<'collections'> | undefined,
+  previousId?: Id<'collections'>,
+) => (collectionId && collectionId !== previousId ? { added_at: Date.now() } : {})
 
 async function upsert(ctx: MutationCtx, userId: Id<'users'>, input: SaveInput) {
   const url = normalizeUrl(input.url)
+  const title = shortTitle(input.title)
   const existing = await ctx.db
     .query('saves')
     .withIndex('by_user_url', (q) => q.eq('user_id', userId).eq('url', url))
@@ -45,21 +49,21 @@ async function upsert(ctx: MutationCtx, userId: Id<'users'>, input: SaveInput) {
         user_id: userId,
         url,
         host: hostOf(url),
-        title: input.title?.trim() || hostOf(url),
+        title: title || hostOf(url),
         collection_id: input.collectionId,
         post_id: input.postId,
         created_at: Date.now(),
-        ...arrival(input.collectionId),
+        ...arrivalFields(input.collectionId),
       })
   if (existing)
     await ctx.db.patch(existing._id, {
       collection_id: input.collectionId ?? existing.collection_id,
       read_at: undefined,
-      ...arrival(input.collectionId, existing.collection_id),
+      ...arrivalFields(input.collectionId, existing.collection_id),
     })
   if (input.watch && !existing?.source_url)
     await ctx.scheduler.runAfter(0, internal.saves.track, { saveId: id })
-  else if (!existing && !input.title?.trim())
+  else if (!existing && !title)
     await ctx.scheduler.runAfter(0, internal.saves.enrich, { saveId: id })
   return id
 }
@@ -81,7 +85,7 @@ async function watchState(ctx: QueryCtx, save: Doc<'saves'>, now: number) {
       .query('posts')
       .withIndex('by_source_read', (q) => q.eq('source_id', source._id).eq('read_at', undefined))
       .take(COUNT_LIMIT)
-    newCount += posts.filter((p) => !(p.snoozed_until && p.snoozed_until > now)).length
+    newCount += posts.filter((post) => !isSnoozed(post, now)).length
   }
   return {
     follow: followOf(first.kind),
@@ -106,7 +110,7 @@ export const list = authedQuery({
       )
       .order('desc')
       .paginate(paginationOpts)
-    const visible = result.page.filter((s) => !(s.snoozed_until && s.snoozed_until > now))
+    const visible = result.page.filter((save) => !isSnoozed(save, now))
     return {
       ...result,
       page: await Promise.all(
@@ -130,7 +134,7 @@ export const unreadCount = authedQuery({
         q.eq('user_id', ctx.user._id).eq('collection_id', undefined).eq('read_at', undefined),
       )
       .take(COUNT_LIMIT)
-    return unread.filter((s) => !(s.snoozed_until && s.snoozed_until > now)).length
+    return unread.filter((save) => !isSnoozed(save, now)).length
   },
 })
 
@@ -149,6 +153,7 @@ export const save = undoableMutation({
       assertOwner(post, ctx.user._id)
       await ctx.db.patch(post._id, { read_at: Date.now() })
     }
+    assertUrlLength(args.url)
     await assertRoomToSave(ctx, ctx.user._id, 1)
     return upsert(ctx, ctx.user._id, args)
   },
@@ -169,7 +174,7 @@ export const saveMany = undoableMutation({
     await assertRoomToSave(ctx, ctx.user._id, tabs.length)
     const ids = []
     for (const tab of tabs) {
-      if (!/^https?:/i.test(tab.url)) continue
+      if (!/^https?:/i.test(tab.url) || tab.url.length > URL_LENGTH) continue
       ids.push(await upsert(ctx, ctx.user._id, { ...tab, collectionId, watch }))
     }
     return ids
@@ -186,7 +191,7 @@ export const move = undoableMutation({
       assertOwner(save, ctx.user._id)
       await ctx.db.patch(id, {
         collection_id: collectionId,
-        ...arrival(collectionId, save.collection_id),
+        ...arrivalFields(collectionId, save.collection_id),
       })
     }
   },
@@ -277,8 +282,8 @@ export const setTitle = internalMutation({
   args: { saveId: v.id('saves'), title: v.string() },
   handler: async (ctx, { saveId, title }) => {
     const save = await ctx.db.get(saveId)
-    if (save && save.title === save.host && title.trim())
-      await ctx.db.patch(saveId, { title: title.trim() })
+    const short = shortTitle(title)
+    if (save && save.title === save.host && short) await ctx.db.patch(saveId, { title: short })
   },
 })
 

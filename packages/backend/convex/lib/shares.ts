@@ -1,5 +1,5 @@
 import { isPersonalLink, isPrivateAddress, SHARED_PAGE_SIZE } from '@linkly/shared'
-import type { SharedFolder } from '@linkly/shared'
+import type { SharedFolder, SharedLink } from '@linkly/shared'
 import { internal } from '../_generated/api'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -12,7 +12,7 @@ const TOKEN_LENGTH = 22
 const TOKEN_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 
 /** Whoever has it can read the folder, so it has to be beyond guessing: about 130 bits. */
-export function newToken(): string {
+function newToken(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(TOKEN_LENGTH))
   return Array.from(bytes, (byte) => TOKEN_LETTERS[byte % TOKEN_LETTERS.length]).join('')
 }
@@ -28,6 +28,13 @@ export function shareOf(ctx: QueryCtx, collectionId: Id<'collections'>) {
     .unique()
 }
 
+export function createShare(
+  ctx: MutationCtx,
+  share: Pick<Doc<'shares'>, 'user_id' | 'collection_id' | 'anonymous'>,
+) {
+  return ctx.db.insert('shares', { ...share, token: newToken(), created_at: Date.now() })
+}
+
 export async function stopSharing(ctx: MutationCtx, collectionId: Id<'collections'>) {
   const share = await shareOf(ctx, collectionId)
   if (!share) return
@@ -36,14 +43,14 @@ export async function stopSharing(ctx: MutationCtx, collectionId: Id<'collection
   await ctx.scheduler.runAfter(0, internal.shares.dropFollowers, { shareId: share._id })
 }
 
-export function shareWith(ctx: QueryCtx, token: string) {
+export function shareByToken(ctx: QueryCtx, token: string) {
   return ctx.db
     .query('shares')
     .withIndex('by_token', (q) => q.eq('token', token))
     .unique()
 }
 
-export async function followersOf(ctx: QueryCtx, shareId: Id<'shares'>) {
+export async function countFollowers(ctx: QueryCtx, shareId: Id<'shares'>) {
   const follows = await ctx.db
     .query('folder_follows')
     .withIndex('by_share', (q) => q.eq('share_id', shareId))
@@ -56,6 +63,11 @@ export const followOfShare = (ctx: QueryCtx, userId: Id<'users'>, shareId: Id<'s
     .query('folder_follows')
     .withIndex('by_user_share', (q) => q.eq('user_id', userId).eq('share_id', shareId))
     .unique()
+
+export async function followByToken(ctx: QueryCtx, userId: Id<'users'>, token: string) {
+  const share = await shareByToken(ctx, token)
+  return share && followOfShare(ctx, userId, share._id)
+}
 
 /** The folders someone follows, without those no longer shared. */
 export async function followedBy(ctx: QueryCtx, userId: Id<'users'>) {
@@ -114,13 +126,31 @@ export async function newLinksIn(
 
 const arrivedAt = (save: Doc<'saves'>) => save.added_at ?? save.created_at
 
-/** Only what is listed here ever leaves: no ids of people, emails, or what the owner has read. */
+/** Only what is listed here and in `readShared` ever leaves: no ids of people, emails, or what the owner has read. */
+async function sharedLinkOf(ctx: QueryCtx, save: Doc<'saves'>): Promise<SharedLink> {
+  const { _id, url, host, title, note } = save
+  const preview = await storedPreview(ctx, url)
+  return {
+    _id,
+    url,
+    host,
+    title,
+    note,
+    saved_at: arrivedAt(save),
+    preview: preview && {
+      description: preview.description,
+      image: preview.image,
+      video: preview.video,
+    },
+  }
+}
+
 export async function readShared(
   ctx: QueryCtx,
   token: string,
   page: number,
 ): Promise<SharedFolder | null> {
-  const share = await shareWith(ctx, token)
+  const share = await shareByToken(ctx, token)
   const collection = share && (await ctx.db.get(share.collection_id))
   if (!share || !collection) return null
 
@@ -133,28 +163,13 @@ export async function readShared(
   if (!Number.isInteger(page) || page < 1 || page > pages) return null
 
   const start = (page - 1) * SHARED_PAGE_SIZE
-  const links = shareable.slice(start, start + SHARED_PAGE_SIZE).map(async (save) => {
-    const preview = await storedPreview(ctx, save.url)
-    return {
-      _id: save._id,
-      url: save.url,
-      host: save.host,
-      title: save.title,
-      note: save.note,
-      saved_at: arrivedAt(save),
-      preview: preview && {
-        description: preview.description,
-        image: preview.image,
-        video: preview.video,
-      },
-    }
-  })
+  const links = shareable.slice(start, start + SHARED_PAGE_SIZE)
   return {
     name: collection.name,
     description: collection.description,
     owner: await ownerOf(ctx, share),
-    followers: await followersOf(ctx, share._id),
-    links: await Promise.all(links),
+    followers: await countFollowers(ctx, share._id),
+    links: await Promise.all(links.map((save) => sharedLinkOf(ctx, save))),
     total: shareable.length,
     page,
     pages,

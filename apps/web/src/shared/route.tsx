@@ -1,10 +1,10 @@
-import * as React from 'react'
+import type * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
-import { createFileRoute, Link, notFound, useRouter } from '@tanstack/react-router'
-import { EmptyState } from '@/components/empty-state'
+import { createFileRoute, Link, notFound } from '@tanstack/react-router'
 import { ShellWindow } from '@/shell/shell-window'
 import { StickMark } from '@/stick'
 import { sharedFolderQuery } from './api/queries'
+import { FolderError } from './components/folder-error'
 import { SharedFolder } from './components/shared-folder'
 
 /** Open to anyone with the link. The backend writes this page's HTML: see `open` in its shares.ts. */
@@ -29,15 +29,9 @@ function SharedFolderPage() {
 }
 
 function CouldNotOpen() {
-  const router = useRouter()
   return (
     <SharedFrame>
-      <EmptyState
-        title="Couldn’t open this folder"
-        action={<Button onClick={() => void router.invalidate()}>Try again</Button>}
-      >
-        Check your connection.
-      </EmptyState>
+      <FolderError />
     </SharedFrame>
   )
 }

@@ -10,7 +10,7 @@ import { sharedFolderQuery } from '../api/queries'
 import { useVisitor } from '../lib/use-visitor'
 import { AgentsButton } from './agents-button'
 import { FollowButton } from './follow-button'
-import { followersLabel } from '../lib/followers'
+import { followersLabel, ownerLabel } from '../lib/labels'
 import { SharedLinks } from './shared-links'
 import { SharedMenu } from './shared-menu'
 
@@ -19,7 +19,7 @@ export function SharedFolder({ token }: { token: string }) {
   const query = useSuspenseInfiniteQuery(sharedFolderQuery(token))
   const { data, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query
   const folder = data.pages[0]
-  const visitor = useVisitor(token)
+  const visitor = useVisitor(token, folder?.links[0]?.saved_at)
   const canLoad = hasNextPage && !isFetchingNextPage && !isFetchNextPageError
   const end = useNearEnd(canLoad ? () => void fetchNextPage() : undefined)
   const name = folder?.name
@@ -32,7 +32,12 @@ export function SharedFolder({ token }: { token: string }) {
   }, [name])
   // It may stop being shared while someone is looking.
   if (!folder) throw notFound()
-  const links = data.pages.flatMap((page) => page?.links ?? [])
+  // A link added between two pages pushes the last one of the first onto the second.
+  const links = [
+    ...new Map(
+      data.pages.flatMap((page) => page?.links ?? []).map((link) => [link._id, link]),
+    ).values(),
+  ]
 
   return (
     <>
@@ -67,8 +72,7 @@ function Byline({ folder: { owner, total, followers } }: { folder: Folder }) {
           className="size-5 rounded-full"
         />
       ) : null}
-      {owner ? `Shared by ${owner.name}` : 'Shared folder'} ·{' '}
-      {total === 1 ? '1 link' : `${total} links`}
+      {ownerLabel(owner)} · {total === 1 ? '1 link' : `${total} links`}
       {followers > 0 ? ` · ${followersLabel(followers)}` : null}
     </p>
   )

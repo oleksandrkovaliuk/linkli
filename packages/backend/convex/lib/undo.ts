@@ -12,7 +12,14 @@ const KEEP = 50
 /** A Convex document holds 1 MB. */
 const MAX_BYTES = 900_000
 
-type Undoable = Exclude<TableNames, 'users' | 'undos' | 'snapshots' | 'browser_checks' | 'shares'>
+const TABLES = [
+  'saves',
+  'posts',
+  'sources',
+  'collections',
+  'folder_follows',
+] as const satisfies TableNames[]
+type Undoable = (typeof TABLES)[number]
 type Fields = Record<string, unknown>
 export type Step =
   | { op: 'insert'; table: Undoable; id: string }
@@ -20,8 +27,6 @@ export type Step =
   | { op: 'delete'; table: Undoable; doc: Fields & { _id: string } }
   /** Work left for later: looking for a site's feed links the save to it only once it's found. */
   | { op: 'job'; id: Id<'_scheduled_functions'>; watched?: Id<'saves'> }
-
-const TABLES: Undoable[] = ['saves', 'posts', 'sources', 'collections', 'folder_follows']
 
 function tableOf(ctx: MutationCtx, id: string): Undoable {
   const table = TABLES.find((name) => ctx.db.normalizeId(name, id))

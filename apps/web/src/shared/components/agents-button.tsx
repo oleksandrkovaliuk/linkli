@@ -1,8 +1,7 @@
 import * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
 import { lieAndToss, TOSS } from '@/stick'
-import { copyWith } from '../lib/copy-with'
-import { copyForAgents } from '../lib/links'
+import { copyPromptAndToast } from '../lib/copy-and-toast'
 import { AgentLogos } from './agent-logos'
 
 /** Copies the prompt. Stick lies on top of it, tossing up the agents' logos. */
@@ -56,7 +55,7 @@ export function AgentsButton({ token }: { token: string }) {
         onBlur={leave}
         onClick={() => {
           stick.current?.cheer()
-          void copyWith(() => copyForAgents(token), 'Prompt copied')
+          void copyPromptAndToast(token)
         }}
       >
         Copy for agents

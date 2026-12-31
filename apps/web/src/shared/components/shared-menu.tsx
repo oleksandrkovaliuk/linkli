@@ -10,8 +10,8 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '@linkly/ui/web/menu'
-import { copyWith } from '../lib/copy-with'
-import { copyLink, copyMarkdown, sharedLink } from '../lib/links'
+import { copyLinkAndToast, copyMarkdownAndToast } from '../lib/copy-and-toast'
+import { sharedLink } from '../lib/links'
 
 function report(token: string) {
   const about = new URLSearchParams({ subject: 'Shared folder', body: sharedLink(token) })
@@ -21,8 +21,8 @@ function report(token: string) {
 export function SharedMenu({ token, pages }: { token: string; pages: number }) {
   const [menu] = React.useState(() => createMenuController())
   const actions: Record<string, () => void> = {
-    link: () => void copyWith(() => copyLink(token), 'Link copied'),
-    markdown: () => void copyWith(() => copyMarkdown(token, pages), 'All links copied'),
+    link: () => void copyLinkAndToast(token),
+    markdown: () => void copyMarkdownAndToast(token, pages),
     report: () => report(token),
   }
   return (

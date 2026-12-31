@@ -43,7 +43,7 @@ const NOT_FOLLOWED: Record<NonNullable<Save['follow_failed']>, string> = {
 }
 
 /** What the link follows, and why not when that was asked for. New posts name their site themselves. */
-function followNote({ watch, follow_failed: failed }: Save): string | null {
+function followStatus({ watch, follow_failed: failed }: Save): string | null {
   if (!watch) return failed ? NOT_FOLLOWED[failed] : null
   const what = followLabel(watch.follow, watch.url)
   if (watch.muted) return `${what}, off`
@@ -99,6 +99,8 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
     onRemove: (items) => removeMutation.mutate({ ids: items.map((s) => s._id) }),
   })
 
+  const onlySelected = list.selected.size === 1 ? list.targets[0] : undefined
+
   useDockSelection({
     count: list.selected.size,
     onClear: list.clear,
@@ -115,8 +117,8 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
             Mark read
           </DockAction>
         )}
-        {list.selected.size === 1 && list.targets[0] ? (
-          <DockAction shortcut="N" onClick={() => setNoting(list.targets[0]!)}>
+        {onlySelected ? (
+          <DockAction shortcut="N" onClick={() => setNoting(onlySelected)}>
             Note
           </DockAction>
         ) : null}
@@ -146,11 +148,11 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
               card={{ controller: preview, payload: save }}
               meta={
                 <SiteLine url={save.url} host={save.watch?.follow === 'posts' ? '' : save.host}>
-                  {followNote(save) ? (
+                  {followStatus(save) ? (
                     <>
                       {save.watch?.follow === 'posts' ? null : ' · '}
                       <span className={save.watch?.newCount ? 'text-foreground' : undefined}>
-                        {followNote(save)}
+                        {followStatus(save)}
                       </span>
                     </>
                   ) : null}
@@ -213,7 +215,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
       <WordsDialog
         open={noting !== null}
         title={noting?.note ? 'Edit note' : 'Add a note'}
-        description={noting ? pageTitle(noting) : ''}
+        subject={noting ? pageTitle(noting) : ''}
         label="Note"
         words={noting?.note}
         placeholder="Why you saved it, or what to look at"

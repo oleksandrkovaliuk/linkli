@@ -1,7 +1,7 @@
 import type * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
 
-/** The end of a list that useInfiniteScroll loads. */
+/** The end of a list that loads as one scrolls. */
 export function ListEnd({
   ref,
   loading,

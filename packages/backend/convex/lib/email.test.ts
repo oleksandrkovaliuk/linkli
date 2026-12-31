@@ -34,6 +34,13 @@ describe('recapEmail', () => {
     )
   })
 
+  it("keeps a folder's name to one line of the subject", () => {
+    const folder = { site: 'De\nsign', host: 'shared folder', isFolder: true, items: [post] }
+    expect(recapEmail({ ...links, groups: [folder], saved: [] }).subject).toBe(
+      '1 new link from De sign',
+    )
+  })
+
   it('shows what changed, the old links and the way out, also as plain text', () => {
     for (const body of [email.html, email.text])
       for (const part of ['$29', '$39', 'Old link', 'Stop the morning recap'])
