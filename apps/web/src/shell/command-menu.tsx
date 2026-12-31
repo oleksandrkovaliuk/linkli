@@ -48,7 +48,7 @@ export function CommandMenu() {
     if (value === 'go-later') void navigate({ to: '/later' })
     if (value === 'go-folders') void navigate({ to: '/folders' })
     if (value === 'go-following') void navigate({ to: '/following' })
-    if (value === 'add-source') shell.open('add-source')
+    if (value === 'add-source') void shell.addSource.open()
     if (value === 'settings') shell.open('settings/general')
     if (value === 'emails') shell.open('settings/emails')
     if (value === 'shortcuts') shell.open('shortcuts')
@@ -57,11 +57,15 @@ export function CommandMenu() {
   }
 
   return (
-    <Dialog open={shell.panel === 'command'} onOpenChange={(open) => !open && shell.close()}>
+    <Dialog
+      presentation="dialog"
+      open={shell.panel === 'command'}
+      onOpenChange={(open) => !open && shell.close()}
+    >
       <DialogContent
         instant
         showCloseButton={false}
-        className="top-[18dvh] max-w-[560px] gap-0 self-start overflow-hidden p-0"
+        className="as-dialog:mt-[18dvh] gap-0 overflow-hidden p-0 sm:max-w-[560px]"
       >
         <DialogTitle className="sr-only">Command menu</DialogTitle>
         <Command onAction={onAction} className="bg-transparent backdrop-blur-none">

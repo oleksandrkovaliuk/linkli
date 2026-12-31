@@ -55,8 +55,11 @@ export function sharedMarkdown(folder: SharedFolder, link: string): string {
 /** In step with the same script in the website's index.html. */
 const THEME = `<script>(()=>{const t=localStorage.getItem('linkly-theme');document.documentElement.classList.toggle('dark',t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)})()</script>`
 
-/** What shows until the app has loaded and draws the same page itself, so it is laid out alike. */
-const STYLE = `<style>#boot{min-height:100dvh;background:var(--card);color:var(--foreground);font-family:var(--font-sans,system-ui,sans-serif);padding:40px 16px 112px}#boot>*{max-width:720px;margin-inline:auto}#boot header{margin-bottom:32px}#boot h1{font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.035em;margin:44px auto 12px}#boot p{color:var(--muted-foreground);font-size:15px;margin:0 0 8px}#boot ul{list-style:none;padding:0}#boot li{min-height:56px;font-size:15px;line-height:24px}#boot small{display:block;color:var(--muted-foreground);font-size:13px;line-height:20px}@media(min-width:48rem){#boot h1{font-size:40px}}</style>`
+/**
+ * What shows until the app has loaded and draws the same page itself, so it is laid out alike. Where
+ * scripts run, the words are grey bars: they are there for whatever reads the page without running it.
+ */
+const STYLE = `<style>#boot{min-height:100dvh;background:var(--card);color:var(--foreground);font-family:var(--font-sans,system-ui,sans-serif);padding:40px 16px 112px}#boot>*{max-width:720px;margin-inline:auto}#boot header{margin-bottom:32px}#boot h1{font-size:32px;line-height:40px;font-weight:600;letter-spacing:-.035em;margin:44px 0 12px}#boot p{color:var(--muted-foreground);font-size:15px;margin:0 0 8px}#boot ul{list-style:none;padding:0}#boot li{min-height:56px;font-size:15px;line-height:24px}#boot small{display:block;color:var(--muted-foreground);font-size:13px;line-height:20px}@media(min-width:48rem){#boot h1{font-size:40px}}@media(scripting:enabled){#boot :is(h1,p,a,small){width:fit-content;max-width:100%;color:transparent;user-select:none}#boot :is(h1 span,p span,a,small span){background:var(--secondary);border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}#boot :is(a,small span){display:block;width:fit-content;max-width:100%;overflow:hidden;white-space:nowrap;line-height:14px;margin:5px 0}#boot footer{display:none}}</style>`
 
 type Head = { title: string; description?: string; link?: string }
 
@@ -82,7 +85,7 @@ function appHtml({ title, description, link }: Head, boot: string): string {
 }
 
 function linkHtml({ url, title, host, note }: SharedLink): string {
-  return `<li><a href="${escapeHtml(url)}" rel="noreferrer nofollow">${escapeHtml(title)}</a><small>${escapeHtml(host)}${note ? ` · ${escapeHtml(note)}` : ''}</small></li>`
+  return `<li><a href="${escapeHtml(url)}" rel="noreferrer nofollow">${escapeHtml(title)}</a><small><span>${escapeHtml(host)}${note ? ` · ${escapeHtml(note)}` : ''}</span></small></li>`
 }
 
 /** The folder for people, and for whatever reads pages without running them. */
@@ -91,11 +94,11 @@ export function sharedHtml(folder: SharedFolder, link: string): string {
   const by = owner ? `Shared by ${owner.name}` : 'Shared folder'
   const next = pages > 1 ? ` · <a href="${escapeHtml(link)}/2.md">More links</a>` : ''
   const boot = [
-    `<header><h1>${escapeHtml(name)}</h1>`,
-    description ? `<p>${escapeHtml(description)}</p>` : '',
-    `<p>${escapeHtml(by)} · ${countOf(total, 'link')}</p></header>`,
+    `<header><h1><span>${escapeHtml(name)}</span></h1>`,
+    description ? `<p><span>${escapeHtml(description)}</span></p>` : '',
+    `<p><span>${escapeHtml(by)} · ${countOf(total, 'link')}</span></p></header>`,
     `<ul>${links.map(linkHtml).join('')}</ul>`,
-    `<p><a href="${escapeHtml(link)}.md">This folder as Markdown</a>${next}</p>`,
+    `<footer><a href="${escapeHtml(link)}.md">This folder as Markdown</a>${next}</footer>`,
   ].join('')
   const about = description ? oneLine(description) : `${by} · ${countOf(total, 'link')}`
   return appHtml(

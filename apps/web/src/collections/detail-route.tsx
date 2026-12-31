@@ -5,6 +5,7 @@ import * as React from 'react'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Button } from '@linkly/ui/web/button'
+import { createDialogController, DialogTrigger } from '@linkly/ui/web/dialog'
 import { Hint } from '@/components/hint'
 import { useHotkeys } from '@/lib/hotkeys'
 import { AddLinksDialog } from './components/add-links-dialog'
@@ -39,11 +40,11 @@ function CollectionPage() {
   const { data: news } = useQuery(collectionNewsQuery(collectionId))
   const [editing, setEditing] = React.useState(false)
   const describeMutation = useDescribeCollectionMutation()
-  const [describing, setDescribing] = React.useState(false)
+  const [describing] = React.useState(() => createDialogController())
   const [deleting, setDeleting] = React.useState<DeleteTarget | null>(null)
-  const [adding, setAdding] = React.useState(false)
+  const [adding] = React.useState(() => createDialogController())
   const collection = collections.find((c) => c._id === collectionId)
-  useHotkeys({ a: () => setAdding(true) })
+  useHotkeys({ a: () => void adding.open() })
 
   if (!collection) return <EmptyState title="Folder not found" />
 
@@ -67,12 +68,14 @@ function CollectionPage() {
         ) : null}
         <ShareButton id={collection._id} name={collection.name} />
         <Hint label="Add links" keys="a">
-          <Button onClick={() => setAdding(true)}>Add links</Button>
+          <DialogTrigger controller={adding} render={<Button />}>
+            Add links
+          </DialogTrigger>
         </Hint>
         <CollectionMenu
           name={collection.name}
           onRename={() => setEditing(true)}
-          onDescribe={() => setDescribing(true)}
+          onDescribe={(event) => void describing.open({ event })}
           onDelete={() =>
             setDeleting({ id: collection._id, name: collection.name, count: collection.count })
           }
@@ -81,18 +84,16 @@ function CollectionPage() {
       <AddLinksDialog
         collectionId={collection._id}
         collectionName={collection.name}
-        open={adding}
-        onOpenChange={setAdding}
+        controller={adding}
       />
       <WordsDialog
-        open={describing}
+        controller={describing}
         title="Folder description"
         subject={collection.name}
         label="Description"
         words={collection.description}
         placeholder="What it’s for, and what belongs in it"
         onSave={(description) => describeMutation.mutate({ id: collection._id, description })}
-        onClose={() => setDescribing(false)}
       />
       <DeleteCollectionDialog
         target={deleting}

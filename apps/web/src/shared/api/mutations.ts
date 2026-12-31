@@ -5,10 +5,12 @@ import { queryClient } from '@/api/query-client'
 import { sharedFolderQuery } from './queries'
 
 export function useTurnOnSharingMutation() {
-  return useMutation({
-    mutationFn: useConvexMutation(api.shares.turnOn),
-    meta: { errorMessage: "Couldn't share it" },
+  // The switches show at once. The link follows as soon as the backend has made it.
+  const fn = useConvexMutation(api.shares.turnOn).withOptimisticUpdate((store, args) => {
+    if (store.getQuery(api.shares.get, args)) return
+    store.setQuery(api.shares.get, args, { token: '', anonymous: true, withheld: 0, followers: 0 })
   })
+  return useMutation({ mutationFn: fn, meta: { errorMessage: "Couldn't share it" } })
 }
 
 export function useTurnOffSharingMutation() {

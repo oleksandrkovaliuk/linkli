@@ -62,17 +62,20 @@ body {
   }
 }
 
-/* Toasts sit above the selection dock instead of on top of it. */
-[data-slot='toast-region'] {
-  transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1);
+/* Toasts sit above the tabs on a phone, and above the selection dock. */
+:root {
+  --toast-clearance: 1.5rem;
 }
-body:has([data-dock][data-hidden='false']) [data-slot='toast-region'] {
-  translate: -50% -56px;
-}
-
 @media (width < 48rem) {
-  [data-slot='toast-region'] {
-    bottom: calc(env(safe-area-inset-bottom) + 5.5rem);
+  :root {
+    --toast-clearance: 5.5rem;
+  }
+}
+body:has([data-dock][data-hidden='false']) {
+  --toast-clearance: 5rem;
+
+  @media (width < 48rem) {
+    --toast-clearance: 9rem;
   }
 }
 

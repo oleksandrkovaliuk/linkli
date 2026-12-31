@@ -1,13 +1,7 @@
 import type { api } from '@linkly/backend/api'
 import type { Id } from '@linkly/backend/data-model'
 import { Button } from '@linkly/ui/web/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@linkly/ui/web/dialog'
+import { DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@linkly/ui/web/dialog'
 import { Input } from '@linkly/ui/web/input'
 import type { FunctionReturnType } from 'convex/server'
 import { SwitchField } from '@/components/switch-field'
@@ -23,41 +17,37 @@ import { sharedLink } from '../lib/links'
 
 type Share = NonNullable<FunctionReturnType<typeof api.shares.get>>
 
-type ShareDialogProps = {
+type ShareSettingsProps = {
   id: Id<'collections'>
   name: string
   /** Null while it isn't shared; undefined until we know. */
   share: Share | null | undefined
-  open: boolean
-  onOpenChange: (open: boolean) => void
 }
 
-export function ShareDialog({ id, name, share, open, onOpenChange }: ShareDialogProps) {
+export function ShareSettings({ id, name, share }: ShareSettingsProps) {
   const turnOnMutation = useTurnOnSharingMutation()
   const turnOffMutation = useTurnOffSharingMutation()
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Share {name}</DialogTitle>
-          <DialogDescription>
-            People and their agents can read its links and your notes. Only you can change them.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-5">
-          <SwitchField
-            title="Anyone with the link"
-            checked={!!share}
-            disabled={share === undefined || turnOnMutation.isPending}
-            onChange={(on) => (on ? turnOnMutation : turnOffMutation).mutate({ collectionId: id })}
-          >
-            {share ? 'Turn it off and the link stops working.' : 'Only you can open it now.'}
-          </SwitchField>
-          {share ? <SharedSettings id={id} share={share} /> : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <DialogContent className="sm:max-w-md">
+      <DialogHeader>
+        <DialogTitle>Share {name}</DialogTitle>
+        <DialogDescription>
+          People and their agents can read its links and your notes. Only you can change them.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="flex flex-col gap-5">
+        <SwitchField
+          title="Anyone with the link"
+          checked={!!share}
+          disabled={share === undefined}
+          onChange={(on) => (on ? turnOnMutation : turnOffMutation).mutate({ collectionId: id })}
+        >
+          {share ? 'Turn it off and the link stops working.' : 'Only you can open it now.'}
+        </SwitchField>
+        {share ? <SharedSettings id={id} share={share} /> : null}
+      </div>
+    </DialogContent>
   )
 }
 
@@ -80,12 +70,15 @@ function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) 
       <div className="flex gap-2">
         <Input
           readOnly
-          value={sharedLink(token)}
+          value={token && sharedLink(token)}
+          placeholder="Making the link…"
           aria-label="Link to the folder"
           onFocus={(event) => event.currentTarget.select()}
           className="min-w-0 flex-1"
         />
-        <Button onClick={() => void copyLinkAndToast(token)}>Copy link</Button>
+        <Button disabled={!token} onClick={() => void copyLinkAndToast(token)}>
+          Copy link
+        </Button>
       </div>
       {withheld > 0 ? (
         <p className="text-muted-foreground text-[13px]">
@@ -102,12 +95,13 @@ function SharedSettings({ id, share }: { id: Id<'collections'>; share: Share }) 
       <div className="flex items-center justify-between gap-2">
         <Button
           variant="ghost"
+          disabled={!token}
           loading={resetMutation.isPending}
           onClick={() => resetMutation.mutate({ collectionId: id })}
         >
           Reset link
         </Button>
-        <Button variant="outline" onClick={() => void copyPromptAndToast(token)}>
+        <Button variant="outline" disabled={!token} onClick={() => void copyPromptAndToast(token)}>
           Copy for agents
         </Button>
       </div>

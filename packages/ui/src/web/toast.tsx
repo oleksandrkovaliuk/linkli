@@ -57,19 +57,6 @@ const TYPE_ICON = {
 
 const STACK_GAP = 10
 
-/**
- * Toasts pause while hovered. One that appears under a resting pointer (say, where the selection
- * dock was) would then never leave, so the region ignores the pointer until it next moves.
- */
-function ignorePointerUntilItMoves(region: HTMLElement | null) {
-  if (!region || !matchMedia('(hover: hover)').matches) return
-  region.style.pointerEvents = 'none'
-  const arm = () => {
-    region.style.pointerEvents = ''
-  }
-  window.addEventListener('pointermove', arm, { once: true })
-}
-
 function Toaster() {
   return (
     <ToastRegion
@@ -77,13 +64,11 @@ function Toaster() {
       align="center"
       maxVisible={3}
       aria-label="Notifications"
-      data-slot="toaster"
-      data-toaster=""
       className={cn(
-        'group/toaster fixed z-50 block inset-auto m-0 overflow-visible border-0 bg-transparent p-0',
         'w-[min(420px,calc(100vw-32px))] h-(--toast-front-height)',
         'data-expanded:h-[calc(var(--toast-stack-height)+(var(--toast-count)-1)*8px)]',
-        'bottom-6 left-1/2 -translate-x-1/2',
+        // The page may ask for more room, for what it keeps at the bottom.
+        'mb-(--toast-clearance,1.5rem) transition-[margin] duration-200 ease-(--ease-out-quart)',
       )}
       style={{ '--toast-gap': `${STACK_GAP}px` } as React.CSSProperties}
     >
@@ -98,15 +83,10 @@ function ToastCard({ item }: { item: ToastData<React.ReactNode> }) {
   const lead = media ?? TYPE_ICON[type]
   const staysUntilDismissed = item.duration === Infinity && type !== 'loading'
 
-  const body = React.useRef<HTMLDivElement>(null)
-  React.useEffect(() => {
-    ignorePointerUntilItMoves(body.current?.closest<HTMLElement>('[data-toaster]') ?? null)
-  }, [])
-
   return (
     <ToastPrimitive
       className={cn(
-        'group/toast absolute left-1/2 h-(--toast-height) w-max max-w-full -translate-x-1/2 select-none',
+        'group/toast absolute inset-x-0 mx-auto h-(--toast-height) w-max max-w-full select-none',
         'bg-foreground text-background rounded-full shadow-[0_1px_0_rgb(255_255_255/0.08)_inset,0_10px_30px_-10px_rgb(0_0_0/0.45),0_2px_6px_-2px_rgb(0_0_0/0.25)]',
         'not-data-front:not-data-expanded:shadow-none',
         'z-[calc(100-var(--toast-index))] [scale:calc(1-var(--toast-index)*0.04)]',
@@ -128,7 +108,6 @@ function ToastCard({ item }: { item: ToastData<React.ReactNode> }) {
       )}
     >
       <div
-        ref={body}
         className={cn(
           'flex h-11 items-center gap-2.5 overflow-hidden rounded-full pr-1.5 pl-3 transition-opacity duration-200 has-[[data-slot=toast-action]:empty]:pr-4.5',
           'group-not-data-front/toast:group-not-data-expanded/toast:opacity-0',

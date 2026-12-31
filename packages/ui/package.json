@@ -14,6 +14,7 @@
     "./stick/perch": "./src/stick/perch.tsx",
     "./stick/wrecker": "./src/stick/wrecker.tsx",
     "./password-manager-ignore": "./src/password-manager-ignore.ts",
+    "./shortcuts": "./src/shortcuts.ts",
     "./theme.css": "./src/theme.css"
   },
   "scripts": {

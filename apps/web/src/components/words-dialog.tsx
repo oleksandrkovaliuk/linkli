@@ -3,6 +3,8 @@ import { LIMITS } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
 import {
   Dialog,
+  DialogClose,
+  type DialogController,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -12,7 +14,7 @@ import { Textarea } from '@linkly/ui/web/textarea'
 import { submitOnModEnter } from '@/lib/submit-on-mod-enter'
 
 type WordsDialogProps = {
-  open: boolean
+  controller: DialogController
   title: string
   /** The link or folder the words are about. */
   subject: string
@@ -21,13 +23,12 @@ type WordsDialogProps = {
   words: string | undefined
   placeholder: string
   onSave: (words: string) => void
-  onClose: () => void
 }
 
 /** Asks for a few of someone's own words: a note on a link, what a folder is for. */
-export function WordsDialog({ open, title, subject, onClose, onSave, ...field }: WordsDialogProps) {
+export function WordsDialog({ controller, title, subject, onSave, ...field }: WordsDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog controller={controller}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
@@ -35,10 +36,9 @@ export function WordsDialog({ open, title, subject, onClose, onSave, ...field }:
         </DialogHeader>
         <WordsForm
           {...field}
-          onCancel={onClose}
           onSave={(words) => {
             onSave(words)
-            onClose()
+            controller.close()
           }}
         />
       </DialogContent>
@@ -51,10 +51,7 @@ function WordsForm({
   words = '',
   placeholder,
   onSave,
-  onCancel,
-}: Pick<WordsDialogProps, 'label' | 'words' | 'placeholder' | 'onSave'> & {
-  onCancel: () => void
-}) {
+}: Pick<WordsDialogProps, 'label' | 'words' | 'placeholder' | 'onSave'>) {
   const [text, setText] = React.useState(words)
   return (
     <form
@@ -66,7 +63,6 @@ function WordsForm({
       className="flex flex-col gap-4"
     >
       <Textarea
-        autoFocus
         value={text}
         onChange={(event) => setText(event.target.value)}
         maxLength={LIMITS.noteLength}
@@ -74,9 +70,7 @@ function WordsForm({
         aria-label={label}
       />
       <div className="flex items-center justify-end gap-2">
-        <Button type="button" variant="ghost" onClick={onCancel}>
-          Cancel
-        </Button>
+        <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
         <Button type="submit">Save</Button>
       </div>
     </form>

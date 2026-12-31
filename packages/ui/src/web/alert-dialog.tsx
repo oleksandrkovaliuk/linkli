@@ -1,6 +1,6 @@
 import * as React from 'react'
 import {
-  AlertDialog as AlertDialogRoot,
+  AlertDialog,
   AlertDialogBackdrop as AlertDialogBackdropPrimitive,
   AlertDialogClose as AlertDialogClosePrimitive,
   AlertDialogContent as AlertDialogContentPrimitive,
@@ -11,10 +11,6 @@ import { cn } from '../cn'
 
 import { Button } from './button'
 
-function AlertDialog(props: React.ComponentProps<typeof AlertDialogRoot>) {
-  return <AlertDialogRoot container={document.body} {...props} />
-}
-
 function AlertDialogBackdrop({
   className,
   ...props
@@ -23,7 +19,7 @@ function AlertDialogBackdrop({
     <AlertDialogBackdropPrimitive
       className={(state) =>
         cn(
-          'fixed inset-0 z-50 block isolate bg-black/50 backdrop-blur-[2px] transition-opacity duration-150 data-ending-style:duration-100 data-starting-style:opacity-0 data-ending-style:opacity-0 data-closed:opacity-0',
+          'fixed inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity duration-150 data-ending-style:duration-100 data-starting-style:opacity-0 data-ending-style:opacity-0',
           typeof className === 'function' ? className(state) : className,
         )
       }
@@ -46,7 +42,7 @@ function AlertDialogContent({
         data-size={size}
         className={(state) =>
           cn(
-            'group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain -translate-x-1/2 -translate-y-1/2 gap-6 rounded-xl bg-popover p-6 text-popover-foreground ring-1 ring-border duration-150 data-ending-style:duration-100 ease-(--ease-out-quart) motion-reduce:scale-100! outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm transition-[opacity,scale] data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-closed:scale-95 data-closed:opacity-0',
+            'group/alert-dialog-content fixed inset-0 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-full overflow-y-auto overscroll-contain gap-6 rounded-xl bg-popover p-6 text-popover-foreground ring-1 ring-border duration-150 data-ending-style:duration-100 ease-(--ease-out-quart) motion-reduce:transition-[opacity] outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm transition-[opacity,scale] data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
             typeof className === 'function' ? className(state) : className,
           )
         }
