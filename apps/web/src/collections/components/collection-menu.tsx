@@ -11,18 +11,25 @@ import {
   MenuTrigger,
 } from '@linkly/ui/web/menu'
 
-/** The ⋯ menu for a collection: rename and delete. */
+/** The ⋯ menu for a collection: rename, describe and delete. */
 export function CollectionMenu({
   name,
   onRename,
+  onDescribe,
   onDelete,
   className,
 }: {
   name: string
   onRename: () => void
+  onDescribe?: () => void
   onDelete: () => void
   className?: string
 }) {
+  const actions: Record<string, (() => void) | undefined> = {
+    rename: onRename,
+    describe: onDescribe,
+    delete: onDelete,
+  }
   const [menu] = React.useState(() => createMenuController())
   return (
     <>
@@ -37,12 +44,10 @@ export function CollectionMenu({
       >
         <HugeiconsIcon icon={MoreHorizontalIcon} size={18} strokeWidth={1.8} />
       </MenuTrigger>
-      <Menu
-        controller={menu}
-        onAction={(value: string) => (value === 'rename' ? onRename() : onDelete())}
-      >
+      <Menu controller={menu} onAction={(value: string) => actions[value]?.()}>
         <MenuContent align="end" className="w-44">
           <MenuItem value="rename">Rename</MenuItem>
+          {onDescribe ? <MenuItem value="describe">Edit description</MenuItem> : null}
           <MenuSeparator />
           <MenuItem value="delete" variant="destructive">
             Delete

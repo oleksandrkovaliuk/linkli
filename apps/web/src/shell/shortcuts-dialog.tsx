@@ -15,6 +15,7 @@ const SECTIONS: ReadonlyArray<{ title: string; rows: ReadonlyArray<Row> }> = [
       ['Read later', 'S'],
       ['Snooze or move', 'B'],
       ['Follow', 'W'],
+      ['Note', 'N'],
       ['Remove', '#'],
       ['Select', 'X'],
       ['Clear selection', 'Esc'],
