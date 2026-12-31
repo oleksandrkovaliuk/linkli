@@ -8,7 +8,20 @@ export function expectApp() {
   sessionStorage.setItem('linkly-entering', '1')
 }
 
-export const goHome: Navigate = ({ decorateUrl }) => {
-  expectApp()
-  window.location.href = decorateUrl('/')
+/** What to do once signed in: open the page they were after, or Updates. */
+export const enter =
+  (returnTo = '/'): Navigate =>
+  ({ decorateUrl }) => {
+    expectApp()
+    window.location.href = decorateUrl(returnTo)
+  }
+
+const RETURN_KEY = 'linkly-return-to'
+
+/** For the trip to Google, which comes back without it. */
+export function keepReturnPath(returnTo: string | undefined) {
+  if (returnTo) sessionStorage.setItem(RETURN_KEY, returnTo)
+  else sessionStorage.removeItem(RETURN_KEY)
 }
+
+export const keptReturnPath = () => sessionStorage.getItem(RETURN_KEY) ?? undefined
