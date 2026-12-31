@@ -3,6 +3,7 @@ import { internal } from './_generated/api'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { ownWords, shortName } from './lib/limits'
 import { storedPreview } from './lib/pages'
+import { shareOf } from './lib/shares'
 
 export const list = authedQuery({
   args: {},
@@ -21,6 +22,7 @@ export const list = authedQuery({
         return {
           ...collection,
           count: saves.length,
+          isShared: !!(await shareOf(ctx, collection._id)),
           recent: await Promise.all(
             saves.slice(0, 4).map(async (s) => ({
               _id: s._id,

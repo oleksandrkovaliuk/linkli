@@ -1,7 +1,7 @@
 import { convexQuery } from '@convex-dev/react-query'
 import { api } from '@linkly/backend/api'
 import type { Id } from '@linkly/backend/data-model'
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions, type QueryClient } from '@tanstack/react-query'
 import { publicConvex } from '@/api/query-client'
 import { ensureSignedIn } from '@/lib/auth-gate'
 
@@ -24,6 +24,21 @@ export const sessionQuery = () =>
     queryFn: ({ client }) => ensureSignedIn(client),
     staleTime: Infinity,
   })
+
+/** ms. Someone whose sign-in can't be checked still gets to read the folder. */
+const PATIENCE = 3000
+
+async function fetchStanding(client: QueryClient, token: string) {
+  if (await client.ensureQueryData(sessionQuery()))
+    await client.ensureQueryData(standingQuery(token))
+}
+
+/** Waits to know who is looking, so the page opens on what they can do with it and doesn't change after. */
+export const settleStanding = (client: QueryClient, token: string) =>
+  Promise.race([
+    fetchStanding(client, token).catch(() => {}),
+    new Promise<void>((resolve) => setTimeout(resolve, PATIENCE)),
+  ])
 
 /** Someone's shared folder. Asked without a session, which visitors may not have. */
 export const sharedFolderQuery = (token: string) =>

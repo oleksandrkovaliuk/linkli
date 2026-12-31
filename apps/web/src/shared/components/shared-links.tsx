@@ -19,7 +19,7 @@ export function SharedLinks({
 }: {
   links: SharedLink[]
   newSince: number | null
-  /** Missing for the owner, who has them already. */
+  /** Missing for the owner, who has them already, and until we know who is looking. */
   onSave?: (link: { url: string; title: string }) => void
 }) {
   const save = onSave && (({ url, title }: SharedLink) => onSave({ url, title }))

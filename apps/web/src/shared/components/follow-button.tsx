@@ -3,7 +3,13 @@ import { Link } from '@tanstack/react-router'
 import type { useVisitor } from '../lib/use-visitor'
 
 export function FollowButton({ visitor }: { visitor: ReturnType<typeof useVisitor> }) {
-  const { standing, isFollowPending, follow, unfollow } = visitor
+  const { isKnown, standing, isFollowPending, follow, unfollow } = visitor
+  if (!isKnown)
+    return (
+      <Button variant="outline" className="invisible">
+        Follow
+      </Button>
+    )
   if (standing?.ownId)
     return (
       <Button

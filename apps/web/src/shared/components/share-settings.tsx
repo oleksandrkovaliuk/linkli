@@ -20,11 +20,12 @@ type Share = NonNullable<FunctionReturnType<typeof api.shares.get>>
 type ShareSettingsProps = {
   id: Id<'collections'>
   name: string
+  isShared: boolean
   /** Null while it isn't shared; undefined until we know. */
   share: Share | null | undefined
 }
 
-export function ShareSettings({ id, name, share }: ShareSettingsProps) {
+export function ShareSettings({ id, name, isShared, share }: ShareSettingsProps) {
   const turnOnMutation = useTurnOnSharingMutation()
   const turnOffMutation = useTurnOffSharingMutation()
 
@@ -39,11 +40,11 @@ export function ShareSettings({ id, name, share }: ShareSettingsProps) {
       <div className="flex flex-col gap-5">
         <SwitchField
           title="Anyone with the link"
-          checked={!!share}
+          checked={isShared}
           disabled={share === undefined}
           onChange={(on) => (on ? turnOnMutation : turnOffMutation).mutate({ collectionId: id })}
         >
-          {share ? 'Turn it off and the link stops working.' : 'Only you can open it now.'}
+          {isShared ? 'Turn it off and the link stops working.' : 'Only you can open it now.'}
         </SwitchField>
         {share ? <SharedSettings id={id} share={share} /> : null}
       </div>
