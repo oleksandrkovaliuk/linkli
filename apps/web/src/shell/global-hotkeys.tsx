@@ -13,7 +13,7 @@ export function GlobalHotkeys() {
     'mod+k': () => shell.open('command'),
     '/': () => shell.open('command'),
     '?': () => shell.open('shortcuts'),
-    c: () => shell.open('add-source'),
+    c: () => void shell.addSource.open(),
     'g u': () => void navigate({ to: '/' }),
     'g l': () => void navigate({ to: '/later' }),
     'g f': () => void navigate({ to: '/folders' }),

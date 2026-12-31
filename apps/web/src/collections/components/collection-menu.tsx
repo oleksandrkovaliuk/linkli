@@ -21,11 +21,11 @@ export function CollectionMenu({
 }: {
   name: string
   onRename: () => void
-  onDescribe?: () => void
+  onDescribe?: (event?: Event) => void
   onDelete: () => void
   className?: string
 }) {
-  const actions: Record<string, (() => void) | undefined> = {
+  const actions: Record<string, ((event?: Event) => void) | undefined> = {
     rename: onRename,
     describe: onDescribe,
     delete: onDelete,
@@ -43,7 +43,7 @@ export function CollectionMenu({
       >
         <HugeiconsIcon icon={MoreHorizontalIcon} size={18} strokeWidth={1.8} />
       </MenuTrigger>
-      <Menu controller={menu} onAction={(value: string) => actions[value]?.()}>
+      <Menu controller={menu} onAction={(value: string, { event }) => actions[value]?.(event)}>
         <MenuContent align="end" className="w-44">
           <MenuItem value="rename">Rename</MenuItem>
           {onDescribe ? <MenuItem value="describe">Edit description</MenuItem> : null}

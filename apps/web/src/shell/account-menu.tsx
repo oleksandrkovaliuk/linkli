@@ -72,9 +72,9 @@ export function AccountMenu({ compact = false }: { compact?: boolean }) {
               <p className="text-muted-foreground truncate text-[13px]">{email}</p>
             </div>
             <MenuItem value="settings">Settings</MenuItem>
-            <MenuItem value="shortcuts">
+            <MenuItem value="shortcuts" shortcut="?">
               Keyboard shortcuts
-              <MenuShortcut>?</MenuShortcut>
+              <MenuShortcut />
             </MenuItem>
           </MenuGroup>
           <MenuItem value="sign-out">Sign out</MenuItem>

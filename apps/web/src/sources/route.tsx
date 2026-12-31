@@ -3,6 +3,7 @@ import * as React from 'react'
 import type { Doc } from '@linkly/backend/data-model'
 import { ASKED_NOT_TO, followOf, timeAgo } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
+import { DialogTrigger } from '@linkly/ui/web/dialog'
 import {
   AlertDialog,
   AlertDialogClose,
@@ -67,7 +68,9 @@ function SourcesPage() {
         count={sources && groupBySite(sources).length}
         description="The blogs, authors and pages Linkli checks for you. Anything new shows up in Updates. Turn a site off to keep it here without hearing from it."
       >
-        <Button onClick={() => shell.open('add-source')}>Follow a site</Button>
+        <DialogTrigger controller={shell.addSource} render={<Button />}>
+          Follow a site
+        </DialogTrigger>
       </PageHeader>
       <Loading skeleton={<SampleRows className="h-16" />}>
         <FollowedFolders />

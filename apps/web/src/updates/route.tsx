@@ -4,8 +4,9 @@ import type { Id } from '@linkly/backend/data-model'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { shortAgo } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
+import { DialogTrigger } from '@linkly/ui/web/dialog'
 import { Bookmark02Icon, Cancel01Icon, Clock01Icon, Tick02Icon } from '@hugeicons/core-free-icons'
-import { createMenuController } from '@linkly/ui/web/menu'
+import { createMenuController, MenuTrigger } from '@linkly/ui/web/menu'
 import { SegmentedControl, SegmentedControlItem } from '@linkly/ui/web/segmented-control'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { collectionsQuery } from '@/collections'
@@ -126,9 +127,9 @@ function UpdatesPage() {
           </Button>
         </Hint>
         <Hint label="Follow a site" keys="c">
-          <Button className="max-md:hidden" onClick={() => shell.open('add-source')}>
+          <DialogTrigger controller={shell.addSource} render={<Button className="max-md:hidden" />}>
             Follow
-          </Button>
+          </DialogTrigger>
         </Hint>
       </PageHeader>
       <div className={deferredFilter !== filter ? 'opacity-60 transition-opacity' : undefined}>
@@ -238,9 +239,9 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
       <EmptyState
         title="All caught up"
         action={
-          <Button variant="line" onClick={() => shell.open('add-source')}>
+          <DialogTrigger controller={shell.addSource} render={<Button variant="line" />}>
             Follow another site
-          </Button>
+          </DialogTrigger>
         }
       >
         Nothing new from what you follow.
@@ -301,7 +302,13 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
                       label="Snooze"
                       keys="b"
                       data-snooze
-                      onClick={() => openMenu(entry)}
+                      render={
+                        isBatch(entry) ? (
+                          <MenuTrigger controller={batchMenu} payload={entry} />
+                        ) : (
+                          <MenuTrigger controller={menu} payload={entry} />
+                        )
+                      }
                     />
                   </RowActions>
                 }

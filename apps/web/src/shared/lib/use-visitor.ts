@@ -46,6 +46,9 @@ export function useVisitor(token: string, newestAt: number | undefined) {
     isFollowPending,
     follow: () => void act({ token, do: 'follow' }),
     unfollow: () => unfollow({ token }),
-    save: (link: { url: string; title: string }) => void act({ token, do: 'save', link }),
+    /** The owner has these links already. */
+    save: standing?.ownId
+      ? undefined
+      : (link: { url: string; title: string }) => void act({ token, do: 'save', link }),
   }
 }

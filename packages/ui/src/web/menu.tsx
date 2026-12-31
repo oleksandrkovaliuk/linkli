@@ -1,7 +1,7 @@
 import type * as React from 'react'
 import {
   createMenuController,
-  Menu as MenuRoot,
+  Menu,
   MenuCheckboxItem as MenuCheckboxItemPrimitive,
   MenuContent as MenuContentPrimitive,
   MenuGroup,
@@ -11,6 +11,7 @@ import {
   MenuRadioGroup,
   MenuRadioItem as MenuRadioItemPrimitive,
   MenuSeparator as MenuSeparatorPrimitive,
+  MenuShortcut as MenuShortcutPrimitive,
   MenuTrigger,
 } from '@ui-sdk/react/menu'
 import { cva } from 'class-variance-authority'
@@ -32,10 +33,6 @@ const menuItemVariants = cva(
   },
 )
 
-function Menu(props: React.ComponentProps<typeof MenuRoot>) {
-  return <MenuRoot container={document.body} {...props} />
-}
-
 function MenuContent({
   align = 'start',
   side = 'bottom',
@@ -50,7 +47,7 @@ function MenuContent({
       sideOffset={sideOffset}
       className={(state) =>
         cn(
-          'z-50 block max-h-(--available-height) w-max max-w-(--available-width) min-w-[max(var(--anchor-width),8rem)] origin-(--transform-origin) overflow-x-hidden overflow-y-auto scroll-py-2 rounded-[14px] border border-border bg-popover backdrop-blur-xl backdrop-saturate-150 p-1.5 text-popover-foreground shadow-popup duration-150 data-ending-style:duration-100 ease-(--ease-out-quart) motion-reduce:scale-100! outline-none data-ending-style:overflow-hidden transition-[opacity,scale] data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-closed:scale-95 data-closed:opacity-0',
+          'block max-h-(--available-height) w-max max-w-(--available-width) min-w-[max(var(--anchor-width),8rem)] origin-(--transform-origin) overflow-x-hidden overflow-y-auto scroll-py-2 rounded-[14px] border border-border bg-popover backdrop-blur-xl backdrop-saturate-150 p-1.5 text-popover-foreground shadow-popup duration-150 data-ending-style:duration-100 ease-(--ease-out-quart) motion-reduce:transition-[opacity] outline-none data-ending-style:overflow-hidden transition-[opacity,scale] data-starting-style:scale-95 data-starting-style:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0',
           typeof className === 'function' ? className(state) : className,
         )
       }
@@ -181,14 +178,15 @@ function MenuSeparator({
   )
 }
 
-function MenuShortcut({ className, ...props }: React.ComponentProps<'span'>) {
+function MenuShortcut({ className, ...props }: React.ComponentProps<typeof MenuShortcutPrimitive>) {
   return (
-    <span
-      data-slot="menu-shortcut"
-      className={cn(
-        'ml-auto text-xs tracking-widest text-muted-foreground group-data-highlighted/menu-item:text-accent-foreground',
-        className,
-      )}
+    <MenuShortcutPrimitive
+      className={(state) =>
+        cn(
+          'ml-auto text-xs tracking-widest text-muted-foreground group-data-highlighted/menu-item:text-accent-foreground',
+          typeof className === 'function' ? className(state) : className,
+        )
+      }
       {...props}
     />
   )

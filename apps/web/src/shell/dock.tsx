@@ -34,7 +34,7 @@ export function DockAction({
   children,
   shortcut,
 }: {
-  onClick: () => void
+  onClick: (event: React.MouseEvent) => void
   children: React.ReactNode
   shortcut: string
 }) {

@@ -1,69 +1,110 @@
-import { REDUCED, Stick } from '@linkly/ui/stick/rig'
+import { clamp, mix, REDUCED, smooth, Stick } from '@linkly/ui/stick/rig'
 
-/** In px: the box Stick lies in, how far down that its back is, and what it tosses. */
-export const TOSS = { size: 46, back: 36, ball: 15 }
+/** The mouth, in the units of the viewBox: where it is on the face, and how thick each lip is. */
+const MOUTH = { x: 58, y: 31, lip: 11 }
+const SIZE = 46 // px
+const UNIT = SIZE / 120
 
-/** On its back, turned mostly to the ceiling, with one knee up. The box is turned a quarter to the left. */
+/** In px but for the lip: the box Stick lies in, how far down that its back is, and what it blows up. */
+export const TOSS = { size: SIZE, back: 35, ball: 15, mouth: MOUTH.x * UNIT, lip: MOUTH.lip }
+
+/** On its back with its legs flat, turned mostly to the ceiling. The box is turned a quarter to the left. */
 const LYING = {
-  yaw: 62,
+  yaw: 66,
   y: 1,
   gx: 0,
   gy: 0,
   open: 1,
-  knee: 1,
-  lx: -17,
+  knee: 0,
+  lx: -21,
   ly: 0,
-  rx: -10,
-  ry: 24,
+  rx: -47,
+  ry: 0,
   toe: 0,
   tilt: 0,
+  squash: 1,
 }
-/** Of the hands, in the units of the viewBox: where the arms leave the chest, and how high they reach. */
-const CHEST = 40
-const REACH = 1
-const ARMS = [57, 66]
-const PALMS = [55, 65]
-const UNIT = TOSS.size / 120
 
-const RISE = 22 // px
+/** How far the lips come out of the face: pursed to blow, and drawn in under the ball. */
+const PURSED = 12
+const DRAWN_IN = 5
+
+const RISE = 26 // px
 const AIRTIME = 0.8 // seconds
-/** How far the hands give, and how fast, so that the ball neither stops dead nor jumps off. */
-const GIVE = 5 // px
-const GIVE_TIME = (Math.PI / 2) * (GIVE / ((4 * RISE) / AIRTIME))
-const HELD = 0.3 // seconds
-const ROUND_TRIP = AIRTIME + 2 * GIVE_TIME + HELD
+const LAND_TIME = 0.12 // seconds, for the lips to give under the ball
+const INHALE = 0.5
+const PUSH_TIME = 0.08
+const ROUND_TRIP = AIRTIME + LAND_TIME + INHALE + PUSH_TIME
+const BLOW_TIME = 0.34 // seconds, of the air that lifts it
+
+/** Its chest full of air, and its eyes as it lets that out. */
+const SWOLLEN = 1.1
+const SQUINT = 0.45
 
 const NAP = 2500 // ms
 const CHEER = 1400 // ms
 
-/** How far below their highest the hands are, by the time since they threw. */
-function handsAt(time: number) {
-  const caughtFor = time - AIRTIME
-  if (caughtFor < 0) return 0
-  if (caughtFor < GIVE_TIME) return GIVE * Math.sin((Math.PI / 2) * (caughtFor / GIVE_TIME))
-  const throwingFor = caughtFor - GIVE_TIME - HELD
-  if (throwingFor < 0) return GIVE
-  return GIVE * Math.cos((Math.PI / 2) * Math.min(1, throwingFor / GIVE_TIME))
+const ease = (value: number) => smooth(clamp(value, 0, 1))
+
+/** How far out the lips are, by the time since they blew: they purse just before and ease back after. */
+function lipsAt(time: number) {
+  const pursing = ease((time - ROUND_TRIP + PUSH_TIME) / PUSH_TIME)
+  const easing = ease((BLOW_TIME + 0.15 - time) / 0.15)
+  return mix(DRAWN_IN, PURSED, pursing + easing)
+}
+
+/** How far the lips are apart: open for as long as they blow. */
+const gapAt = (time: number) => ease(time / 0.06) * ease((BLOW_TIME - time) / 0.12)
+
+function lipsPath(time: number) {
+  const { x, y, lip } = MOUTH
+  const tip = y - lipsAt(time) + lip / 2
+  const apart = lip / 2 + 4 * gapAt(time)
+  return [-1, 1]
+    .map(
+      (side) =>
+        `M${x + (side * lip) / 2} ${y + 4}Q${x + (side * lip) / 2} ${tip + 3} ${x + side * apart} ${tip}`,
+    )
+    .join('')
+}
+
+/** Three lines of air that leave the lips and thin out. */
+function drawBreath(breath: SVGPathElement, time: number) {
+  const along = clamp(time / BLOW_TIME, 0, 1)
+  const from = 4 + 16 * along
+  const top = MOUTH.y - PURSED
+  breath.style.opacity = String(ease(time / 0.05) * (1 - along))
+  breath.setAttribute(
+    'd',
+    [-0.45, 0, 0.45]
+      .map((angle) => {
+        const [x, y] = [Math.sin(angle), -Math.cos(angle)]
+        return `M${MOUTH.x + x * from} ${top + y * from}l${x * 8} ${y * 8}`
+      })
+      .join(''),
+  )
 }
 
 /**
- * Stick lies on its back, throws a ball up and catches it. In the air the ball turns over like a coin and
- * comes down as the next one. After a round of all of them it naps for a bit.
+ * Stick lies on its back, breathes in and blows a ball up from its lips. In the air the ball turns over like
+ * a coin and comes down on them as the next one. After a round of all of them it naps for a bit.
  */
-export function lieAndToss({
+export function lieAndBlow({
   body,
-  arms,
+  lips,
+  breath,
   ball,
 }: {
   body: SVGSVGElement
-  arms: SVGPathElement
+  lips: SVGPathElement
+  breath: SVGPathElement
   ball: HTMLElement
 }) {
   const faces = [...ball.children] as HTMLElement[]
   const rig = new Stick(body, { small: true, start: 'stand', breathe: true })
   let shown = 0
-  let tossesLeft = 0
-  let time = AIRTIME + GIVE_TIME
+  let blowsLeft = 0
+  let time = AIRTIME + LAND_TIME
   let frame = 0
   let napping = 0
   let cheering = 0
@@ -76,33 +117,34 @@ export function lieAndToss({
   }
 
   function draw() {
-    const palm = REACH * UNIT + handsAt(time)
     const along = Math.min(1, time / AIRTIME)
     const height = 4 * RISE * along * (1 - along)
     const flip = Math.abs(Math.cos(Math.PI * along))
-    ball.style.transform = `translateY(${palm - TOSS.ball - height}px) scaleX(${flip})`
-    arms.setAttribute(
-      'd',
-      ARMS.map((x, i) => `M${x} ${CHEST}L${PALMS[i]} ${palm / UNIT + 5}`).join(''),
-    )
+    const out = time < AIRTIME ? mix(PURSED, DRAWN_IN, along) : lipsAt(time)
+    const rest = (MOUTH.y - out) * UNIT
+    ball.style.transform = `translateY(${rest - TOSS.ball - height}px) scaleX(${flip})`
+    lips.setAttribute('d', lipsPath(time))
+    drawBreath(breath, time)
   }
 
   function advance(seconds: number) {
-    const isTurningOver = time < AIRTIME / 2 && time + seconds >= AIRTIME / 2
+    const passes = (moment: number) => time < moment && time + seconds >= moment
+    if (passes(AIRTIME / 2)) show(shown + 1)
+    if (passes(AIRTIME + LAND_TIME)) rig.pose({ squash: SWOLLEN, open: 1 })
     time += seconds
-    if (isTurningOver) show(shown + 1)
     if (time < ROUND_TRIP) return
     time -= ROUND_TRIP
-    tossesLeft--
+    blowsLeft--
+    rig.pose({ squash: 1, open: SQUINT })
   }
 
   function run() {
     if (frame || !isVisible) return
     let last = performance.now()
     const tick = (now: number) => {
-      const isHeld = time >= AIRTIME + GIVE_TIME && time < AIRTIME + GIVE_TIME + HELD
+      const isHeld = time >= AIRTIME + LAND_TIME && time < ROUND_TRIP - PUSH_TIME
       frame = 0
-      if (isHeld && tossesLeft <= 0 && !isAttended) return nap()
+      if (isHeld && blowsLeft <= 0 && !isAttended) return nap()
       advance(Math.min(0.05, (now - last) / 1000))
       last = now
       draw()
@@ -112,14 +154,14 @@ export function lieAndToss({
   }
 
   function nap() {
-    rig.pose({ open: 0 })
+    rig.pose({ open: 0, squash: 1 })
     napping = window.setTimeout(play, NAP)
   }
 
   function play() {
     if (REDUCED.matches) return
     clearTimeout(napping)
-    tossesLeft = faces.length
+    blowsLeft = faces.length
     rig.pose({ open: 1 })
     run()
   }

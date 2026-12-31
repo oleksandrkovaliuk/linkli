@@ -1,25 +1,23 @@
 import * as React from 'react'
 import {
+  createDialogController,
   Dialog as DialogRoot,
   DialogBackdrop as DialogBackdropPrimitive,
   DialogClose,
   DialogContent as DialogContentPrimitive,
   DialogDescription as DialogDescriptionPrimitive,
   DialogTitle as DialogTitlePrimitive,
-  DialogViewport,
+  DialogTrigger,
 } from '@ui-sdk/react/dialog'
-import { matchesSheet } from '@ui-sdk/core'
 import { cn } from '../cn'
 
 import { Button } from './button'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 
+/** A sheet on a phone. Open it with a trigger, or give its controller the event: touch then leaves the keyboard down. */
 function Dialog(props: React.ComponentProps<typeof DialogRoot>) {
-  // Not "auto": with `open` from outside, ui-sdk settles on a sheet only after it has bound the content
-  // as a dialog, which leaves the sheet at the top of the screen.
-  const presentation = matchesSheet() ? 'sheet' : 'dialog'
-  return <DialogRoot container={document.body} presentation={presentation} {...props} />
+  return <DialogRoot presentation="auto" {...props} />
 }
 
 function DialogBackdrop({
@@ -30,7 +28,7 @@ function DialogBackdrop({
     <DialogBackdropPrimitive
       className={(state) =>
         cn(
-          'fixed inset-0 z-50 block isolate bg-black/50 backdrop-blur-[2px] transition-opacity duration-150 data-ending-style:duration-100 data-starting-style:opacity-0 data-ending-style:opacity-0 data-closed:opacity-0',
+          'fixed inset-0 bg-black/50 backdrop-blur-[2px] as-dialog:transition-opacity as-dialog:duration-150 as-dialog:data-ending-style:duration-100 as-dialog:data-starting-style:opacity-0 as-dialog:data-ending-style:opacity-0',
           typeof className === 'function' ? className(state) : className,
         )
       }
@@ -43,60 +41,48 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
-  closeButtonClassName,
-  size = 'default',
   instant = false,
-  ref,
   ...props
 }: Omit<React.ComponentProps<typeof DialogContentPrimitive>, 'children'> & {
   children?: React.ReactNode
   showCloseButton?: boolean
-  closeButtonClassName?: string
-  size?: 'default' | 'large'
   /** No open/close motion, for dialogs opened by a shortcut many times a day. */
   instant?: boolean
 }) {
   return (
     <>
       <DialogBackdrop className={instant ? 'transition-none' : undefined} />
-      <DialogViewport className="z-50 as-dialog:fixed as-dialog:inset-0 as-dialog:grid as-dialog:place-items-center as-dialog:overflow-y-auto as-dialog:overscroll-none as-dialog:p-4">
-        <DialogContentPrimitive
-          ref={ref}
-          className={(state) =>
-            cn(
-              'relative z-50 grid w-full gap-6 rounded-[20px] bg-popover backdrop-blur-xl backdrop-saturate-150 p-6 text-sm text-popover-foreground ring-1 ring-border outline-none',
-              size === 'default' && 'sm:max-w-lg',
-              size === 'large' &&
-                'flex h-[min(90dvh,960px)] flex-col gap-0 p-0 sm:max-w-dialog-wide',
-              !instant &&
-                'as-dialog:transition-[opacity,scale] as-dialog:duration-150 as-dialog:data-ending-style:duration-100 as-dialog:ease-(--ease-out-quart) as-dialog:motion-reduce:scale-100! as-dialog:data-starting-style:scale-95 as-dialog:data-starting-style:opacity-0 as-dialog:data-ending-style:scale-95 as-dialog:data-ending-style:opacity-0 as-dialog:data-closed:scale-95 as-dialog:data-closed:opacity-0',
-              'as-sheet:relative as-sheet:inset-auto as-sheet:max-w-none as-sheet:rounded-t-2xl as-sheet:rounded-b-none as-sheet:border-t as-sheet:border-border as-sheet:pb-[max(1.5rem,env(safe-area-inset-bottom))] as-sheet:shadow-[0_7.5rem_0_var(--popover)] as-sheet:ring-0',
-              "as-sheet:before:mx-auto as-sheet:before:-mt-1 as-sheet:before:h-1 as-sheet:before:w-10 as-sheet:before:shrink-0 as-sheet:before:rounded-full as-sheet:before:bg-muted-foreground/30 as-sheet:before:content-['']",
-              typeof className === 'function' ? className(state) : className,
-            )
-          }
-          {...props}
-        >
-          {children}
-          {showCloseButton && (
-            <DialogClose
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className={cn(
-                    'text-muted-foreground hover:text-foreground absolute top-4.5 right-4.5 z-10 rounded-full',
-                    closeButtonClassName,
-                  )}
-                />
-              }
-            >
-              <HugeiconsIcon icon={Cancel01Icon} />
-              <span className="sr-only">Close</span>
-            </DialogClose>
-          )}
-        </DialogContentPrimitive>
-      </DialogViewport>
+      <DialogContentPrimitive
+        className={(state) =>
+          cn(
+            'grid max-h-[var(--available-height,calc(100dvh-2rem))] w-full gap-6 overflow-y-auto overscroll-contain rounded-[20px] bg-popover backdrop-blur-xl backdrop-saturate-150 p-6 text-sm text-popover-foreground ring-1 ring-border outline-none sm:max-w-lg',
+            'as-dialog:fixed as-dialog:inset-0 as-dialog:m-auto as-dialog:h-fit as-dialog:w-[calc(100%-2rem)]',
+            !instant &&
+              'as-dialog:transition-[opacity,scale] as-dialog:duration-150 as-dialog:data-ending-style:duration-100 as-dialog:ease-(--ease-out-quart) as-dialog:motion-reduce:transition-[opacity] as-dialog:data-starting-style:scale-95 as-dialog:data-starting-style:opacity-0 as-dialog:data-ending-style:scale-95 as-dialog:data-ending-style:opacity-0',
+            // The shadow fills in below the sheet when it is pulled up past its end.
+            'as-sheet:max-w-none as-sheet:rounded-t-2xl as-sheet:rounded-b-none as-sheet:border-t as-sheet:border-border as-sheet:pb-[max(1.5rem,env(safe-area-inset-bottom))] as-sheet:shadow-[0_7.5rem_0_var(--popover)] as-sheet:ring-0',
+            "as-sheet:before:mx-auto as-sheet:before:-mt-1 as-sheet:before:h-1 as-sheet:before:w-10 as-sheet:before:shrink-0 as-sheet:before:rounded-full as-sheet:before:bg-muted-foreground/30 as-sheet:before:content-['']",
+            typeof className === 'function' ? className(state) : className,
+          )
+        }
+        {...props}
+      >
+        {children}
+        {showCloseButton && (
+          <DialogClose
+            aria-label="Close"
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground absolute top-4.5 right-4.5 z-10 rounded-full"
+              />
+            }
+          >
+            <HugeiconsIcon icon={Cancel01Icon} />
+          </DialogClose>
+        )}
+      </DialogContentPrimitive>
     </>
   )
 }
@@ -142,4 +128,14 @@ function DialogDescription({
   )
 }
 
-export { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle }
+export type { DialogController } from '@ui-sdk/react/dialog'
+export {
+  createDialogController,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+}

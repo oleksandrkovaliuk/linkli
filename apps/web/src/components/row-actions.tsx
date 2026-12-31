@@ -37,17 +37,15 @@ type RowActionProps = {
   icon: IconSvgElement
   label: string
   keys?: string
-  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void
-} & Omit<React.ComponentProps<'button'>, 'onClick'>
+} & React.ComponentProps<typeof TooltipTrigger>
 
-export function RowAction({ icon, label, keys, onClick, ...props }: RowActionProps) {
+export function RowAction({ icon, label, keys, ...props }: RowActionProps) {
   const tooltip = React.use(HintContext)
   return (
     <TooltipTrigger
       controller={tooltip ?? undefined}
       payload={{ label, keys }}
       aria-label={label}
-      onClick={onClick}
       className="text-muted-foreground hover:text-foreground hover:bg-card grid size-8 place-items-center rounded-full transition-[scale] duration-100 ease-out active:scale-95"
       {...props}
     >

@@ -19,9 +19,10 @@ export function SharedLinks({
 }: {
   links: SharedLink[]
   newSince: number | null
-  onSave: (link: { url: string; title: string }) => void
+  /** Missing for the owner, who has them already. */
+  onSave?: (link: { url: string; title: string }) => void
 }) {
-  const save = ({ url, title }: SharedLink) => onSave({ url, title })
+  const save = onSave && (({ url, title }: SharedLink) => onSave({ url, title }))
   const [preview] = React.useState(() => createHoverCardController<Page>())
   const list = useListKeys(links, {
     onOpen: (link) => window.open(link.url, '_blank', 'noreferrer'),
@@ -47,16 +48,18 @@ export function SharedLinks({
               unread={newSince !== null && link.saved_at > newSince}
               active={list.activeId === link._id}
               onActivate={() => list.setActiveId(link._id)}
-              hasTouchActions
+              hasTouchActions={!!save}
               actions={
-                <RowActions>
-                  <RowAction
-                    icon={Bookmark02Icon}
-                    label="Read later"
-                    keys="s"
-                    onClick={() => save(link)}
-                  />
-                </RowActions>
+                save && (
+                  <RowActions>
+                    <RowAction
+                      icon={Bookmark02Icon}
+                      label="Read later"
+                      keys="s"
+                      onClick={() => save(link)}
+                    />
+                  </RowActions>
+                )
               }
             />
           )}

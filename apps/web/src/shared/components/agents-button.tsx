@@ -1,18 +1,24 @@
 import * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
-import { lieAndToss, TOSS } from '@/stick'
+import { lieAndBlow, TOSS } from '@/stick'
 import { copyPromptAndToast } from '../lib/copy-and-toast'
 import { AgentLogos } from './agent-logos'
 
-/** Copies the prompt. Stick lies on top of it, tossing up the agents' logos. */
+/** Copies the prompt. Stick lies on top of it, blowing up the agents' logos. */
 export function AgentsButton({ token }: { token: string }) {
   const body = React.useRef<SVGSVGElement>(null)
-  const arms = React.useRef<SVGPathElement>(null)
+  const lips = React.useRef<SVGPathElement>(null)
+  const breath = React.useRef<SVGPathElement>(null)
   const ball = React.useRef<HTMLSpanElement>(null)
-  const stick = React.useRef<ReturnType<typeof lieAndToss>>(null)
+  const stick = React.useRef<ReturnType<typeof lieAndBlow>>(null)
 
   React.useEffect(() => {
-    const lying = lieAndToss({ body: body.current!, arms: arms.current!, ball: ball.current! })
+    const lying = lieAndBlow({
+      body: body.current!,
+      lips: lips.current!,
+      breath: breath.current!,
+      ball: ball.current!,
+    })
     stick.current = lying
     return () => lying.destroy()
   }, [])
@@ -33,15 +39,17 @@ export function AgentsButton({ token }: { token: string }) {
           className="size-full -rotate-90 overflow-visible [--stick-eye:var(--card)]"
         />
         <svg viewBox="0 0 120 120" className="absolute inset-0 size-full overflow-visible">
-          <path ref={arms} stroke="currentColor" strokeWidth={11} strokeLinecap="round" />
+          <g fill="none" stroke="currentColor" strokeLinecap="round">
+            <path ref={lips} strokeWidth={TOSS.lip} />
+            <path ref={breath} strokeWidth={3} className="text-muted-foreground" />
+          </g>
         </svg>
         <span
           ref={ball}
           style={{
             width: TOSS.ball,
             height: TOSS.ball,
-            left: '50%',
-            marginLeft: -TOSS.ball / 2,
+            left: TOSS.mouth - TOSS.ball / 2,
           }}
           className="absolute top-0"
         >

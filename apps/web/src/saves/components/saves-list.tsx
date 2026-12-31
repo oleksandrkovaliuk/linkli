@@ -9,7 +9,8 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons'
 import type { FunctionReturnType } from 'convex/server'
-import { createMenuController } from '@linkly/ui/web/menu'
+import { createDialogController } from '@linkly/ui/web/dialog'
+import { createMenuController, MenuTrigger } from '@linkly/ui/web/menu'
 import { createHoverCardController } from '@linkly/ui/web/hover-card'
 import { PagePreview, PageThumbnail } from '@/components/preview'
 import { SiteLine } from '@/components/site-line'
@@ -64,6 +65,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
   const unfollowMutation = useUnfollowSavesMutation()
   const noteMutation = useSetNoteMutation()
   const [noting, setNoting] = React.useState<Save | null>(null)
+  const [noteDialog] = React.useState(() => createDialogController())
   const [followMenu] = React.useState(() => createMenuController())
   const [choosingId, setChoosingId] = React.useState<string | null>(null)
 
@@ -73,6 +75,11 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
     setChoosingId(save._id)
     const anchor = document.querySelector<HTMLElement>(`#row-${save._id} [data-follow]`)
     void followMenu.open({ anchor: anchor ?? undefined })
+  }
+
+  function onNote(save: Save, event?: React.MouseEvent) {
+    setNoting(save)
+    void noteDialog.open({ event: event?.nativeEvent })
   }
 
   const openMenu = (save: Save) => {
@@ -94,7 +101,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
           }),
     onSave: openMenu,
     onFollow,
-    onNote: setNoting,
+    onNote: (save) => onNote(save),
     onSnooze: openMenu,
     onRemove: (items) => removeMutation.mutate({ ids: items.map((s) => s._id) }),
   })
@@ -118,7 +125,7 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
           </DockAction>
         )}
         {onlySelected ? (
-          <DockAction shortcut="N" onClick={() => setNoting(onlySelected)}>
+          <DockAction shortcut="N" onClick={(event) => onNote(onlySelected, event)}>
             Note
           </DockAction>
         ) : null}
@@ -190,14 +197,14 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
                     icon={Note01Icon}
                     label={save.note ? 'Edit note' : 'Add a note'}
                     keys="n"
-                    onClick={() => setNoting(save)}
+                    onClick={(event) => onNote(save, event)}
                   />
                   <RowAction
                     icon={Clock01Icon}
                     label="Snooze or move"
                     keys="b"
                     data-snooze
-                    onClick={() => openMenu(save)}
+                    render={<MenuTrigger controller={menu} payload={save} />}
                   />
                   <RowAction
                     icon={Delete02Icon}
@@ -213,14 +220,13 @@ export function SavesList({ saves, kept = false }: { saves: Save[]; kept?: boole
       </RowHints>
       <PagePreview controller={preview} />
       <WordsDialog
-        open={noting !== null}
+        controller={noteDialog}
         title={noting?.note ? 'Edit note' : 'Add a note'}
         subject={noting ? pageTitle(noting) : ''}
         label="Note"
         words={noting?.note}
         placeholder="Why you saved it, or what to look at"
         onSave={(note) => noting && noteMutation.mutate({ id: noting._id, note })}
-        onClose={() => setNoting(null)}
       />
       <FollowMenu
         controller={followMenu}

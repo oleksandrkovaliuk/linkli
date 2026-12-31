@@ -1,64 +1,41 @@
+import { registerShortcut } from '@linkly/ui/shortcuts'
 import * as React from 'react'
 
 type Handler = (event: KeyboardEvent) => void
 
+/** The library has no sequences, so `g` opens a moment in which the second key counts. */
+const PREFIX = 'g '
 const SEQUENCE_MS = 800
-const PREFIXES = new Set(['g'])
+const HELD_KEYS = new Set(['j', 'k', 'ArrowDown', 'ArrowUp'])
 
-let previous = { combo: '', at: 0 }
-let current = { combo: '', at: 0 }
+let prefixAt = -Infinity
+const isAfterPrefix = () => performance.now() - prefixAt < SEQUENCE_MS
 
-function isTyping(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
-}
-
-function isPopupOpen(): boolean {
-  return document.querySelector('[role="dialog"], [role="menu"], [role="alertdialog"]') !== null
-}
-
-function keyName(event: KeyboardEvent): string {
-  const parts = []
-  if (event.metaKey || event.ctrlKey) parts.push('mod')
-  if (event.altKey) parts.push('alt')
-  // Shift counts for letters and named keys. For symbols like ? it is part of the key itself.
-  const letter = /^[a-z]$/i.test(event.key)
-  if (event.shiftKey && (event.key.length > 1 || letter)) parts.push('shift')
-  parts.push(event.key.length === 1 ? event.key.toLowerCase() : event.key)
-  return parts.join('+')
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener(
-    'keydown',
-    (event) => {
-      previous = current
-      current = { combo: keyName(event), at: event.timeStamp }
-    },
-    { capture: true },
-  )
-}
-
-function comboFor(): string {
-  const sequence = PREFIXES.has(previous.combo) && current.at - previous.at < SEQUENCE_MS
-  return sequence ? `${previous.combo} ${current.combo}` : current.combo
-}
-
+/** Runs while no modal is open. Keys without ⌘ stay out of text fields. */
 export function useHotkeys(bindings: Record<string, Handler>) {
-  const run = React.useEffectEvent((event: KeyboardEvent) => {
-    if (event.defaultPrevented || event.isComposing) return
-    const combo = comboFor()
-    // In a field, ⌘Z takes back typing.
-    const everywhere = combo.startsWith('mod+') && combo !== 'mod+z'
-    if (!everywhere && (isTyping(event.target) || isPopupOpen())) return
-    const handler = bindings[combo]
-    if (!handler) return
-    event.preventDefault()
-    handler(event)
+  const run = React.useEffectEvent((keys: string, event: KeyboardEvent) => {
+    prefixAt = -Infinity
+    bindings[keys]?.(event)
   })
+  const allKeys = Object.keys(bindings).join('\n')
 
   React.useEffect(() => {
-    window.addEventListener('keydown', run)
-    return () => window.removeEventListener('keydown', run)
-  }, [])
+    const names = allKeys.split('\n')
+    const stops = names.map((keys) => {
+      const isSequence = keys.startsWith(PREFIX)
+      return registerShortcut(
+        isSequence ? keys.slice(PREFIX.length) : keys,
+        (event) => run(keys, event),
+        {
+          when: () => isAfterPrefix() === isSequence,
+          repeat: HELD_KEYS.has(keys),
+          // In a field, ⌘Z takes back typing.
+          allowInInput: keys === 'mod+z' ? false : 'modifier',
+        },
+      )
+    })
+    if (names.some((keys) => keys.startsWith(PREFIX)))
+      stops.push(registerShortcut(PREFIX.trim(), () => (prefixAt = performance.now())))
+    return () => stops.forEach((stop) => stop())
+  }, [allKeys])
 }
