@@ -3,6 +3,7 @@ import { getFunctionName } from 'convex/server'
 import type { Doc, Id, TableNames } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import { isFollowedBy, removeSource } from './follow'
+import { stopSharing } from './shares'
 
 /* Undo works on what a mutation did to the database, not on what it meant: every write is noted with
    what was there before, and undoing plays the notes backwards. */
@@ -11,7 +12,7 @@ const KEEP = 50
 /** A Convex document holds 1 MB. */
 const MAX_BYTES = 900_000
 
-type Undoable = Exclude<TableNames, 'users' | 'undos' | 'snapshots' | 'browser_checks'>
+type Undoable = Exclude<TableNames, 'users' | 'undos' | 'snapshots' | 'browser_checks' | 'shares'>
 type Fields = Record<string, unknown>
 export type Step =
   | { op: 'insert'; table: Undoable; id: string }
@@ -155,6 +156,7 @@ async function takeBack(ctx: MutationCtx, id: string, table: Undoable) {
       .withIndex('by_collection', (q) => q.eq('collection_id', collection))
       .collect()
     for (const save of saves) await ctx.db.patch(save._id, { collection_id: undefined })
+    await stopSharing(ctx, collection)
   }
   const doc = await ctx.db.get(id as Id<Undoable>)
   if (!doc) return

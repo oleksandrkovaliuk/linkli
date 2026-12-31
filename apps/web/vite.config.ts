@@ -79,6 +79,34 @@ function legalPages(): Plugin {
   }
 }
 
+/**
+ * Shared folders are pages the backend writes, and it can't know the names this build gives its files.
+ * So /app.js and /app.css always lead to them.
+ */
+function fixedNames(): Plugin {
+  return {
+    name: 'linkly-fixed-names',
+    generateBundle(_options, bundle) {
+      const entry = Object.values(bundle).find(
+        (file) =>
+          file.type === 'chunk' && file.isEntry && file.facadeModuleId?.endsWith('/web/index.html'),
+      )
+      if (entry?.type !== 'chunk') throw new Error('No entry for /app.js')
+      const styles = [...(entry.viteMetadata?.importedCss ?? [])]
+      this.emitFile({
+        type: 'asset',
+        fileName: 'app.js',
+        source: `import '/${entry.fileName}'\n`,
+      })
+      this.emitFile({
+        type: 'asset',
+        fileName: 'app.css',
+        source: styles.map((file) => `@import '/${file}';\n`).join(''),
+      })
+    },
+  }
+}
+
 export default defineConfig({
   plugins: [
     tanstackRouter({
@@ -95,6 +123,7 @@ export default defineConfig({
     tailwindcss(),
     staticShell(),
     legalPages(),
+    fixedNames(),
   ],
   build: { rolldownOptions: { input: ['index.html', 'privacy.html', 'terms.html'] } },
   resolve: { alias },

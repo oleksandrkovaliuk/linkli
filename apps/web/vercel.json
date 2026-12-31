@@ -9,6 +9,12 @@
     { "source": "/sources", "destination": "/following" }
   ],
   "rewrites": [
+    {
+      "source": "/s/:path*",
+      "has": [{ "type": "host", "value": "linkli.tech" }],
+      "destination": "https://accurate-flamingo-272.convex.site/s/:path*"
+    },
+    { "source": "/s/:path*", "destination": "https://necessary-dog-130.convex.site/s/:path*" },
     { "source": "/:page(privacy|terms)", "destination": "/:page.html" },
     { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
   ],

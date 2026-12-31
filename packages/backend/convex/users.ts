@@ -106,6 +106,10 @@ export const eraseRest = internalMutation({
       .query('collections')
       .withIndex('by_user', (q) => q.eq('user_id', userId))
       .take(100)
+    const shares = await ctx.db
+      .query('shares')
+      .withIndex('by_user', (q) => q.eq('user_id', userId))
+      .take(100)
     // Up to 1 MB each.
     const undos = await ctx.db
       .query('undos')
@@ -115,7 +119,7 @@ export const eraseRest = internalMutation({
       .query('browser_checks')
       .withIndex('by_user_month', (q) => q.eq('user_id', userId))
       .take(100)
-    const rows = [...saves, ...sources, ...posts, ...collections, ...undos, ...checks]
+    const rows = [...shares, ...saves, ...sources, ...posts, ...collections, ...undos, ...checks]
     if (rows.length === 0) return
     for (const row of rows) await ctx.db.delete(row._id)
     for (const { _id } of sources)
