@@ -1,12 +1,26 @@
 import { convexQuery } from '@convex-dev/react-query'
 import { api } from '@linkly/backend/api'
 import type { Id } from '@linkly/backend/data-model'
-import { infiniteQueryOptions } from '@tanstack/react-query'
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { publicConvex } from '@/api/query-client'
+import { openSession } from '@/lib/auth-gate'
 
 /** How a folder of theirs is shared. */
 export const shareQuery = (collectionId: Id<'collections'>) =>
   convexQuery(api.shares.get, { collectionId })
+
+/** Other people's folders they follow. */
+export const followedFoldersQuery = () => convexQuery(api.shares.followed, {})
+
+export const standingQuery = (token: string) => convexQuery(api.shares.standing, { token })
+
+/** Whether the one looking at a public page is signed in. */
+export const sessionQuery = () =>
+  queryOptions({
+    queryKey: ['session'],
+    queryFn: ({ client }) => openSession(client),
+    staleTime: Infinity,
+  })
 
 /** Someone's shared folder. Asked without a session, which visitors may not have. */
 export const sharedFolderQuery = (token: string) =>

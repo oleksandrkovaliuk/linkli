@@ -10,5 +10,6 @@ export default rootRoute('shell/routes/root.tsx', [
     route('/folders', 'collections/route.tsx'),
     route('/folders/$collectionId', 'collections/detail-route.tsx'),
     route('/following', 'sources/route.tsx'),
+    route('/following/$token', 'shared/followed-route.tsx'),
   ]),
 ])

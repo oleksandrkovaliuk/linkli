@@ -64,7 +64,7 @@
       ;(() => {
         const { pathname } = location
         // Nowhere: neither frame belongs under the 404 page. Keep in step with src/route-tree.ts.
-        const page = /^\/((later|following|folders(\/[^/]+)?|sso-callback)?\/?|sign-in(\/.*)?)$/
+        const page = /^\/((later|(following|folders)(\/[^/]+)?|sso-callback)?\/?|sign-in(\/.*)?)$/
         if (!page.test(pathname)) return
         const callback = /^\/sso-callback(\/|$)/.test(pathname)
         const auth = /^\/sign-in(\/|$)/.test(pathname)

@@ -1,6 +1,8 @@
 import { useConvexMutation } from '@convex-dev/react-query'
 import { api } from '@linkly/backend/api'
 import { useMutation } from '@tanstack/react-query'
+import { queryClient } from '@/api/query-client'
+import { sharedFolderQuery } from './queries'
 
 export function useTurnOnSharingMutation() {
   return useMutation({
@@ -14,6 +16,29 @@ export function useTurnOffSharingMutation() {
     store.setQuery(api.shares.get, args, null),
   )
   return useMutation({ mutationFn: fn, meta: { errorMessage: "Couldn't stop sharing it" } })
+}
+
+/** The page shows how many follow it, and it isn't live. */
+const refreshFolder = (token: string) =>
+  queryClient.invalidateQueries({ queryKey: sharedFolderQuery(token).queryKey })
+
+export function useFollowFolderMutation() {
+  return useMutation({
+    mutationFn: useConvexMutation(api.shares.follow),
+    onSuccess: (_data, { token }: { token: string }) => refreshFolder(token),
+    meta: {
+      successMessage: 'Following. It’s under From others',
+      errorMessage: "Couldn't follow it",
+    },
+  })
+}
+
+export function useUnfollowFolderMutation() {
+  return useMutation({
+    mutationFn: useConvexMutation(api.shares.unfollow),
+    onSuccess: (_data, { token }: { token: string }) => refreshFolder(token),
+    meta: { successMessage: 'Unfollowed', errorMessage: "Couldn't unfollow it" },
+  })
 }
 
 export function useResetLinkMutation() {

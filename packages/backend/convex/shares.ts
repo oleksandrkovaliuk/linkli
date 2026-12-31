@@ -1,12 +1,31 @@
-import { v } from 'convex/values'
-import { api } from './_generated/api'
+import { LIMITS } from '@linkly/shared'
+import { ConvexError, v } from 'convex/values'
+import { api, internal } from './_generated/api'
 import type { Id } from './_generated/dataModel'
 import { httpAction, internalMutation, query, type QueryCtx } from './_generated/server'
-import { assertOwner, authedMutation, authedQuery } from './lib/auth'
+import { assertOwner, authedMutation, authedQuery, undoableMutation } from './lib/auth'
+import { tooMany } from './lib/limits'
+import { storedPreview } from './lib/pages'
 import { notFoundHtml, sharedHtml, sharedMarkdown, sharedPathOf } from './lib/sharedPage'
-import { isShareable, newToken, readShared, shareOf, stopSharing } from './lib/shares'
+import {
+  followedBy,
+  followersOf,
+  followOfShare,
+  isShareable,
+  newToken,
+  ownerOf,
+  readShared,
+  shareOf,
+  shareWith,
+  stopSharing,
+} from './lib/shares'
 
-/* None of this can be undone with ⌘Z: that would bring back a link someone meant to kill. */
+/* Sharing can't be undone with ⌘Z: that would bring back a link someone meant to kill. */
+
+const DROPPED_AT_ONCE = 500
+/** Pages in the small pile that stands for a folder, and links looked through to find them. */
+const PILE = 3
+const LOOKED_THROUGH = 10
 
 const ofCollection = { collectionId: v.id('collections') }
 
@@ -28,6 +47,7 @@ export const get = authedQuery({
     return {
       token: share.token,
       anonymous: share.anonymous,
+      followers: await followersOf(ctx, share._id),
       /** Links that are left out, being only for them. */
       withheld: saves.filter((save) => !isShareable(save)).length,
     }
@@ -58,13 +78,21 @@ export const turnOff = authedMutation({
   },
 })
 
-/** The old link stops working at once. */
+/** The old link stops working at once, also for those who followed through it. */
 export const resetLink = authedMutation({
   args: ofCollection,
   handler: async (ctx, { collectionId }) => {
     await assertOwnFolder(ctx, collectionId, ctx.user._id)
     const share = await shareOf(ctx, collectionId)
-    if (share) await ctx.db.patch(share._id, { token: newToken() })
+    if (!share) return
+    await stopSharing(ctx, collectionId)
+    await ctx.db.insert('shares', {
+      user_id: share.user_id,
+      collection_id: collectionId,
+      token: newToken(),
+      anonymous: share.anonymous,
+      created_at: Date.now(),
+    })
   },
 })
 
@@ -81,6 +109,94 @@ export const setAnonymous = authedMutation({
 export const forget = internalMutation({
   args: ofCollection,
   handler: (ctx, { collectionId }) => stopSharing(ctx, collectionId),
+})
+
+export const dropFollowers = internalMutation({
+  args: { shareId: v.id('shares') },
+  handler: async (ctx, { shareId }) => {
+    const follows = await ctx.db
+      .query('folder_follows')
+      .withIndex('by_share', (q) => q.eq('share_id', shareId))
+      .take(DROPPED_AT_ONCE)
+    for (const { _id } of follows) await ctx.db.delete(_id)
+    if (follows.length === DROPPED_AT_ONCE)
+      await ctx.scheduler.runAfter(0, internal.shares.dropFollowers, { shareId })
+  },
+})
+
+/** What a shared folder is to the one looking: theirs, followed, or neither. */
+export const standing = authedQuery({
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const share = await shareWith(ctx, token)
+    if (!share) return null
+    return {
+      ownId: share.user_id === ctx.user._id ? share.collection_id : null,
+      isFollowing: !!(await followOfShare(ctx, ctx.user._id, share._id)),
+    }
+  },
+})
+
+export const follow = undoableMutation({
+  undo: () => 'following',
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const share = await shareWith(ctx, token)
+    if (!share || !(await ctx.db.get(share.collection_id)))
+      throw new ConvexError({ code: 'NOT_FOUND', message: 'This folder is no longer shared' })
+    if (share.user_id === ctx.user._id)
+      throw new ConvexError({ code: 'INVALID', message: 'This folder is yours' })
+    if (await followOfShare(ctx, ctx.user._id, share._id)) return
+    const followed = await followedBy(ctx, ctx.user._id)
+    if (followed.length >= LIMITS.followedFolders)
+      throw tooMany(`You follow ${followed.length} folders. Unfollow one to make room`)
+    await ctx.db.insert('folder_follows', {
+      user_id: ctx.user._id,
+      share_id: share._id,
+      seen_at: Date.now(),
+      created_at: Date.now(),
+    })
+  },
+})
+
+export const unfollow = undoableMutation({
+  undo: () => 'unfollowed',
+  args: { token: v.string() },
+  handler: async (ctx, { token }) => {
+    const share = await shareWith(ctx, token)
+    const follow = share && (await followOfShare(ctx, ctx.user._id, share._id))
+    if (follow) await ctx.db.delete(follow._id)
+  },
+})
+
+/** Other people's folders that this person follows, by name. */
+export const followed = authedQuery({
+  args: {},
+  handler: async (ctx) => {
+    const folders = await followedBy(ctx, ctx.user._id)
+    const rows = folders.map(async ({ share, collection }) => {
+      const latest = await ctx.db
+        .query('saves')
+        .withIndex('by_collection', (q) => q.eq('collection_id', collection._id))
+        .order('desc')
+        .take(LOOKED_THROUGH)
+      const pile = latest.filter(isShareable).slice(0, PILE)
+      return {
+        token: share.token,
+        name: collection.name,
+        owner: await ownerOf(ctx, share),
+        recent: await Promise.all(
+          pile.map(async ({ _id, url, title }) => ({
+            _id,
+            url,
+            title,
+            preview: await storedPreview(ctx, url),
+          })),
+        ),
+      }
+    })
+    return (await Promise.all(rows)).sort((a, b) => a.name.localeCompare(b.name))
+  },
 })
 
 /** A page of a shared folder, for anyone who has its link. */

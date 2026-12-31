@@ -25,6 +25,7 @@ import { Loading, SampleRows } from '@/components/loading'
 import { PagePreview, PageThumbnail } from '@/components/preview'
 import { SiteLine } from '@/components/site-line'
 import type { Page } from '@/lib/previews'
+import { FollowedFolders, followedFoldersQuery } from '@/shared'
 import { PageHeader, useShell } from '@/shell'
 import { useRemoveSourceMutation, useSetSourceMutedMutation } from './api/mutations'
 import { sourcesQuery } from './api/queries'
@@ -33,7 +34,10 @@ import { groupBySite, type Site } from './sites'
 import { FOLLOW_SHORT } from './follow-copy'
 
 export const Route = createFileRoute('/_app/following')({
-  loader: ({ context }) => void context.queryClient.prefetchQuery(sourcesQuery()),
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(sourcesQuery())
+    void context.queryClient.prefetchQuery(followedFoldersQuery())
+  },
   component: SourcesPage,
 })
 
@@ -66,6 +70,7 @@ function SourcesPage() {
         <Button onClick={() => shell.open('add-source')}>Follow a site</Button>
       </PageHeader>
       <Loading skeleton={<SampleRows className="h-16" />}>
+        <FollowedFolders />
         <Sites />
       </Loading>
     </>
@@ -74,9 +79,11 @@ function SourcesPage() {
 
 function Sites() {
   const { data: sources } = useSuspenseQuery(sourcesQuery())
+  const { data: folders } = useSuspenseQuery(followedFoldersQuery())
   const sites = React.useMemo(() => groupBySite(sources), [sources])
   const [preview] = React.useState(() => createHoverCardController<Page>())
 
+  if (sites.length === 0 && folders.length > 0) return null
   if (sites.length === 0)
     return (
       <EmptyState title="Not following anything yet">

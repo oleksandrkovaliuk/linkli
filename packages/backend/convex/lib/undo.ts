@@ -21,7 +21,7 @@ export type Step =
   /** Work left for later: looking for a site's feed links the save to it only once it's found. */
   | { op: 'job'; id: Id<'_scheduled_functions'>; watched?: Id<'saves'> }
 
-const TABLES: Undoable[] = ['saves', 'posts', 'sources', 'collections']
+const TABLES: Undoable[] = ['saves', 'posts', 'sources', 'collections', 'folder_follows']
 
 function tableOf(ctx: MutationCtx, id: string): Undoable {
   const table = TABLES.find((name) => ctx.db.normalizeId(name, id))
