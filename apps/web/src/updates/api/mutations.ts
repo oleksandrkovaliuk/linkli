@@ -19,53 +19,75 @@ function patchFeeds(store: OptimisticLocalStore, patch: (entry: Entry) => Entry 
       })
 }
 
-/** Marks these read or unread wherever they show: as rows, in an open batch, and in its row's count. */
-function markRead(store: OptimisticLocalStore, { ids, batches = [] }: Targets, read: boolean) {
-  const single = new Set<string>(ids)
-  const whole = new Set(batches.map(keyOf))
-  const read_at = read ? Date.now() : undefined
-  /** By batch: how many of its posts changed on their own. The same batch can be open in more than one page. */
-  const changed = new Map<string, Set<string>>()
-  /** Posts that changed, and by how much the count of unread ones does. */
-  const flipped = new Map<string, number>()
+type Reading = {
+  /** Posts marked on their own, and batches marked whole. */
+  single: Set<string>
+  whole: Set<string>
+  read: boolean
+  /** By batch: its posts that changed on their own. The same batch can be open in more than one page. */
+  changed: Map<string, Set<string>>
+  /** What changed, and by how much the count of unread posts does. */
+  flipped: Map<string, number>
+}
 
+const readAt = (read: boolean) => (read ? Date.now() : undefined)
+
+function markInOpenBatches(store: OptimisticLocalStore, reading: Reading) {
+  const { single, whole, read, changed, flipped } = reading
   for (const { args, value } of store.getAllQueries(api.posts.inBatch)) {
     if (!value) continue
     const key = keyOf(args.batch)
-    store.setQuery(api.posts.inBatch, args, {
-      ...value,
-      page: value.page.map((post) => {
-        if (!whole.has(key) && !single.has(post._id)) return post
-        if (!!post.read_at !== read && !whole.has(key)) {
-          const posts = changed.get(key) ?? new Set()
-          changed.set(key, posts.add(post._id))
-          flipped.set(post._id, 1)
-        }
-        return { ...post, read_at }
-      }),
+    const page = value.page.map((post) => {
+      if (!whole.has(key) && !single.has(post._id)) return post
+      if (!!post.read_at !== read && !whole.has(key)) {
+        changed.set(key, (changed.get(key) ?? new Set()).add(post._id))
+        flipped.set(post._id, 1)
+      }
+      return { ...post, read_at: readAt(read) }
     })
+    store.setQuery(api.posts.inBatch, args, { ...value, page })
   }
-  patchFeeds(store, (entry) => {
-    if (!isBatch(entry)) {
-      if (!single.has(entry._id)) return entry
-      if (!!entry.read_at !== read) flipped.set(entry._id, 1)
-      return { ...entry, read_at }
-    }
-    const key = keyOf(entry.batch)
-    if (whole.has(key)) {
-      flipped.set(key, read ? entry.unread : entry.count - entry.unread)
-      return { ...entry, unread: read ? 0 : entry.count }
-    }
-    const some = changed.get(key)?.size
-    if (!some) return entry
-    const unread = entry.unread + (read ? -some : some)
-    return { ...entry, unread: Math.max(0, Math.min(entry.count, unread)) }
-  })
+}
 
+function markPost(post: Exclude<Entry, Batch>, { single, read, flipped }: Reading): Entry {
+  if (!single.has(post._id)) return post
+  if (!!post.read_at !== read) flipped.set(post._id, 1)
+  return { ...post, read_at: readAt(read) }
+}
+
+function markBatch(entry: Batch, { whole, read, changed, flipped }: Reading): Entry {
+  const key = keyOf(entry.batch)
+  if (whole.has(key)) {
+    flipped.set(key, read ? entry.unread : entry.count - entry.unread)
+    return { ...entry, unread: read ? 0 : entry.count }
+  }
+  const some = changed.get(key)?.size
+  if (!some) return entry
+  const unread = entry.unread + (read ? -some : some)
+  return { ...entry, unread: Math.max(0, Math.min(entry.count, unread)) }
+}
+
+function changeUnreadCount(store: OptimisticLocalStore, { read, flipped }: Reading) {
   const count = store.getQuery(api.posts.unreadCount, {})
   if (count === undefined) return
   const by = [...flipped.values()].reduce((sum, n) => sum + n, 0)
   store.setQuery(api.posts.unreadCount, {}, Math.max(0, count + (read ? -by : by)))
+}
+
+/** Marks these read or unread wherever they show. In this order: each step uses what the last one found. */
+function markRead(store: OptimisticLocalStore, { ids, batches = [] }: Targets, read: boolean) {
+  const reading: Reading = {
+    single: new Set(ids),
+    whole: new Set(batches.map(keyOf)),
+    read,
+    changed: new Map(),
+    flipped: new Map(),
+  }
+  markInOpenBatches(store, reading)
+  patchFeeds(store, (entry) =>
+    isBatch(entry) ? markBatch(entry, reading) : markPost(entry, reading),
+  )
+  changeUnreadCount(store, reading)
 }
 
 export function useSetPostsReadMutation() {

@@ -1,10 +1,14 @@
+export const MINUTE = 60_000
+export const HOUR = 60 * MINUTE
+export const DAY = 24 * HOUR
+
 const UNITS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
-  ['year', 31_536_000_000],
-  ['month', 2_592_000_000],
-  ['week', 604_800_000],
-  ['day', 86_400_000],
-  ['hour', 3_600_000],
-  ['minute', 60_000],
+  ['year', 365 * DAY],
+  ['month', 30 * DAY],
+  ['week', 7 * DAY],
+  ['day', DAY],
+  ['hour', HOUR],
+  ['minute', MINUTE],
 ]
 
 const format = new Intl.RelativeTimeFormat('en', { numeric: 'auto', style: 'narrow' })
@@ -18,12 +22,12 @@ export function timeAgo(timestamp: number, now = Date.now()): string {
 }
 
 const SHORT: Array<[string, number]> = [
-  ['y', 31_536_000_000],
-  ['mo', 2_592_000_000],
-  ['w', 604_800_000],
-  ['d', 86_400_000],
-  ['h', 3_600_000],
-  ['m', 60_000],
+  ['y', 365 * DAY],
+  ['mo', 30 * DAY],
+  ['w', 7 * DAY],
+  ['d', DAY],
+  ['h', HOUR],
+  ['m', MINUTE],
 ]
 
 export function shortAgo(timestamp: number, now = Date.now()): string {

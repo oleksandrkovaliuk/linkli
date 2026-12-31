@@ -1,4 +1,5 @@
 import { Resend } from '@convex-dev/resend'
+import { DAY } from '@linkly/shared'
 import { ConvexError, v } from 'convex/values'
 import { components, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
@@ -11,7 +12,6 @@ import { isSnoozed } from './lib/snooze'
 import { followedBy, newLinksIn } from './lib/shares'
 import { nextRecap } from './users'
 
-const DAY = 24 * 60 * 60 * 1000
 const USERS_AT_ONCE = 50
 const MAX_POSTS = 200
 const REMINDED = 3

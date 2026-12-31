@@ -119,28 +119,48 @@ export async function revert(ctx: MutationCtx, entry: Doc<'undos'>) {
   const renamed = new Map<string, string>()
   while (steps.length > 0) {
     const step = steps.pop()!
-    if (step.op === 'delete') {
-      const { _id, _creationTime, ...doc } = step.doc
-      const id = await ctx.db.insert(step.table, doc as never)
-      renamed.set(_id, id)
-      steps = JSON.parse(JSON.stringify(steps).replaceAll(_id, id)) as Step[]
-    } else if (step.op === 'patch') {
-      const id = step.id as Id<Undoable>
-      if (!(await ctx.db.get(id))) continue
-      const before = Object.fromEntries(
-        Object.entries(step.before).map(([key, value]) => [key, value ?? undefined]),
-      )
-      await ctx.db.patch(id, before as never)
-    } else if (step.op === 'insert') await takeBack(ctx, step.id, step.table)
-    else {
-      const job = await ctx.db.system.get(step.id)
-      if (job?.state.kind === 'pending' || job?.state.kind === 'inProgress')
-        await ctx.scheduler.cancel(step.id)
-      if (step.watched) await stopFollowing(ctx, step.watched)
+    if (step.op !== 'delete') {
+      await revertStep(ctx, step)
+      continue
     }
+    const { _id, _creationTime, ...doc } = step.doc
+    const id = await ctx.db.insert(step.table, doc as never)
+    renamed.set(_id, id)
+    steps = JSON.parse(JSON.stringify(steps).replaceAll(_id, id)) as Step[]
   }
-  if (renamed.size === 0) return
-  for (const older of await history(ctx, entry.user_id).take(KEEP)) {
+  if (renamed.size > 0) await renameInHistory(ctx, entry.user_id, renamed)
+}
+
+function revertStep(ctx: MutationCtx, step: Exclude<Step, { op: 'delete' }>) {
+  switch (step.op) {
+    case 'insert':
+      return takeBack(ctx, step.id, step.table)
+    case 'patch':
+      return putBack(ctx, step.id as Id<Undoable>, step.before)
+    case 'job':
+      return callOff(ctx, step)
+  }
+}
+
+async function putBack(ctx: MutationCtx, id: Id<Undoable>, before: Fields) {
+  if (!(await ctx.db.get(id))) return
+  const fields = Object.entries(before).map(([key, value]) => [key, value ?? undefined])
+  await ctx.db.patch(id, Object.fromEntries(fields) as never)
+}
+
+async function callOff(ctx: MutationCtx, { id, watched }: Extract<Step, { op: 'job' }>) {
+  const job = await ctx.db.system.get(id)
+  if (job?.state.kind === 'pending' || job?.state.kind === 'inProgress')
+    await ctx.scheduler.cancel(id)
+  if (watched) await stopFollowing(ctx, watched)
+}
+
+async function renameInHistory(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  renamed: Map<string, string>,
+) {
+  for (const older of await history(ctx, userId).take(KEEP)) {
     let json = older.steps
     for (const [from, to] of renamed) json = json?.replaceAll(from, to)
     if (json !== older.steps) await ctx.db.patch(older._id, { steps: json })

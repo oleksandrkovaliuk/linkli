@@ -1,9 +1,8 @@
+import { DAY, HOUR } from './time'
+
 export type SourceKind = 'rss' | 'sitemap' | 'page'
 /** How often a page is checked. Feeds and sitemaps are cheap to read and keep their own pace. */
 export type Cadence = 'hour' | 'day' | 'week'
-
-const HOUR = 60 * 60 * 1000
-const DAY = 24 * HOUR
 
 const EVERY: Record<Cadence, number> = { hour: HOUR, day: DAY, week: 7 * DAY }
 

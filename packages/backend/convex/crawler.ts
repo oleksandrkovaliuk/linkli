@@ -1,4 +1,4 @@
-import { nextCheckAt } from '@linkly/shared'
+import { DAY, nextCheckAt } from '@linkly/shared'
 import { v, type Infer } from 'convex/values'
 import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
@@ -304,7 +304,7 @@ async function render(ctx: ActionCtx, source: Doc<'sources'>): Promise<string> {
   if (page.ok) return page.html
   if (page.empty) {
     await ctx.runMutation(internal.usage.returnCheck, { userId })
-    throw new Paused(Date.now() + 24 * 60 * 60 * 1000, 'shared')
+    throw new Paused(Date.now() + DAY, 'shared')
   }
   throw new Error(page.error)
 }

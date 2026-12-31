@@ -1,7 +1,8 @@
 /* The rows of Updates. What one site brought in one day is a single row, a batch, which says how much there
    is without holding it: its posts are asked for when it is opened. */
 
-const DAY = 86_400_000
+import { DAY } from '@linkly/shared'
+
 /** Fewer than this stay rows of their own. */
 export const BATCH_MIN = 3
 

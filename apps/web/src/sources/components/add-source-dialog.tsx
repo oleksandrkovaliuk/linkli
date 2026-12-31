@@ -22,6 +22,13 @@ import { followLabel } from '../follow-copy'
 type Detected = FunctionReturnType<typeof api.sources.detect>
 type Source = FunctionReturnType<typeof api.sources.list>[number]
 
+function describe(follow: Follow, needsBrowser: boolean) {
+  if (follow === 'posts') return 'When the site publishes something.'
+  if (needsBrowser)
+    return 'Which lines came and went. It only opens in a browser: about 2 checks now, then 4–5 a month.'
+  return 'Which lines of its text came and went, once a day.'
+}
+
 /** Both always show, so that one a site can't offer says why. */
 function choicesFor(detected: Detected, sources: Source[]) {
   return (['posts', 'changes'] as const).map((value) => {
@@ -37,13 +44,9 @@ function choicesFor(detected: Detected, sources: Source[]) {
     return {
       value,
       title: followLabel(value, found?.url ?? detected.url),
-      body: !found
-        ? 'This site has no feed or sitemap to read them from.'
-        : value === 'posts'
-          ? 'When the site publishes something.'
-          : detected.browser
-            ? 'Which lines came and went. It only opens in a browser: about 2 checks now, then 4–5 a month.'
-            : 'Which lines of its text came and went, once a day.',
+      body: found
+        ? describe(value, detected.browser)
+        : 'This site has no feed or sitemap to read them from.',
       followed,
       disabled: followed || !found,
     }
