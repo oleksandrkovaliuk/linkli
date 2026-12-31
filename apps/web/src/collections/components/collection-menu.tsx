@@ -36,7 +36,6 @@ export function CollectionMenu({
       <MenuTrigger
         controller={menu}
         aria-label={`Actions for ${name}`}
-        onClick={(event) => event.preventDefault()}
         className={cn(
           'text-muted-foreground hover:text-foreground hover:bg-secondary aria-expanded:bg-secondary aria-expanded:text-foreground grid size-8 place-items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           className,

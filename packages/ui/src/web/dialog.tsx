@@ -8,6 +8,7 @@ import {
   DialogTitle as DialogTitlePrimitive,
   DialogViewport,
 } from '@ui-sdk/react/dialog'
+import { matchesSheet } from '@ui-sdk/core'
 import { cn } from '../cn'
 
 import { Button } from './button'
@@ -15,7 +16,10 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import { Cancel01Icon } from '@hugeicons/core-free-icons'
 
 function Dialog(props: React.ComponentProps<typeof DialogRoot>) {
-  return <DialogRoot container={document.body} presentation="auto" {...props} />
+  // Not "auto": with `open` from outside, ui-sdk settles on a sheet only after it has bound the content
+  // as a dialog, which leaves the sheet at the top of the screen.
+  const presentation = matchesSheet() ? 'sheet' : 'dialog'
+  return <DialogRoot container={document.body} presentation={presentation} {...props} />
 }
 
 function DialogBackdrop({
@@ -66,7 +70,7 @@ function DialogContent({
                 'flex h-[min(90dvh,960px)] flex-col gap-0 p-0 sm:max-w-dialog-wide',
               !instant &&
                 'as-dialog:transition-[opacity,scale] as-dialog:duration-150 as-dialog:data-ending-style:duration-100 as-dialog:ease-(--ease-out-quart) as-dialog:motion-reduce:scale-100! as-dialog:data-starting-style:scale-95 as-dialog:data-starting-style:opacity-0 as-dialog:data-ending-style:scale-95 as-dialog:data-ending-style:opacity-0 as-dialog:data-closed:scale-95 as-dialog:data-closed:opacity-0',
-              'as-sheet:relative as-sheet:inset-auto as-sheet:max-w-none as-sheet:rounded-t-2xl as-sheet:rounded-b-none as-sheet:border-t as-sheet:border-border as-sheet:pb-[max(1.5rem,env(safe-area-inset-bottom))] as-sheet:shadow-[0_3rem_0_var(--popover)] as-sheet:ring-0',
+              'as-sheet:relative as-sheet:inset-auto as-sheet:max-w-none as-sheet:rounded-t-2xl as-sheet:rounded-b-none as-sheet:border-t as-sheet:border-border as-sheet:pb-[max(1.5rem,env(safe-area-inset-bottom))] as-sheet:shadow-[0_7.5rem_0_var(--popover)] as-sheet:ring-0',
               "as-sheet:before:mx-auto as-sheet:before:-mt-1 as-sheet:before:h-1 as-sheet:before:w-10 as-sheet:before:shrink-0 as-sheet:before:rounded-full as-sheet:before:bg-muted-foreground/30 as-sheet:before:content-['']",
               typeof className === 'function' ? className(state) : className,
             )

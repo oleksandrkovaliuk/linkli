@@ -12,6 +12,7 @@ export function ShellWindow({
 }) {
   return (
     <div
+      data-shell-window
       className={cn(
         'max-md:bg-card md:bg-canvas flex min-h-dvh md:p-2 md:supports-[selector(::-webkit-scrollbar)]:pr-0',
         !!sidebar && 'md:pl-0',
