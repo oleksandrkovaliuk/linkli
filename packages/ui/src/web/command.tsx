@@ -6,15 +6,8 @@ import {
   CommandGroupLabel as CommandGroupLabelPrimitive,
   CommandInput as CommandInputPrimitive,
   CommandItem as CommandItemPrimitive,
-  CommandItemIcon,
-  CommandItems,
-  CommandItemText,
   CommandList as CommandListPrimitive,
-  CommandPage,
-  CommandSeparator as CommandSeparatorPrimitive,
   CommandShortcut as CommandShortcutPrimitive,
-  CommandStatus,
-  createCommandController,
 } from '@ui-sdk/react/command'
 import { cn } from '../cn'
 
@@ -119,20 +112,6 @@ function CommandItem({ className, ...props }: React.ComponentProps<typeof Comman
   )
 }
 
-function CommandSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof CommandSeparatorPrimitive>) {
-  return (
-    <CommandSeparatorPrimitive
-      className={(state) =>
-        cn('-mx-1 h-px bg-border', typeof className === 'function' ? className(state) : className)
-      }
-      {...props}
-    />
-  )
-}
-
 function CommandShortcut({
   className,
   ...props
@@ -157,13 +136,6 @@ export {
   CommandGroupLabel,
   CommandInput,
   CommandItem,
-  CommandItemIcon,
-  CommandItems,
-  CommandItemText,
   CommandList,
-  CommandPage,
-  CommandSeparator,
   CommandShortcut,
-  CommandStatus,
-  createCommandController,
 }

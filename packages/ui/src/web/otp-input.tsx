@@ -1,9 +1,7 @@
 import * as React from 'react'
 import {
-  createOTPInputController,
   OTPInput as OTPInputPrimitive,
   OTPInputGroup as OTPInputGroupPrimitive,
-  OTPInputSeparator as OTPInputSeparatorPrimitive,
   OTPInputSlot as OTPInputSlotPrimitive,
 } from '@ui-sdk/react/otp-input'
 import { cn } from '../cn'
@@ -50,21 +48,4 @@ function OTPInputSlot({ className, ...props }: React.ComponentProps<typeof OTPIn
   )
 }
 
-function OTPInputSeparator({
-  className,
-  ...props
-}: React.ComponentProps<typeof OTPInputSeparatorPrimitive>) {
-  return (
-    <OTPInputSeparatorPrimitive
-      className={(state) =>
-        cn(
-          'h-px w-2.5 shrink-0 rounded-full bg-muted-foreground/40',
-          typeof className === 'function' ? className(state) : className,
-        )
-      }
-      {...props}
-    />
-  )
-}
-
-export { createOTPInputController, OTPInput, OTPInputGroup, OTPInputSeparator, OTPInputSlot }
+export { OTPInput, OTPInputGroup, OTPInputSlot }

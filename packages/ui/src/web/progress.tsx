@@ -4,7 +4,6 @@ import {
   ProgressIndicator as ProgressIndicatorPrimitive,
   ProgressLabel as ProgressLabelPrimitive,
   ProgressTrack as ProgressTrackPrimitive,
-  ProgressValue as ProgressValuePrimitive,
 } from '@ui-sdk/react/progress'
 import { cn } from '../cn'
 
@@ -67,21 +66,4 @@ function ProgressLabel({
   )
 }
 
-function ProgressValue({
-  className,
-  ...props
-}: React.ComponentProps<typeof ProgressValuePrimitive>) {
-  return (
-    <ProgressValuePrimitive
-      className={(state) =>
-        cn(
-          'ml-auto text-sm text-muted-foreground tabular-nums',
-          typeof className === 'function' ? className(state) : className,
-        )
-      }
-      {...props}
-    />
-  )
-}
-
-export { Progress, ProgressTrack, ProgressIndicator, ProgressLabel, ProgressValue }
+export { Progress, ProgressTrack, ProgressIndicator, ProgressLabel }

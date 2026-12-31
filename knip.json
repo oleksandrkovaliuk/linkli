@@ -1,0 +1,18 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {},
+    "apps/web": {
+      "entry": ["src/route-tree.ts", "src/static-shell.tsx"]
+    },
+    "apps/extension": {},
+    "packages/backend": {},
+    "packages/shared": {
+      "includeEntryExports": true
+    },
+    "packages/ui": {
+      "includeEntryExports": true
+    }
+  },
+  "ignoreBinaries": ["typecheck"]
+}

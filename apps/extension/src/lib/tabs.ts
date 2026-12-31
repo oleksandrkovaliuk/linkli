@@ -9,7 +9,7 @@ export function isSavable(url: string | undefined): url is string {
   return Boolean(url && /^https?:/i.test(url))
 }
 
-export function isLinkliTab(tab: Tab) {
+function isLinkliTab(tab: Tab) {
   return Boolean(tab.url?.startsWith(`${webUrl}/`))
 }
 

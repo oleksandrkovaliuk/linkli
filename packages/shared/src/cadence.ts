@@ -14,7 +14,7 @@ type Checked = { kind: SourceKind; every?: Cadence; rendered?: boolean }
 export const everyOf = ({ every, rendered }: Pick<Checked, 'every' | 'rendered'>): Cadence =>
   every ?? (rendered ? 'week' : 'day')
 
-export function checkInterval({ kind, every, rendered }: Checked): number {
+function checkInterval({ kind, every, rendered }: Checked): number {
   if (kind === 'rss') return HOUR
   if (kind === 'sitemap') return 6 * HOUR
   return Math.max(EVERY[everyOf({ every, rendered })], rendered ? DAY : 0)

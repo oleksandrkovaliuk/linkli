@@ -1,14 +1,13 @@
 import { paginationOptsValidator } from 'convex/server'
 import { v, type Infer } from 'convex/values'
-import { internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
-import { internalMutation, type MutationCtx, type QueryCtx } from './_generated/server'
+import { type MutationCtx, type QueryCtx } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
 import { isFollowedBy } from './lib/follow'
 import { storedPreview } from './lib/pages'
 import { isSnoozed } from './lib/snooze'
 import { followedBy, newLinksIn } from './lib/shares'
-import { BATCH_MIN, pageOfRows } from './lib/rows'
+import { pageOfRows } from './lib/rows'
 
 /** Counts are shown as 99+ beyond that. */
 const COUNT_LIMIT = 200
@@ -91,7 +90,7 @@ export const feed = authedQuery({
             )
       ).order('desc')
       for await (const post of newest) {
-        // From before `at` was stored; see fillAt.
+        // From before `at` was stored.
         if (post.at === undefined) return
         if (!sources.has(post.source_id))
           sources.set(post.source_id, await ctx.db.get(post.source_id))
@@ -227,48 +226,6 @@ export const markAllRead = undoableMutation({
         .map((p) => ctx.db.patch(p._id, { read_at: now })),
     )
     if (!collectionId) await markFoldersSeen(ctx, ctx.user._id)
-  },
-})
-
-/** Once, for posts from before `at` was stored: `npx convex run posts:fillAt`. */
-export const fillAt = internalMutation({
-  args: { cursor: v.optional(v.string()) },
-  handler: async (ctx, { cursor }) => {
-    const { page, isDone, continueCursor } = await ctx.db
-      .query('posts')
-      .paginate({ cursor: cursor ?? null, numItems: 500 })
-    for (const post of page) {
-      if (post.at !== undefined) continue
-      const at =
-        post.kind === 'changed' ? post.discovered_at : (post.published_at ?? post.discovered_at)
-      await ctx.db.patch(post._id, { at })
-    }
-    if (!isDone) await ctx.scheduler.runAfter(0, internal.posts.fillAt, { cursor: continueCursor })
-  },
-})
-
-/** Once, for sites followed before their first posts were kept together: `npx convex run posts:gatherFirst`. */
-export const gatherFirst = internalMutation({
-  args: { cursor: v.optional(v.string()) },
-  handler: async (ctx, { cursor }) => {
-    const { page, isDone, continueCursor } = await ctx.db
-      .query('sources')
-      .paginate({ cursor: cursor ?? null, numItems: 5 })
-    for (const source of page) {
-      if (source.kind === 'page') continue
-      const posts = await ctx.db
-        .query('posts')
-        .withIndex('by_source_at', (q) => q.eq('source_id', source._id))
-        .order('desc')
-        .collect()
-      const followed = Math.min(...posts.map((post) => post.discovered_at))
-      const first = posts.filter((post) => post.discovered_at === followed)
-      if (first.length < BATCH_MIN) continue
-      for (const [i, post] of first.entries())
-        await ctx.db.patch(post._id, { at: followed - i - 1 })
-    }
-    if (!isDone)
-      await ctx.scheduler.runAfter(0, internal.posts.gatherFirst, { cursor: continueCursor })
   },
 })
 

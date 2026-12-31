@@ -344,8 +344,8 @@ function flyTabs(el: Parts, count: number, t: number, cy: number, roof: number) 
 /** A tab lying flat, centred on 0,0. */
 export const tabMarkup = (shade: number) =>
   `<rect x="-17" y="-11" width="34" height="22" rx="6.5" style="fill:${tabFill(shade)}"/><g fill="${EYE}"><circle cx="-8.5" r="3"/><rect x="-2.5" y="-1.6" width="13" height="3.2" rx="1.6"/></g>`
-export const EYE = 'var(--stick-eye,#fff)'
-export const tabFill = (shade: number) => `color-mix(in srgb, currentColor ${shade}%, ${EYE})`
+const EYE = 'var(--stick-eye,#fff)'
+const tabFill = (shade: number) => `color-mix(in srgb, currentColor ${shade}%, ${EYE})`
 /** How much bigger a tab is out in the world, or in its mouth, than on the circle of done(). */
 export const TAB = 1.25
 

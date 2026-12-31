@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { createInputController, Input as InputPrimitive } from '@ui-sdk/react/input'
+import { Input as InputPrimitive } from '@ui-sdk/react/input'
 import { cva } from 'class-variance-authority'
 import { cn } from '../cn'
 import { PASSWORD_MANAGER_IGNORE } from '../password-manager-ignore'
@@ -37,4 +37,4 @@ function Input({
   )
 }
 
-export { createInputController, Input, inputVariants }
+export { Input }

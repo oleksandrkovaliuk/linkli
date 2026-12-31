@@ -6,7 +6,7 @@ These rules apply to people and AI agents alike. Merging to `main` deploys to pr
 
 1. Branch from `main`.
 2. Make the change. Read the `AGENTS.md` of the package you touch, if it has one.
-3. Run `pnpm gates`: formatting, lint, types and tests of the whole repo. Fix what fails, don't silence it.
+3. Run `pnpm gates`: formatting, lint, unused code, types and tests of the whole repo. Fix what fails, don't silence it.
 4. Commit and open a pull request.
 
 ## Branches

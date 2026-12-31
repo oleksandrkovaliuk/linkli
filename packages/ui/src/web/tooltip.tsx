@@ -2,7 +2,6 @@ import type * as React from 'react'
 import {
   createTooltipController,
   Tooltip as TooltipRoot,
-  TooltipArrow,
   TooltipContent as TooltipContentPrimitive,
   TooltipShortcut,
   TooltipTrigger,
@@ -38,29 +37,4 @@ function TooltipContent<Payload>({
   )
 }
 
-function TooltipCard<Payload>({
-  className,
-  ...props
-}: React.ComponentProps<typeof TooltipContentPrimitive<Payload>>) {
-  return (
-    <TooltipContentPrimitive<Payload>
-      className={(state) =>
-        cn(
-          'bg-popover backdrop-blur-xl backdrop-saturate-150 text-popover-foreground border-border z-50 w-72 origin-(--transform-origin) overflow-hidden rounded-lg border shadow-popup-soft transition-[opacity,scale] duration-150 data-ending-style:duration-100 ease-(--ease-out-quart) motion-reduce:scale-100! data-closed:scale-95 data-closed:opacity-0 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 data-instant:transition-none',
-          typeof className === 'function' ? className(state) : className,
-        )
-      }
-      {...props}
-    />
-  )
-}
-
-export {
-  createTooltipController,
-  Tooltip,
-  TooltipArrow,
-  TooltipCard,
-  TooltipContent,
-  TooltipShortcut,
-  TooltipTrigger,
-}
+export { createTooltipController, Tooltip, TooltipContent, TooltipShortcut, TooltipTrigger }

@@ -1,12 +1,12 @@
 import { DAY } from '@linkly/shared'
 
-export function startOfDay(time: number): number {
+function startOfDay(time: number): number {
   const date = new Date(time)
   date.setHours(0, 0, 0, 0)
   return date.getTime()
 }
 
-export function dayLabel(time: number, now = Date.now()): string {
+function dayLabel(time: number, now = Date.now()): string {
   const diff = Math.round((startOfDay(now) - startOfDay(time)) / DAY)
   if (diff <= 0) return 'Today'
   if (diff === 1) return 'Yesterday'

@@ -1,12 +1,10 @@
 import type * as React from 'react'
 import {
-  createTabsController,
   Tabs as TabsRoot,
   TabsIndicator as TabsIndicatorPrimitive,
   TabsList as TabsListPrimitive,
   TabsPanel as TabsPanelPrimitive,
   TabsTab as TabsTabPrimitive,
-  TabsTabIcon,
 } from '@ui-sdk/react/tabs'
 import { cva, type VariantProps } from 'class-variance-authority'
 import { cn } from '../cn'
@@ -107,4 +105,4 @@ function TabsIndicator() {
   )
 }
 
-export { createTabsController, Tabs, TabsList, tabsListVariants, TabsPanel, TabsTab, TabsTabIcon }
+export { Tabs, TabsList, TabsPanel, TabsTab }
