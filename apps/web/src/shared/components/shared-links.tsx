@@ -14,9 +14,11 @@ import { asPage } from '../lib/as-page'
 
 export function SharedLinks({
   links,
+  newSince,
   onSave,
 }: {
   links: SharedLink[]
+  newSince: number | null
   onSave: (link: { url: string; title: string }) => void
 }) {
   const save = ({ url, title }: SharedLink) => onSave({ url, title })
@@ -42,7 +44,7 @@ export function SharedLinks({
                 </SiteLine>
               }
               time={shortAgo(link.saved_at)}
-              unread={false}
+              unread={newSince !== null && link.saved_at > newSince}
               active={list.activeId === link._id}
               onActivate={() => list.setActiveId(link._id)}
               actions={

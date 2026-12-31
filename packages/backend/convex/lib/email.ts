@@ -7,7 +7,13 @@ export type Item = {
   title: string
   change?: { added: string[]; removed: string[]; more: number }
 }
-export type Group = { site: string; host: string; items: Item[] }
+export type Group = {
+  site: string
+  host: string
+  items: Item[]
+  /** Someone's shared folder, with links in it instead of posts. */
+  isFolder?: boolean
+}
 type Saved = { url: string; title: string; host: string }
 
 const INK = '#171717'
@@ -95,17 +101,18 @@ function groupText({ site, items }: Group): string {
 
 const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`
 
-/** "3 new posts and 1 changed page" */
+/** "3 new posts, 2 new links and 1 changed page" */
 function summary(groups: Group[]): string {
-  const items = groups.flatMap((g) => g.items)
+  const links = groups.filter((g) => g.isFolder).flatMap((g) => g.items).length
+  const items = groups.filter((g) => !g.isFolder).flatMap((g) => g.items)
   const changed = items.filter((i) => i.change).length
   const fresh = items.length - changed
-  return [
-    fresh > 0 ? count(fresh, 'new post') : '',
-    changed > 0 ? count(changed, 'changed page') : '',
+  const parts = [
+    ...(fresh > 0 ? [count(fresh, 'new post')] : []),
+    ...(links > 0 ? [count(links, 'new link')] : []),
+    ...(changed > 0 ? [count(changed, 'changed page')] : []),
   ]
-    .filter(Boolean)
-    .join(' and ')
+  return [parts.slice(0, -1).join(', '), parts.at(-1)].filter(Boolean).join(' and ')
 }
 
 export type Email = { subject: string; html: string; text: string }
@@ -131,7 +138,7 @@ export function recapEmail({
       : '')
   const offLabel = 'Stop the morning recap'
   return {
-    subject: `${title} from ${groups.length === 1 ? groups[0]!.site : count(groups.length, 'site')}`,
+    subject: `${title} from ${groups.length === 1 ? groups[0]!.site : count(groups.length, groups.some((g) => g.isFolder) ? 'place' : 'site')}`,
     html: layout({ title, body, appUrl, offUrl, offLabel }),
     text: [
       title,

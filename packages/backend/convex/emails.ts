@@ -6,6 +6,7 @@ import { httpAction, internalMutation, internalQuery, type MutationCtx } from '.
 import { authedMutation, authedQuery } from './lib/auth'
 import { alertEmail, offPageHtml, recapEmail, type Email, type Group } from './lib/email'
 import { limits, minutes, tooMany } from './lib/limits'
+import { followedBy, newLinksIn } from './lib/shares'
 import { nextRecap } from './users'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -67,6 +68,18 @@ async function news(ctx: MutationCtx, user: Doc<'users'>, since: number): Promis
   return [...groups.values()].filter((group) => group !== null)
 }
 
+/** Links that came into followed folders and haven't been seen, by folder. */
+async function folderNews(ctx: MutationCtx, user: Doc<'users'>, since: number): Promise<Group[]> {
+  const groups: Group[] = []
+  for (const folder of await followedBy(ctx, user._id)) {
+    const links = await newLinksIn(ctx, folder, Math.max(since, folder.follow.seen_at))
+    if (links.length === 0) continue
+    const items = links.map(({ url, title }) => ({ url, title }))
+    groups.push({ site: folder.collection.name, host: 'shared folder', isFolder: true, items })
+  }
+  return groups
+}
+
 /** The site's name without its tagline. */
 const siteOf = (source: Doc<'sources'>) => source.title.split(/\s[—–|·-]\s/)[0] ?? source.title
 
@@ -88,7 +101,7 @@ async function forgotten(ctx: MutationCtx, user: Doc<'users'>) {
 /** False when there is nothing to say. */
 async function sendRecap(ctx: MutationCtx, user: Doc<'users'>, since: number, key: string) {
   if (!user.email) return false
-  const groups = await news(ctx, user, since)
+  const groups = [...(await news(ctx, user, since)), ...(await folderNews(ctx, user, since))]
   if (groups.length === 0) return false
   const saved = await forgotten(ctx, user)
   const off = offUrl(user)
