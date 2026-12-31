@@ -1,5 +1,6 @@
 import type * as React from 'react'
 import { Button } from '@linkly/ui/web/button'
+import { Placeholder, SampleRows } from './loading'
 
 /** The end of a list that loads as one scrolls. */
 export function ListEnd({
@@ -12,8 +13,12 @@ export function ListEnd({
   onRetry?: () => void
 }) {
   return (
-    <div ref={ref} role="status" className="text-faint text-center text-[13px]">
-      {loading ? <p className="py-4">Loading more…</p> : null}
+    <div ref={ref} role="status" className="text-faint text-[13px]">
+      {loading ? (
+        <Placeholder label="Loading more">
+          <SampleRows count={3} />
+        </Placeholder>
+      ) : null}
       {onRetry ? (
         <p className="flex items-center justify-center gap-1 py-2">
           Couldn’t load more.
