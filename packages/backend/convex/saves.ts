@@ -11,9 +11,17 @@ import {
   type QueryCtx,
 } from './_generated/server'
 import { assertOwner, authedQuery, undoableMutation } from './lib/auth'
+import { bookmarksFile } from './lib/bookmarks'
 import { articleTitle, pageTitle } from './lib/feed'
 import { detectSource, fetchPage, followSource, isFollowedBy, sameSource } from './lib/follow'
-import { assertRoomToSave, assertUrlLength, ownWords, shortTitle, URL_LENGTH } from './lib/limits'
+import {
+  assertRoomToSave,
+  assertUrlLength,
+  MAX_LINKS,
+  ownWords,
+  shortTitle,
+  URL_LENGTH,
+} from './lib/limits'
 import { storedPreview } from './lib/pages'
 import { isSnoozed } from './lib/snooze'
 import { releaseSource, stopFollowing } from './lib/undo'
@@ -356,5 +364,39 @@ export const link = internalMutation({
       follow: followOf(watch.kind),
       follow_failed: undefined,
     })
+  },
+})
+
+/** Everything someone keeps, as a file of bookmarks. */
+export const file = authedQuery({
+  args: {},
+  handler: async (ctx) => {
+    const mine = ctx.user._id
+    const saves = await ctx.db
+      .query('saves')
+      .withIndex('by_user', (q) => q.eq('user_id', mine))
+      .take(MAX_LINKS)
+    const collections = await ctx.db
+      .query('collections')
+      .withIndex('by_user', (q) => q.eq('user_id', mine))
+      .collect()
+    const sources = await ctx.db
+      .query('sources')
+      .withIndex('by_user', (q) => q.eq('user_id', mine))
+      .collect()
+    const linksIn = (id: Id<'collections'> | undefined) =>
+      saves
+        .filter((save) => save.collection_id === id)
+        .map(({ url, title, note, created_at }) => ({ url, title, note, addedAt: created_at }))
+    const followed = sources.map(({ url, title, created_at }) => ({
+      url,
+      title,
+      addedAt: created_at,
+    }))
+    return bookmarksFile([
+      { name: 'Read later', links: linksIn(undefined) },
+      ...collections.map(({ _id, name }) => ({ name, links: linksIn(_id) })),
+      { name: 'Following', links: followed },
+    ])
   },
 })
