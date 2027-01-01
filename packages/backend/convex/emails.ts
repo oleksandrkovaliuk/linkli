@@ -1,13 +1,21 @@
 import { Resend } from '@convex-dev/resend'
-import { DAY } from '@linkly/shared'
+import { DAY, isSecretLink } from '@linkly/shared'
 import { ConvexError, v } from 'convex/values'
 import { components, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import { httpAction, internalMutation, internalQuery, type MutationCtx } from './_generated/server'
 import { authedMutation, authedQuery } from './lib/auth'
 import { appUrl } from './lib/appUrl'
-import { alertEmail, offPageHtml, recapEmail, type Email, type Group } from './lib/email'
+import {
+  alertEmail,
+  offPageHtml,
+  recapEmail,
+  type Email,
+  type Group,
+  SHOWN_ITEMS,
+} from './lib/email'
 import { limits, minutes, tooMany } from './lib/limits'
+import { storedPreview } from './lib/pages'
 import { isSnoozed } from './lib/snooze'
 import { followedBy, newLinksIn } from './lib/shares'
 import { nextRecap } from './users'
@@ -17,6 +25,9 @@ const MAX_POSTS = 200
 const REMINDED = 3
 /** A link saved yesterday isn't forgotten yet. */
 const FORGOTTEN_AFTER = 3 * DAY
+/** How long an email waits for the previews it shows. One that isn't there by then is left out. */
+const PREVIEWS_TAKE_MS = 15 * 1000
+const MAX_PREVIEWS = 30
 
 const resend: Resend = new Resend(components.resend, { testMode: false })
 
@@ -99,11 +110,45 @@ async function forgotten(ctx: MutationCtx, user: Doc<'users'>) {
     .slice(0, REMINDED)
 }
 
-/** False when there is nothing to say. */
+const shownIn = (groups: Group[]) => groups.flatMap((group) => group.items.slice(0, SHOWN_ITEMS))
+
+/** Has the previews that are missing read. False when none are. */
+async function askForPreviews(ctx: MutationCtx, groups: Group[]): Promise<boolean> {
+  const urls = new Set<string>()
+  for (const { url, change } of shownIn(groups)) {
+    if (urls.size === MAX_PREVIEWS) break
+    if (!change && !isSecretLink(url) && !(await storedPreview(ctx, url))) urls.add(url)
+  }
+  if (urls.size === 0) return false
+  await ctx.scheduler.runAfter(0, internal.previews.fill, { urls: [...urls] })
+  return true
+}
+
+async function withPreviews(ctx: MutationCtx, groups: Group[]): Promise<Group[]> {
+  return Promise.all(
+    groups.map(async (group) => ({
+      ...group,
+      items: await Promise.all(
+        group.items.map(async (item, i) => {
+          const preview = i < SHOWN_ITEMS && !item.change && (await storedPreview(ctx, item.url))
+          return preview
+            ? { ...item, description: preview.description, image: preview.image }
+            : item
+        }),
+      ),
+    })),
+  )
+}
+
+async function allNews(ctx: MutationCtx, user: Doc<'users'>, since: number): Promise<Group[]> {
+  return [...(await news(ctx, user, since)), ...(await folderNews(ctx, user, since))]
+}
+
+/** Nothing new, no email. */
 async function sendRecap(ctx: MutationCtx, user: Doc<'users'>, since: number, key: string) {
-  if (!user.email) return false
-  const groups = [...(await news(ctx, user, since)), ...(await folderNews(ctx, user, since))]
-  if (groups.length === 0) return false
+  if (!user.email) return
+  const groups = await withPreviews(ctx, await allNews(ctx, user, since))
+  if (groups.length === 0) return
   const saved = await forgotten(ctx, user)
   const off = offUrl(user)
   await send(
@@ -114,7 +159,6 @@ async function sendRecap(ctx: MutationCtx, user: Doc<'users'>, since: number, ke
     recapEmail({ groups, saved, appUrl: appUrl(), offUrl: off }),
   )
   for (const save of saved) await ctx.db.patch(save._id, { reminded_at: Date.now() })
-  return true
 }
 
 export const sendDue = internalMutation({
@@ -145,10 +189,23 @@ export const recap = internalMutation({
 })
 
 export const recapSince = internalMutation({
-  args: { userId: v.id('users'), since: v.number(), key: v.string() },
-  handler: async (ctx, { userId, since, key }) => {
-    const user = await ctx.db.get(userId)
-    if (user) await sendRecap(ctx, user, since, key)
+  args: {
+    userId: v.id('users'),
+    since: v.number(),
+    key: v.string(),
+    /** The previews have had their time. */
+    waited: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { waited, ...args }) => {
+    const user = await ctx.db.get(args.userId)
+    if (!user) return
+    const isWaiting = !waited && (await askForPreviews(ctx, await allNews(ctx, user, args.since)))
+    if (isWaiting)
+      await ctx.scheduler.runAfter(PREVIEWS_TAKE_MS, internal.emails.recapSince, {
+        ...args,
+        waited: true,
+      })
+    else await sendRecap(ctx, user, args.since, args.key)
   },
 })
 
@@ -163,15 +220,25 @@ export const recapNow = authedMutation({
     const { ok, retryAfter } = await limits.limit(ctx, 'recapNow', { key: ctx.user._id })
     if (!ok) throw tooMany(`Try again in ${minutes(retryAfter)}`)
     const now = Date.now()
-    const sent = await sendRecap(ctx, ctx.user, now - 7 * DAY, `now:${ctx.user._id}:${now}`)
-    if (!sent)
+    const since = now - 7 * DAY
+    const groups = ctx.user.email ? await allNews(ctx, ctx.user, since) : []
+    if (groups.length === 0)
       throw new ConvexError({ code: 'EMPTY', message: 'Nothing unread from the last week' })
+    await ctx.scheduler.runAfter(0, internal.emails.recapSince, {
+      userId: ctx.user._id,
+      since,
+      key: `now:${ctx.user._id}:${now}`,
+    })
   },
 })
 
 export const alert = internalMutation({
-  args: { sourceId: v.id('sources'), postIds: v.array(v.id('posts')) },
-  handler: async (ctx, { sourceId, postIds }) => {
+  args: {
+    sourceId: v.id('sources'),
+    postIds: v.array(v.id('posts')),
+    waited: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { sourceId, postIds, waited }) => {
     const source = await ctx.db.get(sourceId)
     const user = source && (await ctx.db.get(source.user_id))
     if (!ready() || !source?.alert || !user?.email) return
@@ -179,11 +246,18 @@ export const alert = internalMutation({
       (post) => post !== null && !post.read_at && !post.alerted_at,
     ) as Doc<'posts'>[]
     if (posts.length === 0) return
+    const items = posts.map(itemOf)
+    const found = { site: siteOf(source), host: source.host, items }
+    if (!waited && (await askForPreviews(ctx, [found]))) {
+      const args = { sourceId, postIds, waited: true }
+      await ctx.scheduler.runAfter(PREVIEWS_TAKE_MS, internal.emails.alert, args)
+      return
+    }
     // Over the limit it isn't lost: the recap brings what no alert did.
     if (!(await limits.limit(ctx, 'alertsEach', { key: user._id })).ok) return
     if (!(await limits.limit(ctx, 'alerts')).ok) return
     const off = offUrl(user, sourceId)
-    const group = { site: siteOf(source), host: source.host, items: posts.map(itemOf) }
+    const [group = found] = await withPreviews(ctx, [found])
     await send(
       ctx,
       user.email,
