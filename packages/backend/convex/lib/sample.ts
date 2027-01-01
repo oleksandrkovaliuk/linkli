@@ -29,8 +29,8 @@ export function sampleEmail(links: { appUrl: string; offUrl: string }): Email {
       items: [
         {
           url: `${appUrl}/following`,
-          title: 'Pricing',
-          change: { removed: ['Pro $8 a month'], added: ['Pro $10 a month'], more: 0 },
+          title: 'A changed page shows what changed',
+          change: { removed: ['Open until 18:00'], added: ['Open until 20:00'], more: 0 },
         },
       ],
     },
