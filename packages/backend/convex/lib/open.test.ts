@@ -1,7 +1,10 @@
 import { afterEach, expect, test, vi } from 'vite-plus/test'
 import { isBlocked, openUrl } from './open'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.useRealTimers()
+})
 
 const site = (pages: Record<string, string | null>) => {
   const opened: string[] = []
@@ -28,6 +31,20 @@ test('never opens a private address, even when a public page points there', asyn
 test('gives up on a page that redirects to itself', async () => {
   site({ 'https://a.com/': 'https://a.com/' })
   await expect(openUrl('https://a.com/')).rejects.toThrow('Too many redirects')
+})
+
+test('gives up on a site that never answers', async () => {
+  vi.useFakeTimers()
+  vi.stubGlobal(
+    'fetch',
+    (_url: string, { signal }: { signal: AbortSignal }) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason)),
+      ),
+  )
+  const opened = expect(openUrl('https://a.com/')).rejects.toThrow('Took too long to answer')
+  await vi.advanceTimersByTimeAsync(20_000)
+  await opened
 })
 
 test('stays away from sites that asked, with their subdomains', () => {

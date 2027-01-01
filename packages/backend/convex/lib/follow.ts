@@ -21,9 +21,34 @@ import { canRender } from './render'
 type Kind = Infer<typeof sourceKind>
 export type Watch = { kind: Kind; watchUrl: string }
 
+/** A page is never this big; something made to fill our memory may be. */
+const MAX_BYTES = 10 * 1024 * 1024
+
+async function readBytes(response: Response): Promise<Uint8Array> {
+  const reader = response.body?.getReader()
+  if (!reader) return new Uint8Array()
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    size += next.value.length
+    if (size > MAX_BYTES) {
+      await reader.cancel()
+      throw new Error('Too big to read')
+    }
+    chunks.push(next.value)
+  }
+  const bytes = new Uint8Array(size)
+  let at = 0
+  for (const chunk of chunks) {
+    bytes.set(chunk, at)
+    at += chunk.length
+  }
+  return bytes
+}
+
 /** `response.text()` always reads UTF-8, but older sites still answer in other alphabets. */
 export async function readText(response: Response): Promise<string> {
-  const bytes = await response.arrayBuffer()
+  const bytes = await readBytes(response)
   const utf8 = new TextDecoder().decode(bytes)
   const charset =
     /charset=["']?([\w-]+)/i.exec(response.headers.get('content-type') ?? '')?.[1] ??

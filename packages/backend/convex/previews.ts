@@ -5,6 +5,7 @@ import { action, type ActionCtx, internalAction, internalMutation } from './_gen
 import { assertOwner, authedQuery } from './lib/auth'
 import { pagePreview, type PagePreview } from './lib/feed'
 import { fetchPage } from './lib/follow'
+import { limits } from './lib/limits'
 
 const FRESH_FOR = 7 * 86_400_000
 const TIMEOUT = 8_000
@@ -32,8 +33,19 @@ export const read = action({
     const { url, preview } = await ctx.runQuery(api.previews.stored, args)
     if (preview && Date.now() - preview.fetched_at < FRESH_FOR) return preview
     if (isSecretLink(url)) return preview
+    if (!(await ctx.runMutation(internal.previews.take, {}))) return preview
 
     return (await readPreview(ctx, url)) ?? preview
+  },
+})
+
+/** False when this person has had enough pages read for now. */
+export const take = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity()
+    if (!identity) return false
+    return (await limits.limit(ctx, 'previews', { key: identity.subject })).ok
   },
 })
 

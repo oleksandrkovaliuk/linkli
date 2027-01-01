@@ -1,6 +1,7 @@
 import { customCtx, customMutation, customQuery } from 'convex-helpers/server/customFunctions'
 import { ConvexError } from 'convex/values'
 import { mutation, query, type MutationCtx, type QueryCtx } from '../_generated/server'
+import { takeChange } from './limits'
 import { recording, remember } from './undo'
 
 async function currentUser(ctx: QueryCtx | MutationCtx) {
@@ -21,7 +22,11 @@ export const authedQuery = customQuery(
 
 export const authedMutation = customMutation(
   mutation,
-  customCtx(async (ctx) => ({ user: await currentUser(ctx) })),
+  customCtx(async (ctx) => {
+    const user = await currentUser(ctx)
+    await takeChange(ctx, user._id)
+    return { user }
+  }),
 )
 
 /** An authedMutation that ⌘Z takes back. `undo` says what was done, for "Undone: moved".
@@ -34,6 +39,7 @@ export const undoableMutation = customMutation(mutation, {
     { undo, final }: { undo: (args: any) => string; final?: (args: any) => boolean },
   ) => {
     const user = await currentUser(ctx)
+    await takeChange(ctx, user._id)
     const { ctx: recorded, steps } = recording(ctx)
     return {
       ctx: { user, db: recorded.db, scheduler: recorded.scheduler },

@@ -6,7 +6,7 @@ import { assertOwner, authedMutation, authedQuery, undoableMutation } from './li
 import { detectSource, followSource, removeSource } from './lib/follow'
 import { storedPreview } from './lib/pages'
 import { refusal } from './lib/open'
-import { limits, MAX_HOURLY, minutes, tooMany } from './lib/limits'
+import { limits, MAX_HOURLY, minutes, takeLookup, tooMany } from './lib/limits'
 import { cadence, sourceKind } from './schema'
 
 export const list = authedQuery({
@@ -65,12 +65,14 @@ export const add = undoableMutation({
   },
   handler: async (ctx, args) => {
     let added = 0
-    for (const { kind, watchUrl, url = args.url, title = args.title } of args.watches)
+    for (const { kind, watchUrl, url = args.url, title = args.title } of args.watches) {
+      await takeLookup(ctx, ctx.user._id)
       added += await followSource(ctx, ctx.user._id, {
         url,
         title,
         watches: [{ kind, watchUrl }],
       })
+    }
     if (added === 0)
       throw new ConvexError({
         code: 'DUPLICATE',

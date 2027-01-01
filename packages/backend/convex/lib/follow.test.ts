@@ -12,3 +12,16 @@ test('reads pages in the alphabet they say they use', async () => {
   expect(await readText(new Response(new Uint8Array([...meta, 0xcf])))).toContain('П')
   expect(await readText(new Response('Привіт'))).toBe('Привіт')
 })
+
+test('stops reading a page that is far too big', async () => {
+  const chunk = new Uint8Array(1024 * 1024)
+  let sent = 0
+  const endless = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      sent += 1
+      controller.enqueue(chunk)
+    },
+  })
+  await expect(readText(new Response(endless))).rejects.toThrow('Too big to read')
+  expect(sent).toBeLessThan(20)
+})
