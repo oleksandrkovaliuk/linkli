@@ -30,6 +30,14 @@ test('gives up on a page that redirects to itself', async () => {
   await expect(openUrl('https://a.com/')).rejects.toThrow('Too many redirects')
 })
 
+test('gives every site a deadline', async () => {
+  const fetched = vi.fn(async (_url: string, _init: RequestInit) => new Response('ok'))
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  vi.stubGlobal('fetch', fetched)
+  await openUrl('https://a.com/')
+  expect(fetched.mock.calls[0]?.[1].signal).toBe(timeout.mock.results[0]?.value)
+})
+
 test('stays away from sites that asked, with their subdomains', () => {
   const list = 'a.com, B.org'
   expect(isBlocked('https://www.a.com/x', list)).toBe(true)

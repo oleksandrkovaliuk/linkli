@@ -3,7 +3,7 @@ import { LIMITS } from '@linkly/shared'
 import { ConvexError } from 'convex/values'
 import { components } from '../_generated/api'
 import type { Id } from '../_generated/dataModel'
-import type { QueryCtx } from '../_generated/server'
+import type { MutationCtx, QueryCtx } from '../_generated/server'
 import { cut, oneLine } from './text'
 
 export const MAX_HOURLY = 3
@@ -15,6 +15,11 @@ const TITLE_LENGTH = 300
 export const URL_LENGTH = 8000
 
 export const limits = new RateLimiter(components.rateLimiter, {
+  /** Everything a person changes. Nobody clicks this fast. */
+  changes: { kind: 'token bucket', rate: 300, period: MINUTE, capacity: 600 },
+  /** Sites we open because someone saved or followed a link: nobody gets to aim us at a site. */
+  lookups: { kind: 'token bucket', rate: 200, period: HOUR, capacity: 500 },
+  previews: { kind: 'token bucket', rate: 600, period: HOUR },
   checkNow: { kind: 'fixed window', rate: 1, period: 10 * MINUTE },
   detect: { kind: 'token bucket', rate: 30, period: HOUR },
   /** Resend's free plan sends 100 a day: this leaves half of them for recaps. */
@@ -33,6 +38,16 @@ export function tooMany(message: string) {
 export const minutes = (ms: number) => {
   const n = Math.max(1, Math.ceil(ms / MINUTE))
   return n === 1 ? 'a minute' : `${n} minutes`
+}
+
+export async function takeChange(ctx: MutationCtx, userId: Id<'users'>) {
+  const { ok } = await limits.limit(ctx, 'changes', { key: userId })
+  if (!ok) throw tooMany('That was a lot at once. Try again in a minute')
+}
+
+export async function takeLookup(ctx: MutationCtx, userId: Id<'users'>) {
+  const { ok, retryAfter } = await limits.limit(ctx, 'lookups', { key: userId })
+  if (!ok) throw tooMany(`That's a lot of sites. Try again in ${minutes(retryAfter)}`)
 }
 
 /** Someone who had more before there was this limit keeps them, but can't add any. */

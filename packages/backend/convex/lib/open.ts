@@ -3,6 +3,8 @@ import { ASKED_NOT_TO, hostOf, isPrivateAddress } from '@linkly/shared'
 export const USER_AGENT = 'LinkliBot/1.0 (+https://linkli.tech)'
 
 const MAX_REDIRECTS = 10
+/** For a whole page, redirects included. One that never ends would hold up everyone's checks. */
+const TIMEOUT_MS = 20 * 1000
 
 /** Sites whose owners asked us to stay away, as our terms promise: BLOCKED_SITES="a.com, b.org". */
 export function isBlocked(url: string, list = process.env.BLOCKED_SITES ?? ''): boolean {
@@ -24,12 +26,13 @@ export async function openUrl(
   input: string,
   init: { headers?: Record<string, string>; signal?: AbortSignal } = {},
 ): Promise<{ url: string; response: Response }> {
+  const signal = init.signal ?? AbortSignal.timeout(TIMEOUT_MS)
   let url = input
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const refused = refusal(url)
     if (refused) throw new Error(refused)
     const response = await fetch(url, {
-      ...init,
+      signal,
       headers: { 'user-agent': USER_AGENT, ...init.headers },
       redirect: 'manual',
     })
