@@ -18,11 +18,11 @@ export function AuthLayout({ ref, children }: AuthLayoutProps) {
       >
         <div className="flex flex-col gap-3">
           <h1 className="font-display max-w-[12ch] text-5xl leading-[1.02] font-semibold tracking-[-0.035em]">
-            Fewer tabs. Nothing missed.
+            Close the endless tabs.
           </h1>
           <p className="text-muted-foreground max-w-sm">
-            Save what you'd keep open. Follow the people you read. Linkli checks them and tells you
-            what's new.
+            Save them to Linkli. Stick keeps an eye on the sites you follow and tells you when
+            there's something new.
           </p>
         </div>
       </section>

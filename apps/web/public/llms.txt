@@ -1,6 +1,6 @@
 # Linkli
 
-> Save links and follow any site. Linkli shows you what's new in one place, even when there's no newsletter.
+> Close the endless tabs. Save them to Linkli, and Stick tells you when the sites you follow have something new.
 
 Linkli needs an account. These pages are public:
 
