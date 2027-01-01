@@ -1,5 +1,5 @@
 import { Resend } from '@convex-dev/resend'
-import { DAY, isSecretLink } from '@linkly/shared'
+import { DAY, HOUR, isSecretLink } from '@linkly/shared'
 import { ConvexError, v } from 'convex/values'
 import { components, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
@@ -16,6 +16,7 @@ import {
 } from './lib/email'
 import { limits, minutes, tooMany } from './lib/limits'
 import { storedPreview } from './lib/pages'
+import { sampleEmail } from './lib/sample'
 import { isSnoozed } from './lib/snooze'
 import { followedBy, newLinksIn } from './lib/shares'
 import { nextRecap } from './users'
@@ -28,6 +29,8 @@ const FORGOTTEN_AFTER = 3 * DAY
 /** How long an email waits for the previews it shows. One that isn't there by then is left out. */
 const PREVIEWS_TAKE_MS = 15 * 1000
 const MAX_PREVIEWS = 30
+/** Someone who changes time zones all day still gets one recap, not one for each morning. */
+const BETWEEN_RECAPS = 12 * HOUR
 
 const resend: Resend = new Resend(components.resend, { testMode: false })
 
@@ -180,6 +183,10 @@ export const recap = internalMutation({
     const user = await ctx.db.get(userId)
     const now = Date.now()
     if (!user?.recap_at || user.recap_at > now) return
+    if (user.last_recap_at && now - user.last_recap_at < BETWEEN_RECAPS) {
+      await ctx.db.patch(userId, { recap_at: nextRecap(user, now) })
+      return
+    }
     const since = Math.max(user.last_recap_at ?? now - DAY, now - 7 * DAY)
     const key = `recap:${userId}:${user.recap_at}`
     await ctx.db.patch(userId, { last_recap_at: now, recap_at: nextRecap(user, now) })
@@ -212,23 +219,30 @@ export const recapSince = internalMutation({
 /** Whether emails can be sent at all, for the settings to say so. */
 export const available = authedQuery({ args: {}, handler: async () => ready() })
 
-/** To see one without waiting for the morning. The next recap still tells everything. */
+/** To see one without waiting for the morning, or a sample when there is no news.
+ * The next recap still tells everything. */
 export const recapNow = authedMutation({
   args: {},
   handler: async (ctx) => {
     if (!ready()) throw new ConvexError({ code: 'OFF', message: 'Emails are not set up yet' })
     const { ok, retryAfter } = await limits.limit(ctx, 'recapNow', { key: ctx.user._id })
     if (!ok) throw tooMany(`Try again in ${minutes(retryAfter)}`)
+    const daily = await limits.limit(ctx, 'recapNowDaily', { key: ctx.user._id })
+    if (!daily.ok || !(await limits.limit(ctx, 'recapsNow')).ok)
+      throw tooMany('No more of these today. Try again tomorrow')
+
+    const { user } = ctx
+    if (!user.email)
+      throw new ConvexError({ code: 'INVALID', message: 'You have no email address' })
     const now = Date.now()
     const since = now - 7 * DAY
-    const groups = ctx.user.email ? await allNews(ctx, ctx.user, since) : []
-    if (groups.length === 0)
-      throw new ConvexError({ code: 'EMPTY', message: 'Nothing unread from the last week' })
-    await ctx.scheduler.runAfter(0, internal.emails.recapSince, {
-      userId: ctx.user._id,
-      since,
-      key: `now:${ctx.user._id}:${now}`,
-    })
+    const key = `now:${user._id}:${now}`
+    if ((await allNews(ctx, user, since)).length > 0) {
+      await ctx.scheduler.runAfter(0, internal.emails.recapSince, { userId: user._id, since, key })
+      return
+    }
+    const off = offUrl(user)
+    await send(ctx, user.email, off, key, sampleEmail({ appUrl: appUrl(), offUrl: off }))
   },
 })
 

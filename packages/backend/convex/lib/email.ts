@@ -232,7 +232,8 @@ export function recapEmail({
   saved,
   appUrl,
   offUrl,
-}: Links & { groups: Group[]; saved: Saved[] }): Email {
+  says = saysOf(groups.flatMap((group) => group.items).length),
+}: Links & { groups: Group[]; saved: Saved[]; says?: string }): Email {
   const title = summary(groups)
   const later = saved
     .map(
@@ -249,11 +250,10 @@ export function recapEmail({
           `<div class="faint" style="font-size:14px;color:${FAINT}">You saved these a while ago</div>${later}`,
         )
       : '')
-  const count = groups.flatMap((group) => group.items).length
   const offLabel = 'Stop the morning recap'
   return {
     subject: cut(oneLine(`${title} from ${originOf(groups)}`), SUBJECT_LENGTH),
-    html: layout({ title, says: saysOf(count), body, appUrl, offUrl, offLabel }),
+    html: layout({ title, says, body, appUrl, offUrl, offLabel }),
     text: [
       title,
       ...groups.map(groupText),

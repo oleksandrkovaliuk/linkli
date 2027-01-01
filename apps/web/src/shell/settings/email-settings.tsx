@@ -43,7 +43,7 @@ export function EmailSettings() {
         description={
           available === false
             ? 'Emails are not set up on this server yet.'
-            : `Sends a recap to ${me?.email ?? 'your address'}.`
+            : `Sends a recap to ${me?.email ?? 'your address'}, or a sample when nothing is new.`
         }
       >
         <Button
