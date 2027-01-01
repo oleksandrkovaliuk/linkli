@@ -52,6 +52,21 @@ describe('recapEmail', () => {
     expect(htmlOf({ ...price, image })).not.toContain(image)
   })
 
+  it('leaves out what a site says about every page', () => {
+    const logo = 'https://a.dev/logo.png'
+    const items = ['One', 'Two'].map((title) => ({
+      ...post,
+      title,
+      description: 'A blog',
+      image: logo,
+    }))
+    const group = { site: 'A', host: 'a.dev', items }
+    const { html } = recapEmail({ ...links, groups: [group], saved: [] })
+    expect(html).toContain('Two')
+    expect(html).not.toContain(logo)
+    expect(html).not.toContain('A blog')
+  })
+
   it('shows what changed, the old links and the way out, also as plain text', () => {
     for (const body of [email.html, email.text])
       for (const part of ['$29', '$39', 'Old link', 'Stop the morning recap'])

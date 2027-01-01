@@ -125,6 +125,22 @@ function groupHtml(group: Group, lead?: Item): string {
   return section(`${siteHtml(group)}${rows}${more}`)
 }
 
+/** Many sites give every page the same picture and words. Those say nothing about a post, so what
+ * comes more than once is left out. */
+function withoutRepeats(groups: Group[]): Group[] {
+  const items = groups.flatMap((group) => group.items)
+  const onlyOne = (key: 'image' | 'description', value: string | undefined) =>
+    items.filter((item) => item[key] === value).length === 1 ? value : undefined
+  return groups.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({
+      ...item,
+      image: onlyOne('image', item.image),
+      description: onlyOne('description', item.description),
+    })),
+  }))
+}
+
 /** One picture opens the email: the first there is. */
 function leadOf(groups: Group[]): Item | undefined {
   return groups
@@ -224,9 +240,10 @@ export function recapEmail({
         `<div style="margin-top:12px">${link(s.url, titleOf(s), 15)}<div style="font-size:13px"><a href="${href(s.url)}" class="faint" style="color:${FAINT};text-decoration:none">${escapeHtml(s.host)}</a></div></div>`,
     )
     .join('')
-  const lead = leadOf(groups)
+  const shown = withoutRepeats(groups)
+  const lead = leadOf(shown)
   const body =
-    groups.map((group) => groupHtml(group, lead)).join('') +
+    shown.map((group) => groupHtml(group, lead)).join('') +
     (later
       ? section(
           `<div class="faint" style="font-size:14px;color:${FAINT}">You saved these a while ago</div>${later}`,
@@ -255,6 +272,7 @@ export function recapEmail({
 }
 
 export function alertEmail({ group, appUrl, offUrl }: Links & { group: Group }): Email {
+  const shown = withoutRepeats([group])
   const [first] = group.items
   const title =
     group.items.length > 1
@@ -268,7 +286,7 @@ export function alertEmail({ group, appUrl, offUrl }: Links & { group: Group }):
     html: layout({
       title,
       says: 'psst, this just came in',
-      body: groupHtml(group, leadOf([group])),
+      body: shown.map((one) => groupHtml(one, leadOf(shown))).join(''),
       appUrl,
       offUrl,
       offLabel,
