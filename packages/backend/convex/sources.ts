@@ -53,10 +53,24 @@ export const add = undoableMutation({
   args: {
     url: v.string(),
     title: v.string(),
-    watches: v.array(v.object({ kind: sourceKind, watchUrl: v.string() })),
+    watches: v.array(
+      v.object({
+        kind: sourceKind,
+        watchUrl: v.string(),
+        /** What it is of, when that isn't the address above: new posts are often of the whole site. */
+        url: v.optional(v.string()),
+        title: v.optional(v.string()),
+      }),
+    ),
   },
   handler: async (ctx, args) => {
-    const added = await followSource(ctx, ctx.user._id, args)
+    let added = 0
+    for (const { kind, watchUrl, url = args.url, title = args.title } of args.watches)
+      added += await followSource(ctx, ctx.user._id, {
+        url,
+        title,
+        watches: [{ kind, watchUrl }],
+      })
     if (added === 0)
       throw new ConvexError({
         code: 'DUPLICATE',
