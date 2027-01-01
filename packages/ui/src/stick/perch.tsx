@@ -6,9 +6,9 @@ export type { PerchMood }
 
 /** Its size in px, and how far down that the seat is: put the edge there. */
 export const PERCH = { size: 48, seat: 28 }
-/** Half of it is over someone else's page: a rim in the card's colour keeps it in sight there. */
+/** Half of it is over someone else's page: a faint glow in the card's colour keeps it in sight there. */
 export const RIM =
-  'text-foreground overflow-visible select-none [--stick-eye:var(--card)] [filter:drop-shadow(1px_0_var(--card))_drop-shadow(-1px_0_var(--card))_drop-shadow(0_-1px_var(--card))_drop-shadow(0_1px_var(--card))]'
+  'text-foreground overflow-visible select-none [--stick-eye:var(--card)] filter-[drop-shadow(0_0_1px_color-mix(in_srgb,var(--card)_80%,transparent))]'
 
 /** Stick sitting on an edge with its legs over it: swings them, looks about, watches the cursor. */
 export function StickPerch({ mood, className }: { mood: PerchMood; className?: string }) {
