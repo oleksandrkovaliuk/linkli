@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test'
 import { alertEmail, type Item, recapEmail } from './email'
+import { sampleEmail } from './sample'
 
 const links = { appUrl: 'https://app.test', offUrl: 'https://off.test/?token=1&source=2' }
 const post = { url: 'https://a.dev/one', title: 'One' }
@@ -92,4 +93,12 @@ describe('alertEmail', () => {
     expect(html).not.toContain('<img src=x')
     expect(html).not.toContain('javascript:')
   })
+})
+
+it('says that a sample is one, and only leads to Linkli', () => {
+  const { subject, html } = sampleEmail({ ...links, offUrl: 'https://app.test/off' })
+  expect(subject).toContain('sample')
+  expect(html).toContain('just a sample')
+  const hosts = [...html.matchAll(/href="([^"]+)"/g)].map(([, url]) => new URL(url!).host)
+  expect(new Set(hosts)).toEqual(new Set(['app.test']))
 })

@@ -21,6 +21,9 @@ export const limits = new RateLimiter(components.rateLimiter, {
   alerts: { kind: 'fixed window', rate: 50, period: DAY },
   alertsEach: { kind: 'fixed window', rate: 20, period: DAY },
   recapNow: { kind: 'token bucket', rate: 3, period: HOUR },
+  recapNowDaily: { kind: 'fixed window', rate: 6, period: DAY },
+  /** For everyone together, so that trying emails out can't use up the ones for real recaps. */
+  recapsNow: { kind: 'fixed window', rate: 20, period: DAY },
 })
 
 export function tooMany(message: string) {
