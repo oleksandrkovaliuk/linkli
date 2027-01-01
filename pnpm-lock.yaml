@@ -247,6 +247,12 @@ importers:
       '@convex-dev/resend':
         specifier: ^0.2.10
         version: 0.2.10(@standard-schema/spec@1.1.0)(convex-helpers@0.1.140(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7))(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
+      '@convex-dev/workpool':
+        specifier: ^0.5.1
+        version: 0.5.1(@standard-schema/spec@1.1.0)(convex-helpers@0.1.140(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7))(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
+      '@firecrawl/firecrawl-convex':
+        specifier: ^0.1.1
+        version: 0.1.1(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
       '@linkly/shared':
         specifier: workspace:*
         version: link:../shared
@@ -567,6 +573,12 @@ packages:
       convex: ^1.43.0
       convex-helpers: ^0.1.94
 
+  '@convex-dev/workpool@0.5.1':
+    resolution: {integrity: sha512-qpvLpBnbJBvxHWgcTrf39KLeaPgC5RiPO9JeNOpuTWjvxS2uZ0JFOtbZ7+75KqPYGkk0rLiVi15z1kA2ZPqi9g==}
+    peerDependencies:
+      convex: ^1.47.0
+      convex-helpers: ^0.1.94
+
   '@dotenvx/dotenvx@1.75.1':
     resolution: {integrity: sha512-/BITOC9dmS/edY2zQwZNicQ059O6RKabtQfyEafV0nGtfYRNHYy1DIPiYVcov40+tob9hfmBnbR963dS+EQ1DQ==}
     hasBin: true
@@ -782,6 +794,11 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
+
+  '@firecrawl/firecrawl-convex@0.1.1':
+    resolution: {integrity: sha512-fecepodOAcKLUKFD+4dyqRfU8ATn3y15nYtayyAmmQAV0FT/6sVwKNY0+rpq8/NKTLrEpuHr+cE0htNQ+ssU+g==}
+    peerDependencies:
+      convex: ^1.43.0
 
   '@floating-ui/core@1.8.1':
     resolution: {integrity: sha512-ICELHXRERaMRzWhB8/3NbOyS+2C/bCmb1xblaZnXoI8Uv5L1vRLtw7ZHKKWC3OXstsWfBxQQRYFWnJbE4pR1lA==}
@@ -4450,6 +4467,19 @@ snapshots:
       - typescript
       - zod
 
+  '@convex-dev/workpool@0.5.1(@standard-schema/spec@1.1.0)(convex-helpers@0.1.140(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7))(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)':
+    dependencies:
+      '@convex-dev/batch-worker': 0.3.7(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
+      convex: 1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      convex-helpers: 0.1.140(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - react
+      - typescript
+      - zod
+
   '@dotenvx/dotenvx@1.75.1':
     dependencies:
       '@dotenvx/primitives': 0.8.0
@@ -4630,6 +4660,18 @@ snapshots:
 
   '@esbuild/win32-x64@0.27.0':
     optional: true
+
+  '@firecrawl/firecrawl-convex@0.1.1(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)':
+    dependencies:
+      convex: 1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+      convex-helpers: 0.1.140(@standard-schema/spec@1.1.0)(convex@1.52.0(@clerk/react@6.22.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(prettier@3.10.3)(react@19.3.1)(typescript@5.9.3)(zod@4.6.7)
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - react
+      - typescript
+      - zod
 
   '@floating-ui/core@1.8.1':
     dependencies:

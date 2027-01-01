@@ -17,6 +17,8 @@
   "dependencies": {
     "@convex-dev/rate-limiter": "^0.5.0",
     "@convex-dev/resend": "^0.2.10",
+    "@convex-dev/workpool": "^0.5.1",
+    "@firecrawl/firecrawl-convex": "^0.1.1",
     "@linkly/shared": "workspace:*",
     "convex": "catalog:",
     "convex-helpers": "catalog:",

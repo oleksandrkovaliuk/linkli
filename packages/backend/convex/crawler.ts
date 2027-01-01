@@ -1,6 +1,7 @@
-import { DAY, nextCheckAt } from '@linkly/shared'
+import { Workpool } from '@convex-dev/workpool'
+import { DAY, HOUR, nextCheckAt } from '@linkly/shared'
 import { v, type Infer } from 'convex/values'
-import { internal } from './_generated/api'
+import { components, internal } from './_generated/api'
 import type { Doc, Id } from './_generated/dataModel'
 import {
   internalAction,
@@ -29,10 +30,8 @@ import { BATCH_MIN } from './lib/rows'
 import { change, spent } from './schema'
 
 const BATCH = 100
-/** With more due than one batch, the next follows soon, until the cron starts over. */
-const NEXT_BATCH_MS = 10 * 1000
-const CATCH_UP_MS = 4 * 60 * 1000
-const CLAIM_MS = 10 * 60 * 1000
+/** A check that died is due again after this. Longer than one may wait for its turn. */
+const CLAIM_MS = HOUR
 /** How soon a page is looked at again to learn what moves by itself. */
 const SETTLE_MS = 10 * 60 * 1000
 const FIRST_RUN_NEW = 3
@@ -81,9 +80,12 @@ class Paused extends Error {
   }
 }
 
+/** Convex's free plan runs 20 at once in all pools together, and emails need some. */
+const checks = new Workpool(components.checks, { maxParallelism: 10 })
+
 export const tick = internalMutation({
-  args: { until: v.optional(v.number()) },
-  handler: async (ctx, { until }) => {
+  args: {},
+  handler: async (ctx) => {
     const now = Date.now()
     const due = await ctx.db
       .query('sources')
@@ -98,12 +100,12 @@ export const tick = internalMutation({
       await ctx.db.patch(source._id, { next_check_at: now + CLAIM_MS })
       byAddress.set(source.watch_url, [...(byAddress.get(source.watch_url) ?? []), source._id])
     }
-    for (const sourceIds of byAddress.values())
-      await ctx.scheduler.runAfter(0, internal.crawler.checkTogether, { sourceIds })
-
-    const stopAt = until ?? now + CATCH_UP_MS
-    if (due.length === BATCH && now < stopAt)
-      await ctx.scheduler.runAfter(NEXT_BATCH_MS, internal.crawler.tick, { until: stopAt })
+    await checks.enqueueActionBatch(
+      ctx,
+      internal.crawler.checkTogether,
+      [...byAddress.values()].map((sourceIds) => ({ sourceIds })),
+    )
+    if (due.length === BATCH) await ctx.scheduler.runAfter(0, internal.crawler.tick)
   },
 })
 
@@ -379,7 +381,7 @@ async function renderFor(ctx: ActionCtx, source: Doc<'sources'>): Promise<Render
   const userId = source.user_id
   const taken = await ctx.runMutation(internal.usage.takeCheck, { userId })
   if (!taken.ok) throw new Paused(taken.until, taken.spent)
-  const page = await renderPage(source.watch_url)
+  const page = await renderPage(ctx, source.watch_url)
   if (!page.ok && page.empty) await ctx.runMutation(internal.usage.returnCheck, { userId })
   return page
 }
