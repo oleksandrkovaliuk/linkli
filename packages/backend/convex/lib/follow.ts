@@ -24,10 +24,10 @@ export type Watch = { kind: Kind; watchUrl: string }
 /** A page is never this big; something made to fill our memory may be. */
 const MAX_BYTES = 10 * 1024 * 1024
 
-async function readBytes(response: Response): Promise<Uint8Array> {
+async function readBytes(response: Response): Promise<ArrayBuffer> {
   const reader = response.body?.getReader()
-  if (!reader) return new Uint8Array()
-  const chunks: Uint8Array[] = []
+  if (!reader) return new ArrayBuffer()
+  const chunks: Uint8Array<ArrayBuffer>[] = []
   let size = 0
   for (let next = await reader.read(); !next.done; next = await reader.read()) {
     size += next.value.length
@@ -37,13 +37,7 @@ async function readBytes(response: Response): Promise<Uint8Array> {
     }
     chunks.push(next.value)
   }
-  const bytes = new Uint8Array(size)
-  let at = 0
-  for (const chunk of chunks) {
-    bytes.set(chunk, at)
-    at += chunk.length
-  }
-  return bytes
+  return new Blob(chunks).arrayBuffer()
 }
 
 /** `response.text()` always reads UTF-8, but older sites still answer in other alphabets. */

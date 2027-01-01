@@ -6,12 +6,6 @@ const MAX_REDIRECTS = 10
 /** For a whole page, redirects included. One that never ends would hold up everyone's checks. */
 const TIMEOUT_MS = 20 * 1000
 
-function deadline(): AbortSignal {
-  const abort = new AbortController()
-  setTimeout(() => abort.abort(new Error('Took too long to answer')), TIMEOUT_MS)
-  return abort.signal
-}
-
 /** Sites whose owners asked us to stay away, as our terms promise: BLOCKED_SITES="a.com, b.org". */
 export function isBlocked(url: string, list = process.env.BLOCKED_SITES ?? ''): boolean {
   const host = hostOf(url)
@@ -32,7 +26,7 @@ export async function openUrl(
   input: string,
   init: { headers?: Record<string, string>; signal?: AbortSignal } = {},
 ): Promise<{ url: string; response: Response }> {
-  const signal = init.signal ?? deadline()
+  const signal = init.signal ?? AbortSignal.timeout(TIMEOUT_MS)
   let url = input
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     const refused = refusal(url)

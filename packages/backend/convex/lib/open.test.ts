@@ -1,10 +1,7 @@
 import { afterEach, expect, test, vi } from 'vite-plus/test'
 import { isBlocked, openUrl } from './open'
 
-afterEach(() => {
-  vi.unstubAllGlobals()
-  vi.useRealTimers()
-})
+afterEach(() => vi.unstubAllGlobals())
 
 const site = (pages: Record<string, string | null>) => {
   const opened: string[] = []
@@ -33,18 +30,12 @@ test('gives up on a page that redirects to itself', async () => {
   await expect(openUrl('https://a.com/')).rejects.toThrow('Too many redirects')
 })
 
-test('gives up on a site that never answers', async () => {
-  vi.useFakeTimers()
-  vi.stubGlobal(
-    'fetch',
-    (_url: string, { signal }: { signal: AbortSignal }) =>
-      new Promise((_resolve, reject) =>
-        signal.addEventListener('abort', () => reject(signal.reason)),
-      ),
-  )
-  const opened = expect(openUrl('https://a.com/')).rejects.toThrow('Took too long to answer')
-  await vi.advanceTimersByTimeAsync(20_000)
-  await opened
+test('gives every site a deadline', async () => {
+  const fetched = vi.fn(async (_url: string, _init: RequestInit) => new Response('ok'))
+  const timeout = vi.spyOn(AbortSignal, 'timeout')
+  vi.stubGlobal('fetch', fetched)
+  await openUrl('https://a.com/')
+  expect(fetched.mock.calls[0]?.[1].signal).toBe(timeout.mock.results[0]?.value)
 })
 
 test('stays away from sites that asked, with their subdomains', () => {
