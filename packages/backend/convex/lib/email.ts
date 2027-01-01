@@ -1,12 +1,15 @@
-import { titleOfUrl } from '@linkly/shared'
+import { faviconOf, titleOfUrl } from '@linkly/shared'
 import { countOf, cut, escapeHtml, oneLine } from './text'
 
-/* Emails are tables with inline styles because that is what mail apps can draw. */
+/* Emails are tables with inline styles because that is what mail apps can draw. The colours are the
+ * website's. Mail apps that know dark mode get its dark ones from the classes in DARK. */
 
 export type Item = {
   url: string
   title: string
   change?: { added: string[]; removed: string[]; more: number }
+  description?: string
+  image?: string
 }
 export type Group = {
   site: string
@@ -17,13 +20,28 @@ export type Group = {
 }
 type Saved = { url: string; title: string; host: string }
 
-const INK = '#171717'
-const MUTED = '#737373'
-const FAINT = '#a3a3a3'
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
+const INK = '#111111'
+const MUTED = '#525252'
+const FAINT = '#666666'
+const CANVAS = '#efefef'
+const TILE = '#f2f2f2'
+const LINE = '#ededed'
+const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 const SHOWN_LINES = 3
-const SHOWN_ITEMS = 6
+export const SHOWN_ITEMS = 6
 const SUBJECT_LENGTH = 200
+const DESCRIPTION_LENGTH = 110
+/** More than that overnight is a lot to carry. */
+const MANY = 12
+/** Stick's picture in px. It is cut where the card's edge goes: the head above it, the legs on it. */
+const STICK = { width: 72, head: 42, legs: 30 }
+
+const DARK = `@media (prefers-color-scheme:dark){
+.canvas{background:#0a0a0a!important}.card{background:#171717!important}.tile{background:#1e1e1e!important}
+.ink{color:#f2f2f2!important}.muted{color:#a1a1a1!important}.faint{color:#8a8a8a!important}
+.line{border-color:#2b2b2b!important}.button{background:#f2f2f2!important;color:#111111!important}
+.added{background:#14532d73!important;color:#4ade80!important}
+.by-day{display:none!important}.by-night{display:block!important}}`
 
 /** Addresses come from other people's sites. */
 const href = (url: string) => (/^https?:\/\//i.test(url) ? escapeHtml(url) : '#')
@@ -33,54 +51,122 @@ const titleOf = ({ title, url }: { title: string; url: string }) =>
   /^https?:\/\//.test(title) ? titleOfUrl(url) : title
 
 const link = (url: string, title: string, size = 16) =>
-  `<a href="${href(url)}" style="color:${INK};text-decoration:none;font-size:${size}px;line-height:1.4;font-weight:600">${escapeHtml(title)}</a>`
+  `<a href="${href(url)}" class="ink" style="color:${INK};text-decoration:none;font-size:${size}px;line-height:1.35;font-weight:600;letter-spacing:-0.01em">${escapeHtml(title)}</a>`
+
+const table = (rows: string, style = '') =>
+  `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${style}">${rows}</table>`
 
 function changeHtml({ added, removed, more }: NonNullable<Item['change']>): string {
-  const line = (text: string, sign: string, style: string) =>
-    `<div style="font-size:14px;line-height:1.5;padding:3px 10px;margin-top:3px;border-radius:6px;${style}">${sign} ${escapeHtml(text)}</div>`
+  const line = (text: string, sign: string, kind: string, style: string) =>
+    `<div class="${kind}" style="font-size:14px;line-height:1.5;padding:5px 10px;margin-top:4px;border-radius:8px;text-transform:none;${style}">${sign} ${escapeHtml(text)}</div>`
   const left =
     more + Math.max(0, added.length - SHOWN_LINES) + Math.max(0, removed.length - SHOWN_LINES)
   return [
-    ...removed.slice(0, SHOWN_LINES).map((t) => line(t, '−', `background:#f5f5f5;color:${MUTED}`)),
-    ...added.slice(0, SHOWN_LINES).map((t) => line(t, '+', `background:#ecfdf3;color:#14532d`)),
+    ...removed
+      .slice(0, SHOWN_LINES)
+      .map((t) => line(t, '−', 'tile muted', `background:${TILE};color:${MUTED}`)),
+    ...added
+      .slice(0, SHOWN_LINES)
+      .map((t) => line(t, '+', 'added', `background:#ecfdf3;color:#14532d`)),
     left > 0
-      ? `<div style="font-size:13px;color:${FAINT};padding:4px 10px 0">and ${left} more ${left === 1 ? 'line' : 'lines'}</div>`
+      ? `<div class="faint" style="font-size:13px;color:${FAINT};padding:4px 10px 0">and ${left} more ${left === 1 ? 'line' : 'lines'}</div>`
       : '',
   ].join('')
 }
 
-function groupHtml({ site, host, items }: Group): string {
-  const rows = items
+const picture = (item: Item, width: string, height: number) =>
+  `<a href="${href(item.url)}"><img src="${href(item.image!)}" alt="" width="${width}" height="${height}" style="display:block;width:${width === '100%' ? width : `${width}px`};height:${height}px;object-fit:cover;border:0;border-radius:12px"></a>`
+
+const describe = ({ description }: Item) =>
+  description
+    ? `<div class="muted" style="font-size:14px;line-height:1.45;color:${MUTED};margin-top:4px;text-transform:none">${escapeHtml(cut(oneLine(description), DESCRIPTION_LENGTH))}</div>`
+    : ''
+
+/** `isLead` gives the picture the whole width. */
+function itemHtml(item: Item, isLead: boolean): string {
+  const words = link(item.url, titleOf(item), isLead ? 18 : 16)
+  if (item.change) return `${words}${changeHtml(item.change)}`
+  if (!item.image) return `${words}${describe(item)}`
+  if (isLead)
+    return `${picture(item, '100%', 220)}<div style="margin-top:12px">${words}${describe(item)}</div>`
+  return table(
+    `<tr><td valign="top" style="padding-right:16px">${words}${describe(item)}</td><td valign="top" width="96">${picture(item, '96', 68)}</td></tr>`,
+  )
+}
+
+function siteHtml({ site, host, isFolder }: Group): string {
+  const name = `<span class="ink" style="font-size:14px;font-weight:600;color:${INK}">${escapeHtml(site)}</span>`
+  if (isFolder)
+    return `${name} <span class="faint" style="font-size:13px;color:${FAINT}">${escapeHtml(host)}</span>`
+  const url = `https://${host}`
+  // As a link of ours, or mail apps make a blue one of it.
+  const address =
+    site === host
+      ? ''
+      : ` <a href="${href(url)}" class="faint" style="font-size:13px;color:${FAINT};text-decoration:none">${escapeHtml(host)}</a>`
+  return table(
+    `<tr><td width="40"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td class="tile" width="28" height="28" align="center" valign="middle" style="background:${TILE};border-radius:9px"><img src="${escapeHtml(faviconOf(url, 64))}" alt="" width="16" height="16" style="display:block;border:0;border-radius:4px;filter:grayscale(1)"></td></tr></table></td><td valign="middle">${name}${address}</td></tr>`,
+  )
+}
+
+const section = (inside: string) =>
+  `<tr><td class="line" style="padding:24px 0;border-top:1px solid ${LINE}">${inside}</td></tr>`
+
+function groupHtml(group: Group, lead?: Item): string {
+  const rows = group.items
     .slice(0, SHOWN_ITEMS)
-    .map(
-      (item) =>
-        `<div style="margin-top:10px">${link(item.url, titleOf(item))}${item.change ? changeHtml(item.change) : ''}</div>`,
-    )
+    .map((item) => `<div style="margin-top:20px">${itemHtml(item, item === lead)}</div>`)
     .join('')
-  const left = items.length - SHOWN_ITEMS
-  return `<tr><td style="padding:20px 0;border-top:1px solid #ededed">
-<div style="font-size:13px;color:${MUTED}">${escapeHtml(site)}${site === host ? '' : ` <span style="color:${FAINT}">${escapeHtml(host)}</span>`}</div>
-${rows}${left > 0 ? `<div style="font-size:13px;color:${FAINT};margin-top:10px">and ${left} more</div>` : ''}</td></tr>`
+  const left = group.items.length - SHOWN_ITEMS
+  const more =
+    left > 0
+      ? `<div class="faint" style="font-size:13px;color:${FAINT};margin-top:16px">and ${left} more</div>`
+      : ''
+  return section(`${siteHtml(group)}${rows}${more}`)
+}
+
+/** One picture opens the email: the first there is. */
+function leadOf(groups: Group[]): Item | undefined {
+  return groups
+    .flatMap((group) => group.items.slice(0, SHOWN_ITEMS))
+    .find((item) => item.image && !item.change)
+}
+
+/** Half of Stick, for a light mail app and for a dark one. */
+function stick(appUrl: string, part: 'head' | 'legs'): string {
+  const img = (look: 'light' | 'dark', kind: string, display: string) =>
+    `<img src="${href(`${appUrl}/email/stick-${look}-${part}.png`)}" alt="" width="${STICK.width}" height="${STICK[part]}" class="${kind}" style="display:${display};border:0">`
+  return img('light', 'by-day', 'block') + img('dark', 'by-night', 'none')
 }
 
 function layout(input: {
   title: string
+  /** What Stick has to say about it. */
+  says: string
   body: string
   appUrl: string
   offUrl: string
   offLabel: string
 }): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light"><title>${escapeHtml(input.title)}</title></head>
-<body style="margin:0;background:#efefef;font-family:${FONT};color:${INK}">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:20px"><tr><td style="padding:28px">
+  const { appUrl } = input
+  const head = table(
+    `<tr><td valign="bottom" class="faint" style="padding:0 0 10px 28px;font-size:14px;color:${FAINT}">${escapeHtml(input.says)}</td><td width="${STICK.width}" valign="bottom" style="padding-right:36px;line-height:0;font-size:0">${stick(appUrl, 'head')}</td></tr>`,
+    'max-width:560px',
+  )
+  const top = table(
+    `<tr><td valign="bottom" class="faint" style="padding-left:28px;font-size:14px;font-weight:600;color:${FAINT}">Linkli</td><td width="${STICK.width}" valign="top" style="padding-right:36px;line-height:0;font-size:0">${stick(appUrl, 'legs')}</td></tr>`,
+  )
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark"><title>${escapeHtml(input.title)}</title><style>${DARK}</style></head>
+<body class="canvas ink" style="margin:0;background:${CANVAS};font-family:${FONT};color:${INK};text-transform:lowercase">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="canvas" style="background:${CANVAS}"><tr><td align="center" style="padding:28px 12px">
+${head}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="card" style="max-width:560px;background:#ffffff;border-radius:24px"><tr><td>${top}</td></tr><tr><td style="padding:10px 28px 28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-<tr><td style="padding-bottom:20px"><div style="font-size:13px;font-weight:600;color:${MUTED}">Linkli</div>
-<h1 style="margin:6px 0 0;font-size:24px;line-height:1.25;letter-spacing:-0.02em">${escapeHtml(input.title)}</h1></td></tr>
+<tr><td style="padding-bottom:24px"><h1 class="ink" style="margin:0;font-size:26px;line-height:1.2;letter-spacing:-0.03em;color:${INK}">${escapeHtml(input.title)}</h1></td></tr>
 ${input.body}
-<tr><td style="padding-top:20px;border-top:1px solid #ededed"><a href="${href(input.appUrl)}" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:10px 18px;border-radius:999px">Open Linkli</a></td></tr>
+<tr><td class="line" style="padding-top:24px;border-top:1px solid ${LINE}"><a href="${href(appUrl)}" class="button" style="display:inline-block;background:${INK};color:#ffffff;text-decoration:none;font-size:14px;font-weight:600;padding:11px 20px;border-radius:999px">Open Linkli</a></td></tr>
 </table></td></tr></table>
-<p style="font-size:12px;color:${MUTED};margin:16px 0 0"><a href="${href(input.offUrl)}" style="color:${MUTED}">${escapeHtml(input.offLabel)}</a></p>
+<p style="font-size:12px;margin:18px 0 0"><a href="${href(input.offUrl)}" class="faint" style="color:${FAINT}">${escapeHtml(input.offLabel)}</a></p>
 </td></tr></table></body></html>`
 }
 
@@ -117,6 +203,11 @@ function originOf(groups: Group[]): string {
   return countOf(groups.length, groups.some((group) => group.isFolder) ? 'place' : 'site')
 }
 
+function saysOf(count: number): string {
+  if (count === 1) return 'quiet night. just this one'
+  return count > MANY ? 'busy night. i carried it all' : 'did my rounds. look what i found'
+}
+
 export type Email = { subject: string; html: string; text: string }
 type Links = { appUrl: string; offUrl: string }
 
@@ -130,18 +221,22 @@ export function recapEmail({
   const later = saved
     .map(
       (s) =>
-        `<div style="margin-top:10px">${link(s.url, titleOf(s), 15)}<div style="font-size:13px;color:${FAINT}">${escapeHtml(s.host)}</div></div>`,
+        `<div style="margin-top:12px">${link(s.url, titleOf(s), 15)}<div style="font-size:13px"><a href="${href(s.url)}" class="faint" style="color:${FAINT};text-decoration:none">${escapeHtml(s.host)}</a></div></div>`,
     )
     .join('')
+  const lead = leadOf(groups)
   const body =
-    groups.map(groupHtml).join('') +
+    groups.map((group) => groupHtml(group, lead)).join('') +
     (later
-      ? `<tr><td style="padding:20px 0;border-top:1px solid #ededed"><div style="font-size:13px;color:${MUTED}">You saved these a while ago</div>${later}</td></tr>`
+      ? section(
+          `<div class="faint" style="font-size:14px;color:${FAINT}">You saved these a while ago</div>${later}`,
+        )
       : '')
+  const count = groups.flatMap((group) => group.items).length
   const offLabel = 'Stop the morning recap'
   return {
     subject: cut(oneLine(`${title} from ${originOf(groups)}`), SUBJECT_LENGTH),
-    html: layout({ title, body, appUrl, offUrl, offLabel }),
+    html: layout({ title, says: saysOf(count), body, appUrl, offUrl, offLabel }),
     text: [
       title,
       ...groups.map(groupText),
@@ -170,7 +265,14 @@ export function alertEmail({ group, appUrl, offUrl }: Links & { group: Group }):
   const offLabel = `Stop emails about ${group.site}`
   return {
     subject: group.items.length === 1 && !first!.change ? `${group.site}: ${title}` : title,
-    html: layout({ title, body: groupHtml(group), appUrl, offUrl, offLabel }),
+    html: layout({
+      title,
+      says: 'psst, this just came in',
+      body: groupHtml(group, leadOf([group])),
+      appUrl,
+      offUrl,
+      offLabel,
+    }),
     text: [title, groupText(group), `${offLabel}: ${offUrl}`].join('\n\n'),
   }
 }
