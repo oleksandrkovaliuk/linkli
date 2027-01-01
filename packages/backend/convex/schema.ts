@@ -56,6 +56,8 @@ export default defineSchema({
     error_count: v.number(),
     last_error: v.optional(v.string()),
     last_checked_at: v.optional(v.number()),
+    /** When the site last had something new. Quiet sites are checked less often. */
+    last_news_at: v.optional(v.number()),
     next_check_at: v.number(),
     etag: v.optional(v.string()),
     last_modified: v.optional(v.string()),

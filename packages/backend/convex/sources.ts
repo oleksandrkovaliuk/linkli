@@ -96,8 +96,11 @@ export const setAlert = undoableMutation({
   args: { ids: v.array(v.id('sources')), alert: v.boolean() },
   handler: async (ctx, { ids, alert }) => {
     for (const id of ids) {
-      assertOwner(await ctx.db.get(id), ctx.user._id)
-      await ctx.db.patch(id, { alert })
+      const source = await ctx.db.get(id)
+      assertOwner(source, ctx.user._id)
+      // A quiet site is checked more often again once someone waits for it.
+      const next = nextCheckAt({ ...source, alert }, Date.now(), source.error_count)
+      await ctx.db.patch(id, { alert, next_check_at: Math.min(next, source.next_check_at) })
     }
   },
 })

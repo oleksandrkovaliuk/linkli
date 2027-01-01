@@ -20,6 +20,7 @@ import type * as lib_email from "../lib/email.js";
 import type * as lib_feed from "../lib/feed.js";
 import type * as lib_follow from "../lib/follow.js";
 import type * as lib_limits from "../lib/limits.js";
+import type * as lib_once from "../lib/once.js";
 import type * as lib_open from "../lib/open.js";
 import type * as lib_pages from "../lib/pages.js";
 import type * as lib_pick from "../lib/pick.js";
@@ -58,6 +59,7 @@ declare const fullApi: ApiFromModules<{
   "lib/feed": typeof lib_feed;
   "lib/follow": typeof lib_follow;
   "lib/limits": typeof lib_limits;
+  "lib/once": typeof lib_once;
   "lib/open": typeof lib_open;
   "lib/pages": typeof lib_pages;
   "lib/pick": typeof lib_pick;

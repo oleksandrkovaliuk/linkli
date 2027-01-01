@@ -22,13 +22,16 @@ import {
   underAddress,
   visibleLines,
 } from './lib/feed'
-import { fetchPage, readText, size, THIN } from './lib/follow'
-import { openUrl } from './lib/open'
-import { canRender, renderPage } from './lib/render'
+import { size, THIN } from './lib/follow'
+import { type Once, type Opened, readOnce } from './lib/once'
+import { canRender, type Rendered, renderPage } from './lib/render'
 import { BATCH_MIN } from './lib/rows'
 import { change, spent } from './schema'
 
 const BATCH = 100
+/** With more due than one batch, the next follows soon, until the cron starts over. */
+const NEXT_BATCH_MS = 10 * 1000
+const CATCH_UP_MS = 4 * 60 * 1000
 const CLAIM_MS = 10 * 60 * 1000
 /** How soon a page is looked at again to learn what moves by itself. */
 const SETTLE_MS = 10 * 60 * 1000
@@ -79,21 +82,28 @@ class Paused extends Error {
 }
 
 export const tick = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { until: v.optional(v.number()) },
+  handler: async (ctx, { until }) => {
     const now = Date.now()
     const due = await ctx.db
       .query('sources')
       .withIndex('by_next_check', (q) => q.lte('next_check_at', now))
       .take(BATCH)
+    const byAddress = new Map<string, Id<'sources'>[]>()
     for (const source of due) {
       if (source.muted) {
         await ctx.db.patch(source._id, { next_check_at: nextCheckAt(source, now, 0) })
         continue
       }
       await ctx.db.patch(source._id, { next_check_at: now + CLAIM_MS })
-      await ctx.scheduler.runAfter(0, internal.crawler.check, { sourceId: source._id })
+      byAddress.set(source.watch_url, [...(byAddress.get(source.watch_url) ?? []), source._id])
     }
+    for (const sourceIds of byAddress.values())
+      await ctx.scheduler.runAfter(0, internal.crawler.checkTogether, { sourceIds })
+
+    const stopAt = until ?? now + CATCH_UP_MS
+    if (due.length === BATCH && now < stopAt)
+      await ctx.scheduler.runAfter(NEXT_BATCH_MS, internal.crawler.tick, { until: stopAt })
   },
 })
 
@@ -123,24 +133,36 @@ export const forget = internalMutation({
 
 type Snapshot = Doc<'snapshots'> | null
 
+async function checkOne(ctx: ActionCtx, sourceId: Id<'sources'>, once: Once) {
+  const found = await ctx.runQuery(internal.crawler.get, { sourceId })
+  if (!found) return
+  const { source, snapshot } = found
+  try {
+    const read = { rss: readFeed, sitemap: readSitemap, page: readPage }[source.kind]
+    const result = await read(ctx, source, snapshot, once)
+    await ctx.runMutation(internal.crawler.record, { sourceId, result })
+  } catch (error) {
+    await ctx.runMutation(
+      internal.crawler.fail,
+      error instanceof Paused
+        ? { sourceId, error: error.message, pausedUntil: error.until, pausedBy: error.by }
+        : { sourceId, error: error instanceof Error ? error.message : String(error) },
+    )
+  }
+}
+
 export const check = internalAction({
   args: { sourceId: v.id('sources') },
-  handler: async (ctx, { sourceId }) => {
-    const found = await ctx.runQuery(internal.crawler.get, { sourceId })
-    if (!found) return
-    const { source, snapshot } = found
-    try {
-      const read = { rss: readFeed, sitemap: readSitemap, page: readPage }[source.kind]
-      const result = await read(ctx, source, snapshot)
-      await ctx.runMutation(internal.crawler.record, { sourceId, result })
-    } catch (error) {
-      await ctx.runMutation(
-        internal.crawler.fail,
-        error instanceof Paused
-          ? { sourceId, error: error.message, pausedUntil: error.until, pausedBy: error.by }
-          : { sourceId, error: error instanceof Error ? error.message : String(error) },
-      )
-    }
+  handler: (ctx, { sourceId }) => checkOne(ctx, sourceId, readOnce()),
+})
+
+/** Sources of different people with one address, which is opened once for them all. */
+export const checkTogether = internalAction({
+  args: { sourceIds: v.array(v.id('sources')) },
+  handler: async (ctx, { sourceIds }) => {
+    const once = readOnce()
+    // One after another, so that each finds what those before it opened.
+    for (const sourceId of sourceIds) await checkOne(ctx, sourceId, once)
   },
 })
 
@@ -152,25 +174,16 @@ function sinceLastTime(source: Doc<'sources'>) {
   return headers
 }
 
-/** Null when the site says nothing is new. */
-async function open(url: string, headers: Record<string, string> = {}) {
-  const { response } = await openUrl(url, { headers })
-  if (response.status === 304) return null
-  return {
-    status: response.status,
-    ok: response.ok,
-    body: await readText(response),
-    etag: response.headers.get('etag') ?? undefined,
-    lastModified: response.headers.get('last-modified') ?? undefined,
-  }
-}
-type Opened = NonNullable<Awaited<ReturnType<typeof open>>>
-
 const latestFirst = (a: { publishedAt?: number }, b: { publishedAt?: number }) =>
   (b.publishedAt ?? 0) - (a.publishedAt ?? 0)
 
-async function readFeed(_ctx: ActionCtx, source: Doc<'sources'>): Promise<Outcome> {
-  const page = await open(source.watch_url, sinceLastTime(source))
+async function readFeed(
+  _ctx: ActionCtx,
+  source: Doc<'sources'>,
+  _snapshot: Snapshot,
+  once: Once,
+): Promise<Outcome> {
+  const page = await once.open(source.watch_url, sinceLastTime(source))
   if (!page) return { entries: [] }
   if (!page.ok) throw new Error(`HTTP ${page.status}`)
   const { etag, lastModified } = page
@@ -190,12 +203,13 @@ async function readSitemap(
   _ctx: ActionCtx,
   source: Doc<'sources'>,
   snapshot: Snapshot,
+  once: Once,
 ): Promise<Outcome> {
-  const page = await open(source.watch_url, snapshot ? sinceLastTime(source) : {})
+  const page = await once.open(source.watch_url, snapshot ? sinceLastTime(source) : {})
   if (!page) return { entries: [] }
   if (!page.ok) throw new Error(`HTTP ${page.status}`)
   const isIndex = /<sitemapindex\b/i.test(page.body)
-  const bodies = isIndex ? await openSitemaps(parseSitemapIndex(page.body)) : [page.body]
+  const bodies = isIndex ? await openSitemaps(once, parseSitemapIndex(page.body)) : [page.body]
   const all = bodies.flatMap(parseSitemap).sort(latestFirst).slice(0, MAX_ADDRESSES)
   if (all.length === 0) throw new Error('The sitemap is empty')
 
@@ -203,7 +217,7 @@ async function readSitemap(
   const hashes = all.map((e) => shortHash(e.url))
   const section = underAddress(all, source.url)
   return {
-    entries: snapshot ? await unseenIn(section, known) : latestOf(section),
+    entries: snapshot ? await unseenIn(once, section, known) : latestOf(section),
     // An index can stay the same while the sitemaps it points to change.
     ...(isIndex ? {} : { etag: page.etag, lastModified: page.lastModified }),
     // Addresses that left are kept, so that none is new twice.
@@ -214,10 +228,10 @@ async function readSitemap(
   }
 }
 
-function openSitemaps(urls: string[]): Promise<string[]> {
+function openSitemaps(once: Once, urls: string[]): Promise<string[]> {
   return Promise.all(
     urls.map(async (url) => {
-      const page = await fetchPage(url)
+      const page = await once.page(url)
       // Without it, its pages would look new once it is back.
       if (!page) throw new Error(`Couldn't open ${url}`)
       return page.body
@@ -230,16 +244,16 @@ function latestOf(entries: Entry[]): Entry[] {
   return entries.filter((e) => e.publishedAt !== undefined).slice(0, MAX_FRESH)
 }
 
-async function unseenIn(entries: Entry[], known: Set<string>): Promise<Entry[]> {
+async function unseenIn(once: Once, entries: Entry[], known: Set<string>): Promise<Entry[]> {
   const unseen = entries.filter((e) => !known.has(shortHash(e.url)))
   if (unseen.length > MAX_FRESH) return []
-  return withTitles(unseen)
+  return withTitles(once, unseen)
 }
 
-async function withTitles(entries: Entry[]): Promise<Entry[]> {
+async function withTitles(once: Once, entries: Entry[]): Promise<Entry[]> {
   const titled = await Promise.all(
     entries.slice(0, MAX_TITLES).map(async (e) => {
-      const page = await fetchPage(e.url).catch(() => null)
+      const page = await once.page(e.url).catch(() => null)
       return { ...e, title: (page && articleTitle(page.body)) || e.title }
     }),
   )
@@ -253,13 +267,14 @@ async function readPage(
   ctx: ActionCtx,
   source: Doc<'sources'>,
   snapshot: Snapshot,
+  once: Once,
 ): Promise<Outcome> {
   const page = source.rendered
     ? undefined
-    : await open(source.watch_url, snapshot?.settled ? sinceLastTime(source) : {})
+    : await once.open(source.watch_url, snapshot?.settled ? sinceLastTime(source) : {})
   if (page === null) return { entries: [] }
 
-  const { html, lines, rendered } = await readLines(ctx, source, page)
+  const { html, lines, rendered } = await readLines(ctx, source, page, once)
   if (html === undefined || lines.length === 0) throw new Error('The page came back empty')
 
   const text = clip(lines)
@@ -284,22 +299,23 @@ async function readLines(
   ctx: ActionCtx,
   source: Doc<'sources'>,
   page: Opened | undefined,
+  once: Once,
 ): Promise<Reading> {
   const html = page?.ok && !isChallenge(page.body) ? page.body : undefined
   const plain: Reading = { html, lines: html === undefined ? [] : visibleLines(html) }
-  if (!page) return readInBrowser(ctx, source, plain)
+  if (!page) return readInBrowser(ctx, source, plain, once)
 
   const isShut = SHUT_STATUSES.includes(page.status) || (page.ok && html === undefined)
   if (!page.ok && !isShut) throw new Error(`HTTP ${page.status}`)
   if (isShut) {
-    const reading = await readInBrowser(ctx, source, plain)
+    const reading = await readInBrowser(ctx, source, plain, once)
     if (reading.html === undefined) throw new Error(`HTTP ${page.status}`)
     return reading
   }
 
   const isUndecided = source.rendered === undefined && size(plain.lines) < THIN
   if (!isUndecided) return { ...plain, rendered: false }
-  const reading = await readInBrowser(ctx, source, plain)
+  const reading = await readInBrowser(ctx, source, plain, once)
   if (!reading.rendered) return plain
   const isWorthIt = size(reading.lines) > WORTH_RENDERING * size(plain.lines)
   return isWorthIt ? reading : { ...plain, rendered: false }
@@ -310,8 +326,9 @@ async function readInBrowser(
   ctx: ActionCtx,
   source: Doc<'sources'>,
   plain: Reading,
+  once: Once,
 ): Promise<Reading> {
-  const html = canRender() ? await render(ctx, source) : ''
+  const html = canRender() ? await render(ctx, source, once) : ''
   if (!html) return { ...plain, rendered: source.rendered }
   return { html, lines: visibleLines(html), rendered: true }
 }
@@ -349,17 +366,22 @@ function clip(lines: string[]): string {
   return text.length > MAX_TEXT ? text.slice(0, text.lastIndexOf('\n', MAX_TEXT)) : text
 }
 
-async function render(ctx: ActionCtx, source: Doc<'sources'>): Promise<string> {
+/** Costs one browser check of whoever comes first, and nothing for the rest. */
+async function render(ctx: ActionCtx, source: Doc<'sources'>, once: Once): Promise<string> {
+  const page = once.rendered.get(source.watch_url) ?? (await renderFor(ctx, source))
+  once.rendered.set(source.watch_url, page)
+  if (page.ok) return page.html
+  if (page.empty) throw new Paused(Date.now() + DAY, 'shared')
+  throw new Error(page.error)
+}
+
+async function renderFor(ctx: ActionCtx, source: Doc<'sources'>): Promise<Rendered> {
   const userId = source.user_id
   const taken = await ctx.runMutation(internal.usage.takeCheck, { userId })
   if (!taken.ok) throw new Paused(taken.until, taken.spent)
   const page = await renderPage(source.watch_url)
-  if (page.ok) return page.html
-  if (page.empty) {
-    await ctx.runMutation(internal.usage.returnCheck, { userId })
-    throw new Paused(Date.now() + DAY, 'shared')
-  }
-  throw new Error(page.error)
+  if (!page.ok && page.empty) await ctx.runMutation(internal.usage.returnCheck, { userId })
+  return page
 }
 
 export const fail = internalMutation({
@@ -460,13 +482,17 @@ async function addPosts(
 async function markChecked(ctx: MutationCtx, source: Doc<'sources'>, result: Outcome, now: number) {
   const rendered = result.rendered ?? source.rendered
   const isSettling = result.snapshot?.settled === false
+  const newest = Math.max(...result.entries.map((e) => Math.min(e.publishedAt ?? now, now)))
+  const last_news_at = result.entries.length > 0 ? newest : source.last_news_at
+  const checked = { ...source, rendered, last_news_at }
   await ctx.db.patch(source._id, {
     error_count: 0,
     last_error: undefined,
     paused_until: undefined,
     paused_by: undefined,
     last_checked_at: now,
-    next_check_at: isSettling ? now + SETTLE_MS : nextCheckAt({ ...source, rendered }, now, 0),
+    next_check_at: isSettling ? now + SETTLE_MS : nextCheckAt(checked, now, 0),
+    last_news_at,
     etag: result.etag ?? source.etag,
     last_modified: result.lastModified ?? source.last_modified,
     content_hash: result.contentHash ?? source.content_hash,
