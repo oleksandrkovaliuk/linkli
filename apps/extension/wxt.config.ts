@@ -12,7 +12,8 @@ export default defineConfig({
     const syncHost = (env.VITE_CLERK_SYNC_HOST || 'http://localhost').replace(/\/$/, '')
     return {
       name: 'Linkli',
-      description: 'Save tabs to Linkli.',
+      description:
+        'Close the endless tabs. Save them to Linkli, and Stick tells you when the sites you follow have something new.',
       permissions: ['tabs', 'storage', 'cookies', 'scripting', 'activeTab'],
       host_permissions: [...new Set([`${webUrl}/*`, `${syncHost}/*`])],
       // No popup: the toolbar button and the shortcut open the in-page overlay.
