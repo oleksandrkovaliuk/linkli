@@ -33,28 +33,18 @@ export const read = action({
     const { url, preview } = await ctx.runQuery(api.previews.stored, args)
     if (preview && Date.now() - preview.fetched_at < FRESH_FOR) return preview
     if (isSecretLink(url)) return preview
-    if (!(await ctx.runMutation(internal.previews.take, {}))) return preview
+    const identity = await ctx.auth.getUserIdentity()
+    if (!identity) return preview
+    const { ok } = await limits.limit(ctx, 'previews', { key: identity.subject })
+    if (!ok) return preview
 
     return (await readPreview(ctx, url)) ?? preview
   },
 })
 
-/** False when this person has had enough pages read for now. */
-export const take = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const identity = await ctx.auth.getUserIdentity()
-    if (!identity) return false
-    return (await limits.limit(ctx, 'previews', { key: identity.subject })).ok
-  },
-})
-
 /** Null when the page can't be opened. */
 async function readPreview(ctx: ActionCtx, url: string): Promise<PagePreview | null> {
-  const abort = new AbortController()
-  const timer = setTimeout(() => abort.abort(), TIMEOUT)
-  const page = await fetchPage(url, abort.signal)
-  clearTimeout(timer)
+  const page = await fetchPage(url, AbortSignal.timeout(TIMEOUT))
   if (!page) return null
 
   const found = pagePreview(page.body, page.url)

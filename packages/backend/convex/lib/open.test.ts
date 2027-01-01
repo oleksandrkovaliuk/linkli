@@ -1,7 +1,10 @@
 import { afterEach, expect, test, vi } from 'vite-plus/test'
 import { isBlocked, openUrl } from './open'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 const site = (pages: Record<string, string | null>) => {
   const opened: string[] = []
@@ -31,11 +34,12 @@ test('gives up on a page that redirects to itself', async () => {
 })
 
 test('gives every site a deadline', async () => {
-  const fetched = vi.fn(async (_url: string, _init: RequestInit) => new Response('ok'))
-  const timeout = vi.spyOn(AbortSignal, 'timeout')
-  vi.stubGlobal('fetch', fetched)
-  await openUrl('https://a.com/')
-  expect(fetched.mock.calls[0]?.[1].signal).toBe(timeout.mock.results[0]?.value)
+  vi.spyOn(AbortSignal, 'timeout').mockReturnValue(AbortSignal.abort(new Error('Too slow')))
+  vi.stubGlobal('fetch', async (_url: string, { signal }: RequestInit) => {
+    signal?.throwIfAborted()
+    return new Response('ok')
+  })
+  await expect(openUrl('https://a.com/')).rejects.toThrow('Too slow')
 })
 
 test('stays away from sites that asked, with their subdomains', () => {
