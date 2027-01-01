@@ -14,11 +14,13 @@ export const MAX_LINKS = 10_000
 const TITLE_LENGTH = 300
 export const URL_LENGTH = 8000
 
+const LOOKUPS_AT_ONCE = 500
+
 export const limits = new RateLimiter(components.rateLimiter, {
   /** Everything a person changes. Nobody clicks this fast. */
   changes: { kind: 'token bucket', rate: 300, period: MINUTE, capacity: 600 },
   /** Sites we open because someone saved or followed a link: nobody gets to aim us at a site. */
-  lookups: { kind: 'token bucket', rate: 200, period: HOUR, capacity: 500 },
+  lookups: { kind: 'token bucket', rate: 200, period: HOUR, capacity: LOOKUPS_AT_ONCE },
   previews: { kind: 'token bucket', rate: 600, period: HOUR },
   checkNow: { kind: 'fixed window', rate: 1, period: 10 * MINUTE },
   detect: { kind: 'token bucket', rate: 30, period: HOUR },
@@ -45,8 +47,10 @@ export async function takeChange(ctx: MutationCtx, userId: Id<'users'>) {
   if (!ok) throw tooMany('That was a lot at once. Try again in a minute')
 }
 
-export async function takeLookup(ctx: MutationCtx, userId: Id<'users'>) {
-  const { ok, retryAfter } = await limits.limit(ctx, 'lookups', { key: userId })
+export async function takeLookups(ctx: MutationCtx, userId: Id<'users'>, count = 1) {
+  // The limiter throws an error of its own for a count that could never fit.
+  if (count > LOOKUPS_AT_ONCE) throw tooMany(`That's a lot of sites. Pick up to ${LOOKUPS_AT_ONCE}`)
+  const { ok, retryAfter } = await limits.limit(ctx, 'lookups', { key: userId, count })
   if (!ok) throw tooMany(`That's a lot of sites. Try again in ${minutes(retryAfter)}`)
 }
 

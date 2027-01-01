@@ -11,25 +11,15 @@ import {
   AlertDialogTitle,
 } from '@linkly/ui/web/alert-dialog'
 import { Button } from '@linkly/ui/web/button'
-import { toast } from '@linkly/ui/web/toast'
 import { useMutation } from '@tanstack/react-query'
 import { ConvexHttpClient } from 'convex/browser'
 import { forgetHome } from '../home-data'
-
-const ATTEMPTS = 3
 
 /** The session is gone by now, but a token taken just before still proves who is asking. */
 async function eraseData(token: string) {
   const client = new ConvexHttpClient(import.meta.env.VITE_CONVEX_URL)
   client.setAuth(token)
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await client.mutation(api.users.erase, {})
-    } catch (error) {
-      if (attempt === ATTEMPTS) throw error
-      await new Promise((resolve) => setTimeout(resolve, attempt * 1000))
-    }
-  }
+  await client.mutation(api.users.erase, {})
 }
 
 function useDeleteAccountMutation() {
@@ -43,6 +33,14 @@ function useDeleteAccountMutation() {
     await user.delete()
     return token
   })
+  const eraseMutation = useMutation({
+    mutationFn: eraseData,
+    retry: 2,
+    meta: {
+      errorMessage:
+        'Your sign-in is deleted, but your links are not. Write to hi@linkli.tech and we will erase them.',
+    },
+  })
   return useMutation({
     mutationFn: async () => {
       let token: string
@@ -53,16 +51,10 @@ function useDeleteAccountMutation() {
         throw error
       }
       forgetHome()
-      try {
-        await eraseData(token)
-      } catch (error) {
-        console.error(error)
-        toast.error(
-          'Your sign-in is deleted, but your links are not. Write to hi@linkli.tech and we will erase them.',
-        )
-        return false
-      }
-      return true
+      return eraseMutation.mutateAsync(token).then(
+        () => true,
+        () => false,
+      )
     },
     onSuccess: (deleted) => {
       if (deleted) window.location.assign('/sign-in')

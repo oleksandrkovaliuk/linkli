@@ -17,11 +17,11 @@ import { detectSource, fetchPage, followSource, isFollowedBy, sameSource } from 
 import {
   assertRoomToSave,
   assertUrlLength,
-  MAX_LINKS,
   limits,
+  MAX_LINKS,
   ownWords,
   shortTitle,
-  takeLookup,
+  takeLookups,
   URL_LENGTH,
 } from './lib/limits'
 import { storedPreview } from './lib/pages'
@@ -72,7 +72,7 @@ async function upsert(ctx: MutationCtx, userId: Id<'users'>, input: SaveInput) {
       ...arrivalFields(input.collectionId, existing.collection_id),
     })
   if (input.watch && !existing?.source_url) {
-    await takeLookup(ctx, userId)
+    await takeLookups(ctx, userId)
     await ctx.scheduler.runAfter(0, internal.saves.track, { saveId: id })
   } else if (!existing && !title && (await limits.limit(ctx, 'lookups', { key: userId })).ok)
     // Over the limit the link is still kept, under its site's name.
@@ -263,9 +263,9 @@ export const watch = undoableMutation({
     want: v.optional(follow),
   },
   handler: async (ctx, { ids, want }) => {
+    await takeLookups(ctx, ctx.user._id, ids.length)
     for (const id of ids) {
       assertOwner(await ctx.db.get(id), ctx.user._id)
-      await takeLookup(ctx, ctx.user._id)
       await ctx.db.patch(id, { follow_failed: undefined })
       await ctx.scheduler.runAfter(0, internal.saves.track, { saveId: id, want })
     }
