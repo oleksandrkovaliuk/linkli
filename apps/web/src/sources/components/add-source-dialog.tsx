@@ -1,7 +1,8 @@
 import * as React from 'react'
 import type { api } from '@linkly/backend/api'
-import { followOf, type Follow } from '@linkly/shared'
+import { everyOf, followOf, type Follow } from '@linkly/shared'
 import { Button } from '@linkly/ui/web/button'
+import { Checkbox, CheckboxGroup } from '@linkly/ui/web/checkbox'
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,6 @@ import {
   DialogTitle,
 } from '@linkly/ui/web/dialog'
 import { Input } from '@linkly/ui/web/input'
-import { Radio, RadioGroup } from '@linkly/ui/web/radio'
 import { useQuery } from '@tanstack/react-query'
 import type { FunctionReturnType } from 'convex/server'
 import { Favicon } from '@/components/favicon'
@@ -23,10 +23,8 @@ type Detected = FunctionReturnType<typeof api.sources.detect>
 type Source = FunctionReturnType<typeof api.sources.list>[number]
 
 function describe(follow: Follow, needsBrowser: boolean) {
-  if (follow === 'posts') return 'When the site publishes something.'
-  if (needsBrowser)
-    return 'Which lines came and went. It only opens in a browser: about 2 checks now, then 4–5 a month.'
-  return 'Which lines of its text came and went, once a day.'
+  if (follow === 'posts') return 'When something new is published.'
+  return `When text here is added, edited or removed. Checked once a ${everyOf({ rendered: needsBrowser })}.`
 }
 
 /** Both always show, so that one a site can't offer says why. */
@@ -68,14 +66,14 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
   const detectMutation = useDetectSourceMutation()
   const addMutation = useAddSourceMutation()
   const [url, setUrl] = React.useState('')
-  const [want, setWant] = React.useState<Follow | null>(null)
+  const [wanted, setWanted] = React.useState<Follow[]>([])
   const detected = detectMutation.data
   const sources = useQuery(sourcesQuery())
   const choices = detected ? choicesFor(detected, sources.data ?? []) : []
 
   function reset() {
     setUrl('')
-    setWant(null)
+    setWanted([])
     detectMutation.reset()
   }
 
@@ -86,7 +84,8 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
       {
         onSuccess: (result) => {
           const free = choicesFor(result, sources.data ?? []).filter((c) => !c.disabled)
-          setWant((free.find((c) => c.value === result.pick) ?? free[0])?.value ?? null)
+          const first = free.find((c) => c.value === result.pick) ?? free[0]
+          setWanted(first ? [first.value] : [])
         },
       },
     )
@@ -94,10 +93,11 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
 
   function onFollow(event: React.FormEvent) {
     event.preventDefault()
-    const found = want && detected?.[want]
-    if (!found) return
-    const { url, title, kind, watchUrl } = found
-    addMutation.mutate({ url, title, watches: [{ kind, watchUrl }] }, { onSuccess: onAdded })
+    if (!detected) return
+    const watches = wanted.flatMap((follow) => detected[follow] ?? [])
+    if (watches.length === 0) return
+    const { url, title } = detected
+    addMutation.mutate({ url, title, watches }, { onSuccess: onAdded })
   }
 
   return (
@@ -106,7 +106,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
         <DialogTitle>Follow a site</DialogTitle>
         <DialogDescription>
           {detected
-            ? 'We picked what fits this page best. Change it if you meant the other.'
+            ? 'Pick what you care about. What’s new shows up in Updates.'
             : 'Paste a blog, an author’s page or any page you want to keep an eye on.'}
         </DialogDescription>
       </DialogHeader>
@@ -147,10 +147,14 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
               <span className="text-muted-foreground truncate text-[13px]">{detected.host}</span>
             </span>
           </div>
-          <RadioGroup
+          <CheckboxGroup
             aria-label="What to follow"
-            value={want}
-            onValueChange={(value) => value && setWant(value as Follow)}
+            value={[...wanted, ...choices.filter((c) => c.followed).map((c) => c.value)]}
+            onValueChange={(value: string[]) =>
+              setWanted(
+                choices.filter((c) => !c.disabled && value.includes(c.value)).map((c) => c.value),
+              )
+            }
             className="ring-border flex flex-col gap-0 rounded-[16px] p-1 ring-1"
           >
             {choices.map((choice) => (
@@ -158,7 +162,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
                 key={choice.value}
                 className="hover:bg-secondary has-disabled:hover:bg-transparent flex cursor-pointer items-start gap-3 rounded-[12px] p-3 transition-colors has-disabled:cursor-default"
               >
-                <Radio value={choice.value} disabled={choice.disabled} className="mt-0.5" />
+                <Checkbox value={choice.value} disabled={choice.disabled} className="mt-0.5" />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex items-center justify-between gap-2 font-medium">
                     <span className="min-w-0 break-words">{choice.title}</span>
@@ -170,7 +174,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
                 </span>
               </label>
             ))}
-          </RadioGroup>
+          </CheckboxGroup>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={reset}>
               Back
@@ -178,7 +182,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
             <Button
               type="submit"
               autoFocus
-              disabled={want === null}
+              disabled={wanted.length === 0}
               loading={addMutation.isPending}
             >
               Follow
