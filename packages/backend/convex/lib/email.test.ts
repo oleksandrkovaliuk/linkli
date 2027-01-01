@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test'
-import { alertEmail, recapEmail } from './email'
+import { alertEmail, type Item, recapEmail } from './email'
 
 const links = { appUrl: 'https://app.test', offUrl: 'https://off.test/?token=1&source=2' }
 const post = { url: 'https://a.dev/one', title: 'One' }
@@ -41,6 +41,32 @@ describe('recapEmail', () => {
     )
   })
 
+  it('shows what a page says about itself, and no picture beside what changed', () => {
+    const image = 'https://a.dev/one.png'
+    const told = { ...post, description: 'About one', image }
+    const htmlOf = (item: Item) =>
+      recapEmail({ ...links, groups: [{ site: 'A', host: 'a.dev', items: [item] }], saved: [] })
+        .html
+    expect(htmlOf(told)).toContain('About one')
+    expect(htmlOf(told)).toContain(image)
+    expect(htmlOf({ ...price, image })).not.toContain(image)
+  })
+
+  it('leaves out what a site says about every page', () => {
+    const logo = 'https://a.dev/logo.png'
+    const items = ['One', 'Two'].map((title) => ({
+      ...post,
+      title,
+      description: 'A blog',
+      image: logo,
+    }))
+    const group = { site: 'A', host: 'a.dev', items }
+    const { html } = recapEmail({ ...links, groups: [group], saved: [] })
+    expect(html).toContain('Two')
+    expect(html).not.toContain(logo)
+    expect(html).not.toContain('A blog')
+  })
+
   it('shows what changed, the old links and the way out, also as plain text', () => {
     for (const body of [email.html, email.text])
       for (const part of ['$29', '$39', 'Old link', 'Stop the morning recap'])
@@ -49,7 +75,7 @@ describe('recapEmail', () => {
 })
 
 describe('alertEmail', () => {
-  const alert = (item: typeof post) =>
+  const alert = (item: Item) =>
     alertEmail({ ...links, group: { site: 'A', host: 'a.dev', items: [item] } })
 
   it('leads with the title of a new post', () => {
@@ -57,8 +83,13 @@ describe('alertEmail', () => {
   })
 
   it("keeps a site's markup and script addresses out", () => {
-    const { html } = alert({ url: 'javascript:alert(1)', title: '<img src=x onerror=y>' })
-    expect(html).not.toContain('<img')
+    const { html } = alert({
+      url: 'javascript:alert(1)',
+      title: '<img src=x onerror=y>',
+      description: '<img src=x onerror=y>',
+      image: 'javascript:alert(2)',
+    })
+    expect(html).not.toContain('<img src=x')
     expect(html).not.toContain('javascript:')
   })
 })

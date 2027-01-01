@@ -1,7 +1,7 @@
 import { isSecretLink } from '@linkly/shared'
 import { v } from 'convex/values'
 import { api, internal } from './_generated/api'
-import { action, internalMutation } from './_generated/server'
+import { action, type ActionCtx, internalAction, internalMutation } from './_generated/server'
 import { assertOwner, authedQuery } from './lib/auth'
 import { pagePreview, type PagePreview } from './lib/feed'
 import { fetchPage } from './lib/follow'
@@ -33,15 +33,28 @@ export const read = action({
     if (preview && Date.now() - preview.fetched_at < FRESH_FOR) return preview
     if (isSecretLink(url)) return preview
 
-    const abort = new AbortController()
-    const timer = setTimeout(() => abort.abort(), TIMEOUT)
-    const page = await fetchPage(url, abort.signal)
-    clearTimeout(timer)
-    if (!page) return preview
+    return (await readPreview(ctx, url)) ?? preview
+  },
+})
 
-    const found = pagePreview(page.body, page.url)
-    await ctx.runMutation(internal.previews.store, { url, ...found })
-    return found
+/** Null when the page can't be opened. */
+async function readPreview(ctx: ActionCtx, url: string): Promise<PagePreview | null> {
+  const abort = new AbortController()
+  const timer = setTimeout(() => abort.abort(), TIMEOUT)
+  const page = await fetchPage(url, abort.signal)
+  clearTimeout(timer)
+  if (!page) return null
+
+  const found = pagePreview(page.body, page.url)
+  await ctx.runMutation(internal.previews.store, { url, ...found })
+  return found
+}
+
+/** Reads the previews an email is about to need. */
+export const fill = internalAction({
+  args: { urls: v.array(v.string()) },
+  handler: async (ctx, { urls }) => {
+    await Promise.allSettled(urls.map((url) => readPreview(ctx, url)))
   },
 })
 
