@@ -66,7 +66,7 @@ function SourcesPage() {
       <PageHeader
         title="Following"
         count={sources && groupBySite(sources).length}
-        description="You don’t have to check these anymore. Anything new shows up in Updates. Need a break from one? Turn it off, and it stays here."
+        description="You don’t have to check these anymore. Anything new shows up in Updates. Turn one off to take a break from it."
       >
         <DialogTrigger controller={shell.addSource} render={<Button />}>
           Follow a site
@@ -90,7 +90,7 @@ function Sites() {
   if (sites.length === 0)
     return (
       <EmptyState title="Not following anything yet">
-        Is there a site you keep checking for news? Follow it, and Stick will do it for you.
+        Follow the sites you keep checking, and Stick will do it for you.
       </EmptyState>
     )
   return (
