@@ -80,7 +80,7 @@ function Tiles() {
     <>
       {collections.length === 0 ? (
         <EmptyState title="No folders yet">
-          Planning a trip or starting a project? Keep everything for it in one place.
+          Everything for a trip or a project stays together, not spread across tabs and chats.
         </EmptyState>
       ) : (
         <ul className={gridClass}>
