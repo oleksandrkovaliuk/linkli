@@ -79,7 +79,9 @@ function Tiles() {
   return (
     <>
       {collections.length === 0 ? (
-        <EmptyState title="No folders yet">Group saved links by project, topic or trip.</EmptyState>
+        <EmptyState title="No folders yet">
+          Planning a trip or starting a project? Keep everything for it in one place.
+        </EmptyState>
       ) : (
         <ul className={gridClass}>
           {collections.map((collection) => (

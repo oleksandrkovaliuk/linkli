@@ -70,7 +70,7 @@ function AddLinksForm({
         spellCheck={false}
       />
       <SwitchField title="Follow for updates" checked={follow} onChange={setFollow}>
-        New posts or changes to the page, whichever fits. You can change it later.
+        Stick checks them, so you don’t have to come back and look. You can change it later.
       </SwitchField>
       <div className="flex items-center justify-end gap-2">
         <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>

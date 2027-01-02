@@ -19,7 +19,7 @@ export function sampleEmail(links: { appUrl: string; offUrl: string }): Email {
         {
           url: `${appUrl}/following`,
           title: 'Follow a few sites to get your own',
-          description: 'Any blog will do, even one without a newsletter.',
+          description: 'Then you can stop checking them yourself.',
         },
       ],
     },

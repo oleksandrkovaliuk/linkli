@@ -34,7 +34,8 @@ export function ShareSettings({ id, name, isShared, share }: ShareSettingsProps)
       <DialogHeader>
         <DialogTitle>Share {name}</DialogTitle>
         <DialogDescription>
-          People and their agents can read its links and your notes. Only you can change them.
+          Give friends, your audience or an AI agent everything you collected here at once. They see
+          your notes too, but only you can change anything.
         </DialogDescription>
       </DialogHeader>
       <div className="flex flex-col gap-5">
