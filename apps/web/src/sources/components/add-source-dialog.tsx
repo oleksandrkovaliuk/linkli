@@ -107,7 +107,7 @@ function AddSource({ onAdded }: { onAdded: () => void }) {
         <DialogDescription>
           {detected
             ? 'Pick what you care about. What’s new shows up in Updates.'
-            : 'Paste a blog, an author’s page or any page you want to keep an eye on.'}
+            : 'Which page do you keep coming back to? Paste it, and Stick will check it for you.'}
         </DialogDescription>
       </DialogHeader>
       {!detected ? (

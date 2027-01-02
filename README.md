@@ -9,22 +9,24 @@ Save your tabs to Linkli and close them. Stick, who lives there, keeps an eye on
   <img alt="Stick, a small black creature, sits on top of the updates page: “everything new, in one place”" src="docs/images/updates-light.webp">
 </picture>
 
-- **Follow a site.** New posts from blogs and feeds, and the exact lines that changed on any other page.
-- **Get one email in the morning.** Only when there is something new.
+- **Stop checking the same sites.** Stick does it for you, and shows you the new posts or the exact lines that changed.
+- **Keep your inbox quiet.** One email in the morning instead of one from every site. Nothing new, no email.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/card-dark.webp">
   <img alt="Stick points at the browser extension saving an article: “⌥⇧S twice. saved.”" src="docs/images/card-light.webp">
 </picture>
 
-- **Save from any page.** The browser extension keeps one tab, or the whole window.
+- **Close the tabs you're afraid to lose.** Save one, or the whole window, and get your browser back.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/collections-dark.webp">
   <img alt="Stick holds up the folders page: “i've got it, i've got it…”" src="docs/images/collections-light.webp">
 </picture>
 
-- **Read it later.** Sort links into folders, or leave them in one list.
+- **Find that link again.** Everything for a trip, a project or an idea sits in one folder, not in ten chats.
+- **Stop sending links one by one.** Give your friends, your team or your audience the whole collection at once.
+- **Stop explaining everything to your AI agent.** Hand it a folder, and it starts with the sources and inspiration you already picked.
 
 The one doing all the work is Stick.
 

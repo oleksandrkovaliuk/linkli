@@ -244,7 +244,7 @@ function Feed({ filter, collectionId }: { filter: FeedFilter; collectionId?: Id<
           </DialogTrigger>
         }
       >
-        Nothing new from what you follow.
+        Nothing new, so there’s nothing to check. Go do your thing.
       </EmptyState>
     )
 

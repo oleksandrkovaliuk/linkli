@@ -31,9 +31,9 @@ function Saves() {
     <>
       {saves.length === 0 && done ? (
         <EmptyState title="Nothing saved yet">
-          Save any page with <Kbd>⌥</Kbd>
+          Keeping a tab open so you don’t lose it? Press <Kbd>⌥</Kbd>
           <Kbd>⇧</Kbd>
-          <Kbd>S</Kbd> from the extension, or hover an update and press <Kbd>S</Kbd>.
+          <Kbd>S</Kbd> twice with the extension, and close it.
         </EmptyState>
       ) : (
         <SavesList saves={saves} />

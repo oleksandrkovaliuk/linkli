@@ -30,7 +30,7 @@ export function EmailSettings() {
     <div className="divide-border divide-y">
       <SettingRow
         title="Morning recap"
-        description="At 8:00, what the sites you follow brought and three old links from Read later. Nothing new, no email."
+        description="Start the day without checking every site. At 8:00 you get what’s new, and three links you meant to read. Nothing new, no email."
       >
         <Switch
           aria-label="Morning recap"

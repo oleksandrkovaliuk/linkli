@@ -15,7 +15,7 @@ export const copyLinkAndToast = (token: string) =>
   copyAndToast(() => copyLink(token), 'Link copied')
 
 export const copyPromptAndToast = (token: string) =>
-  copyAndToast(() => copyForAgents(token), 'Prompt copied')
+  copyAndToast(() => copyForAgents(token), 'Copied. Paste it to your agent and ask away')
 
 export const copyMarkdownAndToast = (token: string, pages: number) =>
   copyAndToast(() => copyMarkdown(token, pages), 'All links copied')
